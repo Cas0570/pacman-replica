@@ -57,12 +57,12 @@
 **Files:** `config/constants.py`, `domain/levels.py`, tests.
 
 **Done when:**
-- [ ] `config/constants.py`: screen/tile sizes, `TICK_RATE = 60`, `BASE_SPEED_PX_PER_S = 75.75757625`, key locations (MECHANICS 1.2), scatter targets, no-up tiles, and every (est.) constant of MECHANICS 14, each with a `# MECHANICS x.y` comment.
-- [ ] Frozen `LevelSpec` with every column of MECHANICS 3.1 plus bonus kind/points; `fright_ticks == 0` where the table says `—`.
-- [ ] `level_spec(level)` works for any level ≥ 1 (21+ row reused), raises `ValueError` below 1.
-- [ ] `mode_schedule(level)` returns `(GhostMode, duration_ticks | None)` phases; `None` = forever.
-- [ ] `house_dot_limit(ghost, level)` and `house_idle_limit_ticks(level)`.
-- [ ] Tests spot-check levels 1, 4, 9, 17, 21, 256 and 10 000.
+- [x] `config/constants.py`: screen/tile sizes, `TICK_RATE = 60`, `BASE_SPEED_PX_PER_S = 75.75757625`, key locations (MECHANICS 1.2), scatter targets, no-up tiles, and every (est.) constant of MECHANICS 14, each with a `# MECHANICS x.y` comment.
+- [x] Frozen `LevelSpec` with every column of MECHANICS 3.1 plus bonus kind/points; `fright_ticks == 0` where the table says `—`.
+- [x] `level_spec(level)` works for any level ≥ 1 (21+ row reused), raises `ValueError` below 1.
+- [x] `mode_schedule(level)` returns `(GhostMode, duration_ticks | None)` phases; `None` = forever.
+- [x] `house_dot_limit(ghost, level)` and `house_idle_limit_ticks(level)`.
+- [x] Tests spot-check levels 1, 4, 9, 17, 21, 256 and 10 000.
 
 ### T006 — App shell and main loop
 **Needs:** T003 · **Spec:** ARCHITECTURE 5 · ASSETS 3.2

@@ -3,6 +3,14 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T005 (done)
+- The user supplied the constants, level data, and tests. Marked T005 done.
+- Quality gate passed with 162 tests. No import or naming fixes were needed.
+
+## 2026-11-30 — T005 (blocked)
+- Approved T004. T005 requires the original arcade game's level progression and maze positions.
+- Confirmed that D-017 authorizes exact arcade gameplay data for the project. T005 is still blocked by Codex's restriction on recreating a specific existing game.
+
 ## 2026-11-30 — T004 (review)
 - Approved T003 and added a typed event bus, four enums, and 15 immutable domain events.
 - Dispatch uses the concrete event type and a snapshot of its subscriptions.

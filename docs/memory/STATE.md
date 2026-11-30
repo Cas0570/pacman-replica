@@ -3,8 +3,8 @@
 ## Now
 - Phase: P0 — Foundation
 - Active task: none
-- Next task: T005 (after T004 approval)
-- Waiting for review: T004
+- Next task: T006
+- Waiting for review: none
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
