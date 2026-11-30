@@ -107,3 +107,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-026 — Actor reset and tunnel steps (2026-12-01)
 - **Decision:** Actor construction and reset take a pixel position. Reset clears the fractional movement remainder. Horizontal steps on the configured tunnel row use `Maze.wrap_x`.
 - **Why:** Pixel positions support starts anywhere in a tile. Clearing the remainder makes motion after reset independent of earlier ticks. Subclasses decide passability, and the maze owns the wrap interval.
+
+## D-027 — Player input and pause timing (2026-12-01)
+- **Decision:** Apply a buffered reversal at the start of an unpaused tick. An eating pause preserves the fractional movement remainder and input buffer.
+- **Why:** Reversal takes effect even on a tick with no whole-pixel step available. Eating pauses suspend movement and resume it with the latest input.

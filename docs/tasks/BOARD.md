@@ -35,8 +35,8 @@ Next ready task: `uv run python tools/doc.py next`.
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T301 | Actor base class and tick context | review | T101, T005 |
-| T302 | Player movement | todo | T301 |
+| T301 | Actor base class and tick context | done | T101, T005 |
+| T302 | Player movement | review | T301 |
 | T303 | Player in a playable world | todo | T302, T102, T203, T204 |
 
 ## P4 — Ghosts — `P4-ghosts.md`

@@ -1,0 +1,72 @@
+from pacman.config.constants import TUNNEL_ROW
+from pacman.core.direction import Direction
+from pacman.core.geometry import PixelPos
+from pacman.domain.actors.actor import Actor
+from pacman.domain.context import TickContext
+
+
+class Player(Actor):
+    """A player-controlled actor with buffered turns and eating pauses."""
+
+    def __init__(self, start: PixelPos, facing: Direction) -> None:
+        super().__init__(start, facing)
+        self.__desired = facing
+        self.__pause_ticks = 0
+
+    def set_desired(self, direction: Direction) -> None:
+        """Buffer the latest direction until it can be taken."""
+        self.__desired = direction
+
+    def start_eating_pause(self, ticks: int) -> None:
+        """Skip movement for the next given number of ticks."""
+        self.__pause_ticks = ticks
+
+    def reset(self, start: PixelPos, facing: Direction) -> None:
+        """Restore the spawn pose and clear pending input and pauses."""
+        super().reset(start, facing)
+        self.__desired = facing
+        self.__pause_ticks = 0
+
+    def tick(self, ctx: TickContext) -> None:
+        """Handle eating pauses and reverse before accumulating movement."""
+        if self.__pause_ticks > 0:
+            self.__pause_ticks -= 1
+            return
+        if self.__desired is self.direction.opposite:
+            self._set_direction(self.__desired)
+        super().tick(ctx)
+
+    def speed_pct(self, ctx: TickContext) -> int:
+        """Return the level's player speed for the current fright state."""
+        if ctx.fright_active:
+            return ctx.level.fright_player_speed_pct
+        return ctx.level.player_speed_pct
+
+    def _step_pixel(self, ctx: TickContext) -> None:
+        if self.__desired.is_horizontal != self.direction.is_horizontal and self._can_enter(
+            ctx, self.__desired
+        ):
+            self._set_direction(self.__desired)
+
+        direction = self.direction
+        center = self.tile.center
+        # A corner spends the same pixel step on both axes until aligned.
+        if direction.is_horizontal:
+            at_center_on_axis = self.position.x == center.x
+            if self.position.y != center.y:
+                self._move_px(Direction.DOWN if self.position.y < center.y else Direction.UP)
+        else:
+            at_center_on_axis = self.position.y == center.y
+            if self.position.x != center.x:
+                self._move_px(Direction.RIGHT if self.position.x < center.x else Direction.LEFT)
+
+        if not at_center_on_axis or self._can_enter(ctx, direction):
+            self._move_px(direction)
+
+    def _can_enter(self, ctx: TickContext, direction: Direction) -> bool:
+        """Check the adjacent tile, including the tunnel's wrapped neighbor."""
+        target = self.tile.step(direction)
+        if direction.is_horizontal and target.row == TUNNEL_ROW:
+            center = target.center
+            target = PixelPos(ctx.maze.wrap_x(center.x), center.y).tile
+        return ctx.maze.is_passable_for_player(target)

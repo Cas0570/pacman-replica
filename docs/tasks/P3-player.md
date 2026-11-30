@@ -18,11 +18,11 @@
 **Files:** `domain/actors/player.py`, `tests/domain/actors/test_player.py`.
 
 **Done when:**
-- [ ] `set_desired(direction)` buffers input (4.1); stops on the tile center before a wall (4.2); instant reversal (4.3).
-- [ ] Cornering exactly as 4.4: tests show 3 pre-turn / 4 post-turn px entering from the left and 4 / 3 from the right, diagonal movement until centred.
-- [ ] `start_eating_pause(ticks)` skips movement for that many ticks (4.5).
-- [ ] Speed from the level spec, fright speed while fright is active (4.6).
-- [ ] All movement tests use small `Maze.from_rows` mazes.
+- [x] `set_desired(direction)` buffers input (4.1); stops on the tile center before a wall (4.2); instant reversal (4.3).
+- [x] Cornering exactly as 4.4: tests show 3 pre-turn / 4 post-turn px entering from the left and 4 / 3 from the right, diagonal movement until centred.
+- [x] `start_eating_pause(ticks)` skips movement for that many ticks (4.5).
+- [x] Speed from the level spec, fright speed while fright is active (4.6).
+- [x] All movement tests use small `Maze.from_rows` mazes.
 
 ### T303 — Player in a playable world
 **Needs:** T302, T102, T203, T204 · **Spec:** MECHANICS 2.1, 4.5, 11.1 · ARCHITECTURE 4.4, 4.5

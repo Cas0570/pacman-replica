@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-01 — T302 (review)
+- Marked T301 done and added buffered player movement, cornering, eating pauses, and level-dependent speed.
+- Verified movement in small mazes. Quality gate passed with 227 tests.
+
 ## 2026-12-01 — T301 (review)
 - Marked T204 done and added the frozen tick context and actor movement base.
 - Verified fractional movement, wrapping in both directions, turning at tile centers, and reset. Quality gate passed with 212 tests.
@@ -62,12 +66,8 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Fixed mypy narrowing in countdown tests by comparing timer state as a tuple.
 - Quality gate passed with 89 tests.
 
-## 2026-11-30 — T002 (review)
-- Approved T001 and added cardinal directions, direction orders, and tile and pixel positions.
-- Corrected T004 to todo after a board edit also matched T002 in the Needs column.
-- Quality gate passed with 76 tests.
-
 ## Archive
 
+- 2026-11-30 — T002 (review): Approved T001, added directions and positions, and corrected a board edit that matched T002 in the Needs column. Quality gate passed with 76 tests.
 - 2026-11-30 — T001 (review): Synced dependencies and verified the lockfile, pygame-ce import, and docs CLI. Quality gate passed with 65 tests.
 - 2026-11-30 — Scaffold (Claude): Created project instructions, specs, memory, task plan, package and tooling, initial maze data, initial tests, and decisions D-001…D-014.
