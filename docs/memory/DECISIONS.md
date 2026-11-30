@@ -1,0 +1,60 @@
+# DECISIONS — why things are the way they are
+
+Append new decisions at the bottom with the next number. Never delete one;
+if a decision changes, add a new entry that says which one it replaces.
+
+## D-001 — Stack (2026-11-30)
+- **Decision:** Python ≥ 3.12 (`.python-version` pins 3.13), pygame-ce, uv, ruff, mypy `--strict`, pytest, hatchling build, `src/` layout.
+- **Why:** pygame-ce is the maintained pygame fork and ships type hints; uv gives reproducible environments with one tool; strict typing and lint keep AI-written code reviewable.
+
+## D-002 — Working model (2026-11-30)
+- **Decision:** Codex writes the code, one task per chat; the user reviews and commits. Codex never commits or pushes.
+- **Why:** new chats keep context small; review per task keeps the user in control.
+
+## D-003 — Fidelity level (2026-11-30)
+- **Decision:** arcade mechanics 1:1, but the documented arcade bugs are fixed (MECHANICS 12). Intentional quirks (cornering, no-up tiles, tunnel slowdown, forced reversals, dot-eating pauses) stay.
+- **Why:** the user chose "mechanics only, fix bugs".
+
+## D-004 — Original assets, behaviour names (2026-11-30)
+- **Decision:** all art, fonts and sounds are original (generated placeholder theme first); everything visual goes through a swappable theme. Ghosts are named by behaviour: chaser, ambusher, flanker, shy.
+- **Why:** the arcade's audiovisual assets are copyrighted; the theme layer keeps game code independent of the look.
+
+## D-005 — Tick rate and speed units (2026-11-30)
+- **Decision:** fixed 60 Hz simulation. Speeds are % of 75.75757625 px/s, converted to px per tick (100 % = 1.2626 px/tick).
+- **Why:** the arcade runs at about 60.6 Hz; converting from px/s keeps real-time speeds and every timer in seconds correct, at the cost of per-frame step counts differing by about 1 %.
+
+## D-006 — Tile center point (3, 4) (2026-11-30)
+- **Decision:** an actor's position is its tile-center point at pixel (8c + 3, 8r + 4); sprites draw at (x − 7, y − 8).
+- **Why:** with this center, "turn anywhere inside the current tile" reproduces the Dossier's cornering numbers (3/4 and 4/3 pre/post-turn pixels) without special cases.
+
+## D-007 — Dot-eating speed (2026-11-30)
+- **Decision:** the player moves at the table's normal/fright speed and pauses 1 tick per dot, 3 per energizer. The table's "dot-eating" speeds are not applied.
+- **Why:** those speeds are the effect of the pauses; applying both would slow him twice.
+
+## D-008 — Random numbers (2026-11-30)
+- **Decision:** frightened ghosts use a seeded `GameRng` (Python `random.Random`) re-seeded with a fixed seed at every level start and life lost, instead of the arcade's ROM-based generator.
+- **Why:** same behaviour class (deterministic, pattern-friendly) without needing the arcade ROM.
+
+## D-009 — Maze drawn from data (2026-11-30)
+- **Decision:** the maze is drawn procedurally from `data/maze_classic.txt` using theme colours; there is no maze image.
+- **Why:** one source of truth for layout and collision; themes only choose colours and line style.
+
+## D-010 — Where rule tables live (2026-11-30)
+- **Decision:** the level table, schedules and game enums (`GhostId`, `BonusKind`, …) live in `domain` (`domain/levels.py`, `domain/enums.py`); `config` holds plain constants and settings.
+- **Why:** `config` may not import `domain`, and the level table needs the domain enums.
+
+## D-011 — Scope (2026-11-30)
+- **Decision:** attract/demo mode, intermissions, credits/2-player, cabinet settings and saving the high score are out of scope for now (MECHANICS 13).
+- **Why:** the user chose "nothing for now"; they can become new tasks later.
+
+## D-012 — Memory design for Codex (2026-11-30)
+- **Decision:** one root `AGENTS.md`; memory in `docs/memory/`; targeted reads through `tools/doc.py`; `tests/test_docs.py` keeps board and specs consistent.
+- **Why:** Codex loads AGENTS.md files only along the path from the repo root to where it starts, so nested files would usually be ignored; reading one section at a time saves tokens across many short chats.
+
+## D-013 — Assets inside the package (2026-11-30)
+- **Decision:** themes and maze data live in `src/pacman/` and load via `importlib.resources`.
+- **Why:** the installed game (wheel) finds them without path guessing.
+
+## D-014 — Maze data details (2026-11-30)
+- **Decision:** unreachable areas outside the maze are `#`; tunnel tiles are `T`; house interior `H`; door `-`. The file is validated by `tests/domain/test_maze_data.py` (240 dots, 4 energizers, symmetry, reachability, door, tunnel, no-up tiles).
+- **Why:** every tile has exactly one meaning, so the maze model and the view need no special cases.

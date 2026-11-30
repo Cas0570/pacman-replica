@@ -1,0 +1,82 @@
+# Task board
+
+Status values: `todo` · `in-progress` · `review` (done by Codex, waiting for the user) · `done` · `blocked`.
+Workflow rules: AGENTS.md. Full task text: `uv run python tools/doc.py task T###`.
+Next ready task: `uv run python tools/doc.py next`.
+
+## P0 — Foundation — `P0-foundation.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T001 | Bootstrap and verify the toolchain | todo | — |
+| T002 | Directions and positions | todo | T001 |
+| T003 | Timers, RNG and the fixed-step clock | todo | T001 |
+| T004 | Event bus, domain enums and domain events | todo | T002 |
+| T005 | Constants and the level table | todo | T003, T004 |
+| T006 | App shell and main loop | todo | T003 |
+
+## P1 — Maze and pellets (domain) — `P1-maze.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T101 | Maze model | todo | T002, T005 |
+| T102 | Pellet field | todo | T101 |
+
+## P2 — Themes and rendering foundation — `P2-assets.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T201 | Theme manifest and loader | todo | T006 |
+| T202 | Placeholder theme: sprites and font | todo | T201 |
+| T203 | Sprite sheet, animation and bitmap text | todo | T201 |
+| T204 | Maze view | todo | T102, T202, T203 |
+
+## P3 — Player — `P3-player.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T301 | Actor base class and tick context | todo | T101, T005 |
+| T302 | Player movement | todo | T301 |
+| T303 | Player in a playable world | todo | T302, T102, T203, T204 |
+
+## P4 — Ghosts — `P4-ghosts.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T401 | Ghost base class and navigation | todo | T301, T004 |
+| T402 | The four personalities | todo | T401 |
+| T403 | Scatter/chase mode controller | todo | T005 |
+| T404 | Ghosts in the world, ghost views and debug overlay | todo | T402, T403, T303 |
+| T405 | Ghost state machine | todo | T404 |
+| T406 | Ghost-house release rules | todo | T405 |
+| T407 | Frightened mode | todo | T405 |
+| T408 | Eaten ghosts: eyes and revival | todo | T407, T406 |
+| T409 | Elroy | todo | T406 |
+
+## P5 — Rules and game flow — `P5-rules.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T501 | Collisions | todo | T408 |
+| T502 | Scoring, lives and extra life | todo | T501 |
+| T503 | Bonus item | todo | T502 |
+| T504 | Game flow phases | todo | T503, T409 |
+| T505 | HUD and on-screen text | todo | T504 |
+| T506 | Death, level-clear and fright visuals | todo | T505, T407 |
+
+## P6 — Audio — `P6-audio.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T601 | Placeholder sounds | todo | T202 |
+| T602 | Sound manager | todo | T601, T504 |
+
+## P7 — Polish and release — `P7-polish.md`
+
+| ID | Task | Status | Needs |
+|---|---|---|---|
+| T701 | Title scene and pause | todo | T504 |
+| T702 | Settings and window options | todo | T701 |
+| T703 | Determinism and replay test | todo | T504 |
+| T704 | Fidelity audit | todo | T506, T602, T703 |
+| T705 | Performance, packaging and README | todo | T704, T702 |
