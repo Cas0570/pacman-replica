@@ -3,8 +3,8 @@
 ## Now
 - Phase: P0 — Foundation
 - Active task: none
-- Next task: T004 (after T003 approval)
-- Waiting for review: T003
+- Next task: T005 (after T004 approval)
+- Waiting for review: T004
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -15,4 +15,4 @@
 - none
 
 ## Notes for the next session
-- T003 added tick conversion, countdown timers, a seeded RNG, and a fixed-step clock that keeps fractional ticks after capping a frame.
+- T004 added typed event dispatch, domain enums, and immutable event payloads for audio and views.

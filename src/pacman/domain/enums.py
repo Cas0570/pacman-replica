@@ -1,0 +1,38 @@
+from enum import Enum, auto
+
+
+class GhostId(Enum):
+    """Identify ghosts in their processing order."""
+
+    CHASER = auto()
+    AMBUSHER = auto()
+    FLANKER = auto()
+    SHY = auto()
+
+
+class GhostMode(Enum):
+    """The two scheduled modes for roaming ghosts."""
+
+    SCATTER = auto()
+    CHASE = auto()
+
+
+class PelletKind(Enum):
+    """The kinds of collectible pellets in the maze."""
+
+    DOT = auto()
+    ENERGIZER = auto()
+
+
+class BonusKind(Enum):
+    """Identify bonus items by tier."""
+
+    # MECHANICS 3.2
+    CHERRY = 1
+    STRAWBERRY = 2
+    PEACH = 3
+    APPLE = 4
+    GRAPES = 5
+    STARSHIP = 6
+    BELL = 7
+    KEY = 8

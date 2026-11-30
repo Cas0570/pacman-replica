@@ -62,3 +62,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-015 — Fixed-step remainder and timer restart (2026-11-30)
 - **Decision:** A capped frame discards excess whole ticks and carries its fractional tick forward. A remainder within `1e-12` ticks of the next boundary counts as a whole tick. Restarting a countdown clears its pause state.
 - **Why:** Discarding whole ticks prevents a long frame from creating a backlog. The tolerance keeps float roundoff from delaying a tick. Restart begins a fresh countdown from the requested duration.
+
+## D-016 — Event dispatch and payloads (2026-11-30)
+- **Decision:** Dispatch synchronously by concrete event type using a snapshot of subscribers. Unsubscribing removes one registration if present. Use pixel positions for visual cues, points for scoring events, and transition values such as mode, level, lives or score where relevant. `EnergizerEaten` carries a position as a dedicated cue, while `PelletEaten` includes the pellet kind and points.
+- **Why:** Exact-type registration gives consumers one route per event and snapshots keep a callback's subscription edits from affecting the current delivery. Pixel positions let views place effects directly.

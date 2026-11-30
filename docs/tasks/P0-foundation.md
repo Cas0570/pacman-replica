@@ -47,9 +47,9 @@
 **Files:** `core/events.py`, `domain/enums.py`, `domain/events.py`, tests.
 
 **Done when:**
-- [ ] `EventBus`: typed `subscribe(event_type, handler)`, `unsubscribe`, `publish(event)`; handlers run in subscription order.
-- [ ] `domain/enums.py`: `GhostId` (CHASER, AMBUSHER, FLANKER, SHY, in that order), `GhostMode` (SCATTER, CHASE), `PelletKind` (DOT, ENERGIZER), `BonusKind` (8 tiers, MECHANICS 3.2).
-- [ ] All events from ARCHITECTURE 6 as frozen dataclasses deriving from `DomainEvent`, with the fields audio and views need (e.g. `GhostEaten(ghost, points, position)`).
+- [x] `EventBus`: typed `subscribe(event_type, handler)`, `unsubscribe`, `publish(event)`; handlers run in subscription order.
+- [x] `domain/enums.py`: `GhostId` (CHASER, AMBUSHER, FLANKER, SHY, in that order), `GhostMode` (SCATTER, CHASE), `PelletKind` (DOT, ENERGIZER), `BonusKind` (8 tiers, MECHANICS 3.2).
+- [x] All events from ARCHITECTURE 6 as frozen dataclasses deriving from `DomainEvent`, with the fields audio and views need (e.g. `GhostEaten(ghost, points, position)`).
 
 ### T005 — Constants and the level table
 **Needs:** T003, T004 · **Spec:** MECHANICS 3.1, 3.2, 7, 9.3, 9.5, 14

@@ -3,6 +3,11 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T004 (review)
+- Approved T003 and added a typed event bus, four enums, and 15 immutable domain events.
+- Dispatch uses the concrete event type and a snapshot of its subscriptions.
+- Quality gate passed with 111 tests.
+
 ## 2026-11-30 — T003 (review)
 - Approved T002 and added tick conversion, countdown timers, a seedable RNG, and a fixed-step clock.
 - Fixed mypy narrowing in countdown tests by comparing timer state as a tuple.
