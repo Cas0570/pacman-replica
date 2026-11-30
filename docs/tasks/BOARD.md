@@ -13,13 +13,13 @@ Next ready task: `uv run python tools/doc.py next`.
 | T003 | Timers, RNG and the fixed-step clock | done | T001 |
 | T004 | Event bus, domain enums and domain events | done | T002 |
 | T005 | Constants and the level table | done | T003, T004 |
-| T006 | App shell and main loop | review | T003 |
+| T006 | App shell and main loop | done | T003 |
 
 ## P1 — Maze and pellets (domain) — `P1-maze.md`
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T101 | Maze model | todo | T002, T005 |
+| T101 | Maze model | review | T002, T005 |
 | T102 | Pellet field | todo | T101 |
 
 ## P2 — Themes and rendering foundation — `P2-assets.md`

@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator
+from importlib.resources import files
+
+from pacman.config.constants import (
+    MAZE_ROW_OFFSET,
+    NO_UP_TILES,
+    SCREEN_COLS,
+    TUNNEL_HIDDEN_TILES,
+    TUNNEL_ROW,
+    TUNNEL_WRAP_MAX_X,
+    TUNNEL_WRAP_MIN_X,
+)
+from pacman.core.geometry import TilePos
+from pacman.domain.enums import PelletKind
+from pacman.domain.tile import TileType
+
+_PELLET_KINDS = {TileType.DOT: PelletKind.DOT, TileType.ENERGIZER: PelletKind.ENERGIZER}
+_CORRIDORS = frozenset({TileType.DOT, TileType.ENERGIZER, TileType.CORRIDOR, TileType.TUNNEL})
+
+
+class MazeFormatError(ValueError):
+    """A maze layout contains an invalid tile marker."""
+
+
+class Maze:
+    """A fixed maze layout indexed by screen tile coordinates."""
+
+    def __init__(self, rows: tuple[tuple[TileType, ...], ...], row_offset: int) -> None:
+        """Store parsed rows with their first screen row."""
+        self._rows = rows
+        self._row_offset = row_offset
+
+    @classmethod
+    def classic(cls) -> Maze:
+        """Load the packaged classic maze layout."""
+        layout = files("pacman.data").joinpath("maze_classic.txt").read_text(encoding="utf-8")
+        return cls.from_rows(layout.splitlines())
+
+    @classmethod
+    def from_rows(cls, rows: Iterable[str], row_offset: int = MAZE_ROW_OFFSET) -> Maze:
+        """Parse rows beginning at the given screen row.
+
+        Raises:
+            MazeFormatError: A tile marker is unknown.
+        """
+        parsed = []
+        for row, markers in enumerate(rows, start=row_offset):
+            tiles = []
+            for col, marker in enumerate(markers):
+                try:
+                    tiles.append(TileType(marker))
+                except ValueError as exc:
+                    raise MazeFormatError(
+                        f"Unknown tile {marker!r} at row {row}, column {col}"
+                    ) from exc
+            parsed.append(tuple(tiles))
+        return cls(tuple(parsed), row_offset)
+
+    def tile_type(self, tile: TilePos) -> TileType:
+        """Return the tile type, treating space outside the layout as walls."""
+        row_index = tile.row - self._row_offset
+        if not 0 <= row_index < len(self._rows):
+            return TileType.WALL
+
+        row = self._rows[row_index]
+        col = tile.col
+        if 0 <= col < len(row):
+            return row[col]
+
+        # MECHANICS 1.3
+        if tile.row == TUNNEL_ROW and len(row) == SCREEN_COLS:
+            if -TUNNEL_HIDDEN_TILES <= col < 0 and row[0] is TileType.TUNNEL:
+                return TileType.TUNNEL
+            if (
+                SCREEN_COLS <= col < SCREEN_COLS + TUNNEL_HIDDEN_TILES
+                and row[-1] is TileType.TUNNEL
+            ):
+                return TileType.TUNNEL
+        return TileType.WALL
+
+    def is_passable_for_player(self, tile: TilePos) -> bool:
+        """Return whether the player can enter the tile."""
+        return self.tile_type(tile) in _CORRIDORS
+
+    def is_passable_for_ghost(self, tile: TilePos) -> bool:
+        """Return whether a roaming ghost can enter the tile with the door closed."""
+        return self.tile_type(tile) in _CORRIDORS
+
+    def is_tunnel(self, tile: TilePos) -> bool:
+        """Return whether the tile belongs to the tunnel."""
+        return self.tile_type(tile) is TileType.TUNNEL
+
+    def is_no_up(self, tile: TilePos) -> bool:
+        """Return whether a roaming ghost is barred from choosing up here."""
+        return tile in NO_UP_TILES and self.is_passable_for_ghost(tile)
+
+    def is_door(self, tile: TilePos) -> bool:
+        """Return whether the tile is a ghost-house door."""
+        return self.tile_type(tile) is TileType.DOOR
+
+    def is_house(self, tile: TilePos) -> bool:
+        """Return whether the tile is inside the ghost house."""
+        return self.tile_type(tile) is TileType.HOUSE
+
+    def pellet_tiles(self) -> Iterator[tuple[TilePos, PelletKind]]:
+        """Yield initial pellet positions and kinds in row order."""
+        for row, tiles in enumerate(self._rows, start=self._row_offset):
+            for col, tile_type in enumerate(tiles):
+                kind = _PELLET_KINDS.get(tile_type)
+                if kind is not None:
+                    yield TilePos(col, row), kind
+
+    @staticmethod
+    def wrap_x(x: int) -> int:
+        """Wrap an x pixel coordinate into the virtual tunnel interval."""
+        width = TUNNEL_WRAP_MAX_X - TUNNEL_WRAP_MIN_X
+        return (x - TUNNEL_WRAP_MIN_X) % width + TUNNEL_WRAP_MIN_X

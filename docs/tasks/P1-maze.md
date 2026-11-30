@@ -6,11 +6,11 @@
 **Files:** `domain/tile.py`, `domain/maze.py`, `tests/domain/test_maze.py`.
 
 **Done when:**
-- [ ] `TileType` enum covers every character of MECHANICS 1.1; unknown characters raise `MazeFormatError` naming row and column.
-- [ ] `Maze.classic()` loads `data/maze_classic.txt` with `importlib.resources`; `Maze.from_rows(rows, row_offset=3)` builds test mazes.
-- [ ] Screen rows outside the maze behave as walls; hidden tunnel tiles (cols −2, −1, 28, 29 on the tunnel row) are passable tunnel tiles.
-- [ ] Queries: `tile_type`, `is_passable_for_player`, `is_passable_for_ghost` (door closed), `is_tunnel`, `is_no_up`, `is_door`, `is_house`, `pellet_tiles()`, `wrap_x(x)`.
-- [ ] Tests: 240 dots + 4 energizers, door blocks player and roaming ghosts, tunnel wrap, the four no-up tiles, a tiny custom maze via `from_rows`.
+- [x] `TileType` enum covers every character of MECHANICS 1.1; unknown characters raise `MazeFormatError` naming row and column.
+- [x] `Maze.classic()` loads `data/maze_classic.txt` with `importlib.resources`; `Maze.from_rows(rows, row_offset=3)` builds test mazes.
+- [x] Screen rows outside the maze behave as walls; hidden tunnel tiles (cols −2, −1, 28, 29 on the tunnel row) are passable tunnel tiles.
+- [x] Queries: `tile_type`, `is_passable_for_player`, `is_passable_for_ghost` (door closed), `is_tunnel`, `is_no_up`, `is_door`, `is_house`, `pellet_tiles()`, `wrap_x(x)`.
+- [x] Tests: 240 dots + 4 energizers, door blocks player and roaming ghosts, tunnel wrap, the four no-up tiles, a tiny custom maze via `from_rows`.
 
 ### T102 — Pellet field
 **Needs:** T101 · **Spec:** MECHANICS 1.1, 11.1

@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T101 (review)
+- Marked T006 done and added the maze model and seven domain tests.
+- Quality gate passed with 181 tests.
+
 ## 2026-11-30 — T006 (review, feedback)
 - Capped the startup scale and resized viewport at 5×.
 - Verified launch and viewport behavior. Quality gate passed with 174 tests.

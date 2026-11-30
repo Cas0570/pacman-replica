@@ -1,10 +1,10 @@
 # STATE — read first, every session (keep ≤ 60 lines)
 
 ## Now
-- Phase: P0 — Foundation
+- Phase: P1 — Maze and pellets
 - Active task: none
-- Next task: T101
-- Waiting for review: T006
+- Next task: T102
+- Waiting for review: T101
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -15,4 +15,4 @@
 - none
 
 ## Notes for the next session
-- T006 caps launch and rendering at 5× and fits smaller displays at startup.
+- T102 can use Maze.pellet_tiles() to iterate over the initial (TilePos, PelletKind) pairs.
