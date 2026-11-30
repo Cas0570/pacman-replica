@@ -3,6 +3,14 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T201 (review)
+- Marked T102 done and added manifest validation, packaged theme loading and CLI selection.
+- T202 supplies the default theme files. Quality gate passed with 191 tests.
+
+## 2026-11-30 — T102 (review)
+- Marked T101 done and added the pellet field with three domain tests.
+- Quality gate passed with 184 tests.
+
 ## 2026-11-30 — T101 (review)
 - Marked T006 done and added the maze model and seven domain tests.
 - Quality gate passed with 181 tests.

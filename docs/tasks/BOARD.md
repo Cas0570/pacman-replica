@@ -19,14 +19,14 @@ Next ready task: `uv run python tools/doc.py next`.
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T101 | Maze model | review | T002, T005 |
-| T102 | Pellet field | todo | T101 |
+| T101 | Maze model | done | T002, T005 |
+| T102 | Pellet field | done | T101 |
 
 ## P2 — Themes and rendering foundation — `P2-assets.md`
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T201 | Theme manifest and loader | todo | T006 |
+| T201 | Theme manifest and loader | review | T006 |
 | T202 | Placeholder theme: sprites and font | todo | T201 |
 | T203 | Sprite sheet, animation and bitmap text | todo | T201 |
 | T204 | Maze view | todo | T102, T202, T203 |

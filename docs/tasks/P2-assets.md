@@ -6,10 +6,10 @@
 **Files:** `resources/manifest.py` (pure dataclasses + validation), `resources/theme.py` (`ThemeLoader` → `Theme`), `tests/resources/` with a tiny fixture theme.
 
 **Done when:**
-- [ ] `ThemeManifest.from_dict(data, base_path)` validates everything in ASSETS 3 and raises one `ThemeError` that lists **all** problems (missing keys, missing files, frames outside the sheet, missing font characters).
-- [ ] `ThemeLoader.load(name)` resolves `pacman/assets/themes/<name>/` via `importlib.resources` and returns a `Theme` with surfaces, animations data, colours, font and sound paths. Sounds load only if the mixer is initialised.
-- [ ] `--theme NAME` CLI option (default `placeholder`).
-- [ ] A test loads every folder under `assets/themes/` that has a manifest.
+- [x] `ThemeManifest.from_dict(data, base_path)` validates everything in ASSETS 3 and raises one `ThemeError` that lists **all** problems (missing keys, missing files, frames outside the sheet, missing font characters).
+- [x] `ThemeLoader.load(name)` resolves `pacman/assets/themes/<name>/` via `importlib.resources` and returns a `Theme` with surfaces, animations data, colours, font and sound paths. Sounds load only if the mixer is initialised.
+- [x] `--theme NAME` CLI option (default `placeholder`).
+- [x] A test loads every folder under `assets/themes/` that has a manifest.
 
 ### T202 — Placeholder theme: sprites and font
 **Needs:** T201 · **Spec:** ASSETS 1, 3.1, 4

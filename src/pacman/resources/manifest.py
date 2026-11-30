@@ -1,0 +1,271 @@
+import re
+import struct
+from collections.abc import Mapping
+from dataclasses import dataclass
+from importlib.resources.abc import Traversable
+from pathlib import PurePosixPath, PureWindowsPath
+from types import MappingProxyType
+from typing import cast
+
+from pacman.core.direction import Direction
+
+_COORDINATE_LENGTH = 2
+_FRAME_SIZE = (16, 16)
+_GLYPH_SIZE = (8, 8)
+_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./: "
+_DIRECTIONS = tuple(direction.name.lower() for direction in Direction)
+_GHOSTS = ("chaser", "ambusher", "flanker", "shy")
+_BONUSES = ("cherry", "strawberry", "peach", "apple", "grapes", "starship", "bell", "key")
+_ANIMATIONS = (
+    "player.death",
+    "ghost.frightened",
+    "ghost.flashing",
+    *(f"player.move.{direction}" for direction in _DIRECTIONS),
+    *(f"ghost.eyes.{direction}" for direction in _DIRECTIONS),
+    *(f"ghost.{ghost}.move.{direction}" for ghost in _GHOSTS for direction in _DIRECTIONS),
+    *(f"bonus.{bonus}" for bonus in _BONUSES),
+)
+_COLORS = ("background", "wall", "door", "pellet", "text", "text_accent", "wall_flash")
+_SOUNDS = (
+    "munch_a",
+    "munch_b",
+    "energizer",
+    "fright_loop",
+    "eyes_loop",
+    "siren_1",
+    "siren_2",
+    "siren_3",
+    "siren_4",
+    "siren_5",
+    "ghost_eaten",
+    "bonus_eaten",
+    "extra_life",
+    "death",
+    "game_start",
+)
+_PNG_HEADER = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+
+
+class ThemeError(ValueError):
+    """Describe the problems found while validating or loading a theme."""
+
+    def __init__(self, problems: list[str]) -> None:
+        self.problems = tuple(problems)
+        super().__init__("Invalid theme:\n" + "\n".join(f"- {problem}" for problem in problems))
+
+
+@dataclass(frozen=True, slots=True)
+class SpriteSheetManifest:
+    """Describe the sprite sheet and its frame grid."""
+
+    file: str
+    frame_size: tuple[int, int]
+
+
+@dataclass(frozen=True, slots=True)
+class AnimationManifest:
+    """Describe a sequence of grid coordinates and its playback timing."""
+
+    frames: tuple[tuple[int, int], ...]
+    ticks_per_frame: int
+    loop: bool
+
+
+@dataclass(frozen=True, slots=True)
+class FontManifest:
+    """Describe a font sheet with glyphs in row-major charset order."""
+
+    file: str
+    glyph_size: tuple[int, int]
+    charset: str
+
+
+@dataclass(frozen=True, slots=True)
+class ThemeManifest:
+    """Hold validated asset references and presentation settings."""
+
+    name: str
+    version: int
+    sprite_sheet: SpriteSheetManifest
+    animations: Mapping[str, AnimationManifest]
+    font: FontManifest
+    colors: Mapping[str, str]
+    sounds: Mapping[str, str]
+
+    @classmethod
+    def from_dict(cls, data: object, base_path: Traversable) -> "ThemeManifest":
+        """Validate a JSON-compatible manifest and collect problems across its sections."""
+        validator = _Validator(base_path)
+        root = validator.table(data, "manifest")
+        name = root.get("name")
+        version = root.get("version")
+        if not isinstance(name, str) or not name.strip():
+            validator.problems.append("name: expected a non-empty string")
+        if type(version) is not int or version != 1:
+            validator.problems.append("version: expected schema version 1")
+
+        sheet = validator.table(root.get("sprite_sheet"), "sprite_sheet")
+        sheet_file, sheet_size = validator.image(sheet.get("file"), "sprite_sheet.file")
+        validator.grid(sheet.get("frame_size"), _FRAME_SIZE, "sprite_sheet.frame_size")
+        animations = validator.animations(root.get("animations"), sheet_size)
+        font = validator.font(root.get("font"))
+        colors = validator.colors(root.get("colors"))
+        sounds = {
+            key: validator.asset(value, f"sounds.{key}")
+            for key, value in validator.entries(root.get("sounds"), "sounds", _SOUNDS).items()
+        }
+        if validator.problems:
+            raise ThemeError(validator.problems)
+
+        assert isinstance(name, str) and isinstance(version, int)
+        return cls(
+            name,
+            version,
+            SpriteSheetManifest(sheet_file, _FRAME_SIZE),
+            MappingProxyType(animations),
+            font,
+            MappingProxyType(colors),
+            MappingProxyType(sounds),
+        )
+
+
+def _pair(value: object) -> tuple[int, int] | None:
+    if isinstance(value, list) and len(value) == _COORDINATE_LENGTH:
+        x, y = value
+        if type(x) is int and type(y) is int:
+            return x, y
+    return None
+
+
+class _Validator:
+    def __init__(self, base_path: Traversable) -> None:
+        self.base_path = base_path
+        self.problems: list[str] = []
+
+    def table(self, value: object, label: str) -> dict[str, object]:
+        if isinstance(value, dict):
+            return cast("dict[str, object]", value)
+        self.problems.append(f"{label}: expected an object")
+        return {}
+
+    def entries(self, value: object, label: str, required: tuple[str, ...]) -> dict[str, object]:
+        table = self.table(value, label)
+        self.problems.extend(f"{label}.{key}: missing key" for key in required if key not in table)
+        return table
+
+    def asset(self, value: object, label: str) -> str:
+        if isinstance(value, str):
+            path = PurePosixPath(value)
+            if (
+                path.parts  # ruff: ignore[too-many-boolean-expressions]
+                and not path.is_absolute()
+                and ".." not in path.parts
+                and not PureWindowsPath(value).drive
+                and "\\" not in value
+                and "\0" not in value
+            ):
+                try:
+                    if self.base_path.joinpath(value).is_file():
+                        return value
+                except OSError as exc:
+                    self.problems.append(f"{label}: {exc}")
+                    return ""
+                self.problems.append(f"{label}: missing file {value!r}")
+                return ""
+        self.problems.append(f"{label}: expected a relative file path inside the theme")
+        return ""
+
+    def image(self, value: object, label: str) -> tuple[str, tuple[int, int] | None]:
+        file = self.asset(value, label)
+        if not file:
+            return "", None
+        try:
+            with self.base_path.joinpath(file).open("rb") as stream:
+                header = stream.read(len(_PNG_HEADER) + 8)
+            if len(header) == len(_PNG_HEADER) + 8 and header.startswith(_PNG_HEADER):
+                width, height = struct.unpack_from(">II", header, len(_PNG_HEADER))
+                if width and height:
+                    return file, (width, height)
+        except OSError as exc:
+            self.problems.append(f"{label}: {exc}")
+            return file, None
+        self.problems.append(f"{label}: {file!r} has an invalid PNG header")
+        return file, None
+
+    def grid(self, value: object, expected: tuple[int, int], label: str) -> None:
+        if _pair(value) != expected:
+            self.problems.append(f"{label}: expected [{expected[0]}, {expected[1]}]")
+
+    def animations(
+        self, value: object, sheet_size: tuple[int, int] | None
+    ) -> dict[str, AnimationManifest]:
+        return {
+            key: self.animation(animation, f"animations.{key}", sheet_size)
+            for key, animation in self.entries(value, "animations", _ANIMATIONS).items()
+        }
+
+    def animation(
+        self, value: object, label: str, sheet_size: tuple[int, int] | None
+    ) -> AnimationManifest:
+        table = self.table(value, label)
+        frames = table.get("frames")
+        ticks = table.get("ticks_per_frame")
+        loop = table.get("loop")
+        if type(ticks) is not int or ticks < 1:
+            self.problems.append(f"{label}.ticks_per_frame: expected a positive integer")
+            ticks = 1
+        if not isinstance(loop, bool):
+            self.problems.append(f"{label}.loop: expected a boolean")
+            loop = False
+        if not isinstance(frames, list) or not frames:
+            self.problems.append(f"{label}.frames: expected a non-empty list")
+            frames = []
+        coordinates: list[tuple[int, int]] = []
+        for index, frame in enumerate(frames):
+            coordinate = _pair(frame)
+            frame_label = f"{label}.frames[{index}]"
+            if coordinate is None:
+                self.problems.append(f"{frame_label}: expected two integer coordinates")
+                continue
+            if not _frame_fits(coordinate, sheet_size):
+                self.problems.append(f"{frame_label}: frame {coordinate} is outside the sheet")
+            coordinates.append(coordinate)
+        return AnimationManifest(tuple(coordinates), ticks, loop)
+
+    def font(self, value: object) -> FontManifest:
+        table = self.table(value, "font")
+        file, size = self.image(table.get("file"), "font.file")
+        self.grid(table.get("glyph_size"), _GLYPH_SIZE, "font.glyph_size")
+        charset = table.get("charset")
+        if not isinstance(charset, str):
+            self.problems.append("font.charset: expected a string")
+            charset = ""
+        missing = [repr(char) for char in _CHARSET if char not in charset]
+        if missing:
+            self.problems.append(f"font.charset: missing characters {', '.join(missing)}")
+        if len(charset) != len(set(charset)):
+            self.problems.append("font.charset: duplicate characters")
+        if size is not None:
+            capacity = (size[0] // _GLYPH_SIZE[0]) * (size[1] // _GLYPH_SIZE[1])
+            if capacity < len(charset):
+                missing_glyphs = ", ".join(repr(char) for char in charset[capacity:])
+                self.problems.append(f"font.charset: sheet has no glyph slots for {missing_glyphs}")
+        return FontManifest(file, _GLYPH_SIZE, charset)
+
+    def colors(self, value: object) -> dict[str, str]:
+        colors: dict[str, str] = {}
+        for key, color in self.entries(value, "colors", _COLORS).items():
+            if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+                colors[key] = color
+            else:
+                self.problems.append(f"colors.{key}: expected a #RRGGBB color")
+        return colors
+
+
+def _frame_fits(frame: tuple[int, int], sheet_size: tuple[int, int] | None) -> bool:
+    x, y = frame
+    if x < 0 or y < 0:
+        return False
+    if sheet_size is None:
+        return True
+    return (x + 1) * _FRAME_SIZE[0] <= sheet_size[0] and (y + 1) * _FRAME_SIZE[1] <= sheet_size[1]

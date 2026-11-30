@@ -18,6 +18,6 @@
 **Files:** `domain/pellets.py`, `tests/domain/test_pellets.py`.
 
 **Done when:**
-- [ ] `PelletField.from_maze(maze)`; `eat(tile) -> PelletKind | None` (eating the same tile twice returns `None`).
-- [ ] `remaining`, `eaten_count`, `total` (244), `is_cleared`, `has_pellet(tile)`, `reset()`.
-- [ ] Iteration of remaining pellets for the view (read-only).
+- [x] `PelletField.from_maze(maze)`; `eat(tile) -> PelletKind | None` (eating the same tile twice returns `None`).
+- [x] `remaining`, `eaten_count`, `total` (244), `is_cleared`, `has_pellet(tile)`, `reset()`.
+- [x] Iteration of remaining pellets for the view (read-only).

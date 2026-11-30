@@ -1,10 +1,10 @@
 # STATE — read first, every session (keep ≤ 60 lines)
 
 ## Now
-- Phase: P1 — Maze and pellets
+- Phase: P2 — Themes and rendering foundation
 - Active task: none
-- Next task: T102
-- Waiting for review: T101
+- Next task: T202 after T201 approval
+- Waiting for review: T201
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -15,4 +15,5 @@
 - none
 
 ## Notes for the next session
-- T102 can use Maze.pellet_tiles() to iterate over the initial (TilePos, PelletKind) pairs.
+- Views can iterate over PelletField for remaining (TilePos, PelletKind) pairs.
+- T202 supplies the packaged placeholder theme. Until then, the diagnostic scene can launch without it.

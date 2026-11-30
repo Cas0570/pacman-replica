@@ -10,6 +10,8 @@ from pacman.core.fixed_step import FixedStepper
 from pacman.core.rng import GameRng
 from pacman.core.timer import TICKS_PER_SECOND
 from pacman.rendering.screen import MAX_SCALE, VirtualScreen
+from pacman.resources.manifest import ThemeError
+from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader, ThemeNotFoundError
 from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.test_pattern_scene import TestPatternScene
 
@@ -21,10 +23,24 @@ _MILLISECONDS_PER_SECOND = 1000
 class App:
     """Run the active scene in a window or render a headless capture."""
 
-    def __init__(self, scale: int = _DEFAULT_SCALE, seed: int = _DEFAULT_SEED) -> None:
+    def __init__(
+        self, scale: int = _DEFAULT_SCALE, seed: int = _DEFAULT_SEED, theme: str = DEFAULT_THEME
+    ) -> None:
+        self._theme: Theme | None = None
+        try:
+            self._theme = ThemeLoader.load(theme)
+        except ThemeNotFoundError:
+            # T202 supplies the default assets. The diagnostic scene works before then.
+            if theme != DEFAULT_THEME:
+                raise
         self._scale = min(scale, MAX_SCALE)
         self._screen = VirtualScreen()
         self._scenes = SceneManager(TestPatternScene(GameRng(seed)))
+
+    @property
+    def theme(self) -> Theme | None:
+        """Return the selected theme once its assets are available."""
+        return self._theme
 
     def run(self) -> None:
         """Open a resizable window and run until Escape or a quit event."""
@@ -84,6 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--scale", type=int, default=_DEFAULT_SCALE, help=f"initial window scale (max {MAX_SCALE})"
     )
     parser.add_argument("--seed", type=int, default=_DEFAULT_SEED, help="random seed")
+    parser.add_argument("--theme", default=DEFAULT_THEME, help="packaged presentation theme")
     parser.add_argument("--screenshot", type=Path, help="save a native-resolution PNG to this path")
     parser.add_argument("--ticks", type=int, help="simulation ticks before capturing")
     args = parser.parse_args(argv)
@@ -94,7 +111,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.ticks is not None and args.ticks < 0:
         parser.error("--ticks must be non-negative")
 
-    app = App(scale=args.scale, seed=args.seed)
+    try:
+        app = App(scale=args.scale, seed=args.seed, theme=args.theme)
+    except ThemeError as exc:
+        parser.error(str(exc))
     if args.screenshot is None:
         app.run()
     else:

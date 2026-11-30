@@ -9,6 +9,6 @@ Format:
 
 ## Lessons
 - **L-001 (T002, T006, ×2)** — A board edit matched task IDs in the Needs column. Anchor status edits to the ID column and verify the board diff.
-- **L-002 (T003)** — mypy kept property assertions narrowed after mutating timer calls. Compare successive snapshots as tuples when testing mutable state exposed through read-only properties.
+- **L-002 (T003, T102, ×2)** — mypy kept property assertions narrowed after mutating timer calls. Compare successive snapshots as tuples when testing mutable state exposed through read-only properties.
 - **L-003 (T004)** — Assigning an undeclared attribute to a frozen slotted dataclass can raise `TypeError` on Python 3.13. Check the frozen declaration for fieldless events, or assign an existing field when testing `FrozenInstanceError`.
 - **L-004 (T006)** — A requested startup window can exceed the usable desktop by the height of its decorations or panels. Use the actual surface size to fit the startup scale.

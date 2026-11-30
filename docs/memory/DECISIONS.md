@@ -87,3 +87,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-021 — Maze query conventions (2026-11-30)
 - **Decision:** Parse errors report zero-based screen coordinates. Pellet iteration yields position and kind in row order. On the configured tunnel row, hidden tiles extend tunnel-marked edges of a screen-width layout.
 - **Why:** Screen coordinates match the query API, and custom layouts only gain hidden tiles where they define a compatible tunnel entrance.
+
+## D-022 — Theme selection before the default assets ship (2026-11-30)
+- **Decision:** The app loads the selected theme on startup. It allows the diagnostic scene to start if the default theme folder is absent.
+- **Why:** T201 introduces theme selection while T202 supplies the default files. A present theme must pass validation before startup.
