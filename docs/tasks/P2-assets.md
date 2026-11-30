@@ -28,10 +28,10 @@
 **Files:** `rendering/sprite_sheet.py`, `rendering/animation.py`, `rendering/text.py`, tests.
 
 **Done when:**
-- [ ] `SpriteSheet.frame(col, row)` returns cached subsurfaces.
-- [ ] `Animation`: built from manifest data; `tick()`, `reset()`, `current_frame`, `is_finished` (non-looping).
-- [ ] `BitmapFont.draw(surface, text, col, row, color)` draws on the tile grid, recolouring glyphs.
-- [ ] Headless tests for frame stepping and text width.
+- [x] `SpriteSheet.frame(col, row)` returns cached subsurfaces.
+- [x] `Animation`: built from manifest data; `tick()`, `reset()`, `current_frame`, `is_finished` (non-looping).
+- [x] `BitmapFont.draw(surface, text, col, row, color)` draws on the tile grid, recolouring glyphs.
+- [x] Headless tests for frame stepping and text width.
 
 ### T204 — Maze view
 **Needs:** T102, T202, T203 · **Spec:** ASSETS 3.2 · MECHANICS 1.1

@@ -157,7 +157,7 @@ class _Validator:
         if isinstance(value, str):
             path = PurePosixPath(value)
             if (
-                path.parts  # ruff: ignore[too-many-boolean-expressions]
+                path.parts
                 and not path.is_absolute()
                 and ".." not in path.parts
                 and not PureWindowsPath(value).drive

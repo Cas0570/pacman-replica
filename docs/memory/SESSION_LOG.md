@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T203 (review)
+- Marked T202 done and added cached sprite frames, tick-driven clips and recolourable bitmap text.
+- Verified the packaged theme preview and passed the quality gate with 204 tests.
+
 ## 2026-11-30 — T202 (review)
 - Marked T201 done and shipped the generated geometric placeholder theme and 4x contact sheet.
 - Verified reproducible headless output, 15 silent WAVs, and 191 passing tests.
