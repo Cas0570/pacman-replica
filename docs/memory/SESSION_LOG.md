@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T204 (review)
+- Marked T203 done and added theme-driven maze outlines, level-clear flashes, and live pellets.
+- Captured the original sample layout with the preview CLI. Quality gate passed with 206 tests.
+
 ## 2026-11-30 — T203 (review)
 - Marked T202 done and added cached sprite frames, tick-driven clips and recolourable bitmap text.
 - Verified the packaged theme preview and passed the quality gate with 204 tests.

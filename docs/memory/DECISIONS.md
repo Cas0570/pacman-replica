@@ -99,3 +99,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-024 — Animation completion and bitmap text width (2026-11-30)
 - **Decision:** A non-looping clip finishes after its last frame has held for the specified tick count and keeps displaying that frame until reset. Bitmap text measures in native pixels and advances one tile for every character, including characters absent from the charset, which render as blank cells.
 - **Why:** Each clip frame receives its full display time, and text measurement matches tile placement.
+
+## D-025 — Maze view cache and flash timing (2026-11-30)
+- **Decision:** Cache both wall palettes and divide the documented 96 ticks into four 12-tick bright phases and four 12-tick normal phases. Expose a temporary opt-in CLI preview with an original sample maze.
+- **Why:** The view can swap cached surfaces on simulation ticks, and the sample exercises the renderer independently of the diagnostic pattern.

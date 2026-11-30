@@ -39,7 +39,7 @@
 **Files:** `rendering/maze_view.py` (`MazeView`, `PelletView`), a temporary maze preview scene.
 
 **Done when:**
-- [ ] Walls are drawn procedurally from the maze data as outlines along wall/corridor edges in the theme wall colour, the door as a bar; the static maze is rendered once to a cached surface.
-- [ ] Dots and blinking energizers drawn from `PelletField` (`ENERGIZER_BLINK_TICKS`).
-- [ ] `MazeView.set_flashing(bool)` alternates the wall colour for LEVEL_CLEAR.
-- [ ] `--screenshot` of the preview attached to the review summary.
+- [x] Walls are drawn procedurally from the maze data as outlines along wall/corridor edges in the theme wall colour, the door as a bar; the static maze is rendered once to a cached surface.
+- [x] Dots and blinking energizers drawn from `PelletField` (`ENERGIZER_BLINK_TICKS`).
+- [x] `MazeView.set_flashing(bool)` alternates the wall colour for LEVEL_CLEAR.
+- [x] `--screenshot` of the preview attached to the review summary.

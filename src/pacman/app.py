@@ -12,6 +12,8 @@ from pacman.core.timer import TICKS_PER_SECOND
 from pacman.rendering.screen import MAX_SCALE, VirtualScreen
 from pacman.resources.manifest import ThemeError
 from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader, ThemeNotFoundError
+from pacman.scenes.maze_preview_scene import MazePreviewScene
+from pacman.scenes.scene import Scene
 from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.test_pattern_scene import TestPatternScene
 
@@ -24,18 +26,28 @@ class App:
     """Run the active scene in a window or render a headless capture."""
 
     def __init__(
-        self, scale: int = _DEFAULT_SCALE, seed: int = _DEFAULT_SEED, theme: str = DEFAULT_THEME
+        self,
+        scale: int = _DEFAULT_SCALE,
+        seed: int = _DEFAULT_SEED,
+        theme: str = DEFAULT_THEME,
+        *,
+        maze_preview: bool = False,
     ) -> None:
         self._theme: Theme | None = None
         try:
             self._theme = ThemeLoader.load(theme)
         except ThemeNotFoundError:
             # T202 supplies the default assets. The diagnostic scene works before then.
-            if theme != DEFAULT_THEME:
+            if theme != DEFAULT_THEME or maze_preview:
                 raise
         self._scale = min(scale, MAX_SCALE)
         self._screen = VirtualScreen()
-        self._scenes = SceneManager(TestPatternScene(GameRng(seed)))
+        scene: Scene
+        if maze_preview and self._theme is not None:
+            scene = MazePreviewScene(self._theme)
+        else:
+            scene = TestPatternScene(GameRng(seed))
+        self._scenes = SceneManager(scene)
 
     @property
     def theme(self) -> Theme | None:
@@ -101,6 +113,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--seed", type=int, default=_DEFAULT_SEED, help="random seed")
     parser.add_argument("--theme", default=DEFAULT_THEME, help="packaged presentation theme")
+    parser.add_argument(
+        "--maze-preview",
+        action="store_true",
+        help="show the maze renderer (Space flashes the walls)",
+    )
     parser.add_argument("--screenshot", type=Path, help="save a native-resolution PNG to this path")
     parser.add_argument("--ticks", type=int, help="simulation ticks before capturing")
     args = parser.parse_args(argv)
@@ -112,7 +129,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--ticks must be non-negative")
 
     try:
-        app = App(scale=args.scale, seed=args.seed, theme=args.theme)
+        app = App(
+            scale=args.scale, seed=args.seed, theme=args.theme, maze_preview=args.maze_preview
+        )
     except ThemeError as exc:
         parser.error(str(exc))
     if args.screenshot is None:
