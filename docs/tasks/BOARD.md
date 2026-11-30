@@ -9,8 +9,8 @@ Next ready task: `uv run python tools/doc.py next`.
 | ID | Task | Status | Needs |
 |---|---|---|---|
 | T001 | Bootstrap and verify the toolchain | done | — |
-| T002 | Directions and positions | review | T001 |
-| T003 | Timers, RNG and the fixed-step clock | todo | T001 |
+| T002 | Directions and positions | done | T001 |
+| T003 | Timers, RNG and the fixed-step clock | review | T001 |
 | T004 | Event bus, domain enums and domain events | todo | T002 |
 | T005 | Constants and the level table | todo | T003, T004 |
 | T006 | App shell and main loop | todo | T003 |

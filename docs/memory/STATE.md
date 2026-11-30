@@ -3,8 +3,8 @@
 ## Now
 - Phase: P0 — Foundation
 - Active task: none
-- Next task: T003 (after T002 approval)
-- Waiting for review: T002
+- Next task: T004 (after T003 approval)
+- Waiting for review: T003
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -15,4 +15,4 @@
 - none
 
 ## Notes for the next session
-- T002 added the core direction and position APIs with tests for tunnel coordinates.
+- T003 added tick conversion, countdown timers, a seeded RNG, and a fixed-step clock that keeps fractional ticks after capping a frame.

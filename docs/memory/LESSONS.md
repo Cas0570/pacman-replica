@@ -9,3 +9,4 @@ Format:
 
 ## Lessons
 - **L-001 (T002)** — A board edit matched task IDs in the Needs column. Anchor status edits to the ID column and verify the board diff.
+- **L-002 (T003)** — mypy kept property assertions narrowed after mutating timer calls. Compare successive snapshots as tuples when testing mutable state exposed through read-only properties.

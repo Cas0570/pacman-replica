@@ -58,3 +58,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-014 — Maze data details (2026-11-30)
 - **Decision:** unreachable areas outside the maze are `#`; tunnel tiles are `T`; house interior `H`; door `-`. The file is validated by `tests/domain/test_maze_data.py` (240 dots, 4 energizers, symmetry, reachability, door, tunnel, no-up tiles).
 - **Why:** every tile has exactly one meaning, so the maze model and the view need no special cases.
+
+## D-015 — Fixed-step remainder and timer restart (2026-11-30)
+- **Decision:** A capped frame discards excess whole ticks and carries its fractional tick forward. A remainder within `1e-12` ticks of the next boundary counts as a whole tick. Restarting a countdown clears its pause state.
+- **Why:** Discarding whole ticks prevents a long frame from creating a backlog. The tolerance keeps float roundoff from delaying a tick. Restart begins a fresh countdown from the requested duration.

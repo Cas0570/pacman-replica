@@ -36,10 +36,10 @@
 **Files:** `core/timer.py`, `core/rng.py`, `core/fixed_step.py`, tests in `tests/core/`.
 
 **Done when:**
-- [ ] `seconds_to_ticks(s)` rounds to whole ticks: 1/60 → 1, 7 → 420, 1033 → 61980.
-- [ ] `TickTimer(duration_ticks)`: `tick()`, `expired`, `remaining`, `pause()`, `resume()`, `restart(duration)`; expires on exactly the N-th tick.
-- [ ] `GameRng(seed)`: `randrange(n)`, `reseed()` returns to the start of the same sequence.
-- [ ] `FixedStepper(tick_rate=60, max_steps=5)`: `advance(elapsed_s) -> int` keeps the remainder between calls and caps runaway frames.
+- [x] `seconds_to_ticks(s)` rounds to whole ticks: 1/60 → 1, 7 → 420, 1033 → 61980.
+- [x] `TickTimer(duration_ticks)`: `tick()`, `expired`, `remaining`, `pause()`, `resume()`, `restart(duration)`; expires on exactly the N-th tick.
+- [x] `GameRng(seed)`: `randrange(n)`, `reseed()` returns to the start of the same sequence.
+- [x] `FixedStepper(tick_rate=60, max_steps=5)`: `advance(elapsed_s) -> int` keeps the remainder between calls and caps runaway frames.
 
 ### T004 — Event bus, domain enums and domain events
 **Needs:** T002 · **Spec:** ARCHITECTURE 4.1, 6
