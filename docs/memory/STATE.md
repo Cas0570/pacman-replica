@@ -3,8 +3,8 @@
 ## Now
 - Phase: P0 — Foundation
 - Active task: none
-- Next task: T006
-- Waiting for review: none
+- Next task: T101
+- Waiting for review: T006
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -15,4 +15,4 @@
 - none
 
 ## Notes for the next session
-- T004 added typed event dispatch, domain enums, and immutable event payloads for audio and views.
+- T006 caps launch and rendering at 5× and fits smaller displays at startup.

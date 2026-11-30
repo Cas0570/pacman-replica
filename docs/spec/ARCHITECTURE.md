@@ -194,10 +194,10 @@ scatter/chase mode lives in `ModeController`, not in each ghost.
    (capped at 5 per frame to avoid a spiral of death).
 3. Run `scene.update()` that many times.
 4. `scene.draw(virtual_screen.surface)`, then `virtual_screen.present(window)`
-   scales by the largest whole factor that fits and letterboxes.
+   scales by the largest whole factor that fits, up to 5×, and letterboxes.
 5. `display.flip()`; `clock.tick(60)` (or vsync).
 
-CLI flags (T006): `--scale N`, `--seed N`, `--screenshot PATH --ticks N`
+CLI flags (T006): `--scale N` (capped at 5×), `--seed N`, `--screenshot PATH --ticks N`
 (runs headless for N ticks, saves the virtual screen as PNG, exits; used by
 Codex to check visuals).
 

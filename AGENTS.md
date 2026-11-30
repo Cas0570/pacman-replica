@@ -87,6 +87,7 @@ Commit: feat(scope): summary (T###)
 8. Keep `tests/test_docs.py` green: BOARD rows must match task headings and **Needs**.
 9. Change files only after one of these: `next`, `do T###`, feedback on a task, or the user agreeing to a change you proposed. Everything else is read-only.
 10. User-supplied gameplay data: `data/maze_classic.txt`, `config/constants.py` and `domain/levels.py` come from the user. Use them as given; never recreate, re-derive or change their values. If a task needs an arcade value that is missing there, stop and ask the user.
+11. Anchor board status edits to the task ID column and verify the board diff.
 
 ## Token economy
 

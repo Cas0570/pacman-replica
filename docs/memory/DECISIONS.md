@@ -71,3 +71,15 @@ if a decision changes, add a new entry that says which one it replaces.
 - **Decision:** the arcade's documented gameplay facts (rules, speeds, timers, level table, maze layout, start positions, target tiles) are used exactly as in MECHANICS.md. Only presentation (art, fonts, sound, music, character designs and names) and program code must be original.
 - **Why:** a 1:1 gameplay replica is the project goal (D-003). These values are publicly documented game rules, not artwork, and no audiovisual assets or code from the arcade are copied. Clarifies AGENTS rule 4 and ASSETS 1 after T005 was blocked on this point.
 - **Owner:** user decision.
+
+## D-018 — App shell capture and undersized windows (2026-11-30)
+- **Decision:** Headless capture renders directly to a surface and writes PNG bytes. The test pattern uses seed 0 by default and moves its marker one tile per tick. A window smaller than the native canvas on either axis displays black.
+- **Why:** Direct capture avoids video initialization. The marker demonstrates seed and tick handling. A smaller window has no positive integer scale that fits.
+
+## D-019 — Fit startup window after OS resize (2026-11-30)
+- **Decision:** If pygame reports a smaller startup surface, request the largest positive whole scale that fits that surface. Suppress the specific forced-resize warning during startup sizing.
+- **Why:** The window manager accounts for usable space and decorations. Its returned dimensions let the app choose a smaller pixel-perfect window without platform-specific size estimates.
+
+## D-020 — Maximum display scale (2026-11-30)
+- **Decision:** Cap the startup scale and the resized viewport at 5×. Requests above 5× use the cap.
+- **Why:** The user chose 5× as the largest supported scale. A smaller window still uses the largest whole scale that fits.

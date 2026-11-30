@@ -70,8 +70,8 @@
 **Files:** `app.py`, `__main__.py`, `rendering/screen.py`, `scenes/scene.py`, `scenes/scene_manager.py`, a temporary `scenes/test_pattern_scene.py`.
 
 **Done when:**
-- [ ] `uv run pacman` and `uv run python -m pacman` open a resizable window (default scale 3) showing a tile-grid test pattern; ESC or closing the window quits.
-- [ ] `VirtualScreen` draws to 224 × 288 and presents at the largest whole scale that fits, letterboxed.
-- [ ] Loop uses `FixedStepper`; `Scene` is an ABC with `handle_event`, `update`, `draw`.
-- [ ] CLI: `--scale N`, `--seed N`, `--screenshot PATH --ticks N` (headless: runs N ticks, saves the virtual screen as PNG, exits 0).
-- [ ] Tests: scale/letterbox math, scene switching, and a subprocess screenshot run with the SDL dummy driver.
+- [x] `uv run pacman` and `uv run python -m pacman` open a resizable window (default scale 3) showing a tile-grid test pattern; ESC or closing the window quits.
+- [x] `VirtualScreen` draws to 224 × 288 and presents at the largest whole scale that fits up to 5×, letterboxed.
+- [x] Loop uses `FixedStepper`; `Scene` is an ABC with `handle_event`, `update`, `draw`.
+- [x] CLI: `--scale N`, `--seed N`, `--screenshot PATH --ticks N` (headless: runs N ticks, saves the virtual screen as PNG, exits 0).
+- [x] Tests: scale/letterbox math, scene switching, and a subprocess screenshot run with the SDL dummy driver.

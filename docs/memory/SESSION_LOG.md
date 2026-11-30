@@ -3,6 +3,19 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T006 (review, feedback)
+- Capped the startup scale and resized viewport at 5×.
+- Verified launch and viewport behavior. Quality gate passed with 174 tests.
+
+## 2026-11-30 — T006 (review, feedback)
+- Fit the startup window to a whole scale after the window manager clamps its size.
+- Reproduced the reported 896 × 1128 clamp in a dummy-driver test. Quality gate passed with 172 tests.
+
+## 2026-11-30 — T006 (review)
+- Added the resizable app shell, fixed-step scene loop, and seeded test pattern.
+- Verified both CLI entry points, exact-tick PNG capture, and integer letterboxing.
+- Quality gate passed with 171 tests.
+
 ## 2026-11-30 — T005 (done)
 - The user supplied the constants, level data, and tests. Marked T005 done.
 - Quality gate passed with 162 tests. No import or naming fixes were needed.
