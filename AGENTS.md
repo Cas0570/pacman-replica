@@ -78,9 +78,7 @@ Commit: feat(scope): summary (T###)
 3. OOP and style per CONVENTIONS: ABCs for base classes, private state with read-only
    properties, polymorphism instead of type checks, frozen dataclasses for values,
    full type hints (`mypy --strict`), Google docstrings, no `print` in `src/`.
-4. Original assets only (ASSETS 1). Never download, copy, trace or recreate the
-   arcade game's sprites, maze art, sounds, music, fonts or logos. Use behaviour
-   names (`chaser`, `ambusher`, `flanker`, `shy`, `player`), not character names.
+4. Gameplay is a 1:1 copy; presentation is original (D-015). Required: the arcade's rules, numbers, timings, level table, maze layout and coordinates exactly as documented in MECHANICS.md. Never: download, copy, trace or recreate the arcade game's sprites, wall artwork, sounds, music, fonts, logos or program code (ASSETS 1). Use behaviour names (`chaser`, `ambusher`, `flanker`, `shy`, `player`), not character names.
 5. Determinism: the domain advances only by ticks; randomness only through the
    injected `GameRng`.
 6. Never commit, push or rewrite git history. Propose the commit message instead.

@@ -66,3 +66,8 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-016 — Event dispatch and payloads (2026-11-30)
 - **Decision:** Dispatch synchronously by concrete event type using a snapshot of subscribers. Unsubscribing removes one registration if present. Use pixel positions for visual cues, points for scoring events, and transition values such as mode, level, lives or score where relevant. `EnergizerEaten` carries a position as a dedicated cue, while `PelletEaten` includes the pellet kind and points.
 - **Why:** Exact-type registration gives consumers one route per event and snapshots keep a callback's subscription edits from affecting the current delivery. Pixel positions let views place effects directly.
+
+## D-017 — Gameplay data vs. assets (2026-11-30)
+- **Decision:** the arcade's documented gameplay facts (rules, speeds, timers, level table, maze layout, start positions, target tiles) are used exactly as in MECHANICS.md. Only presentation (art, fonts, sound, music, character designs and names) and program code must be original.
+- **Why:** a 1:1 gameplay replica is the project goal (D-003). These values are publicly documented game rules, not artwork, and no audiovisual assets or code from the arcade are copied. Clarifies AGENTS rule 4 and ASSETS 1 after T005 was blocked on this point.
+- **Owner:** user decision.
