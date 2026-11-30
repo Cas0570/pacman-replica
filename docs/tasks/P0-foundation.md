@@ -12,9 +12,9 @@
 - Only if a tool config is broken: fix it and log a decision.
 
 **Done when:**
-- [ ] Quality gate passes.
-- [ ] pygame-ce imports; Python and pygame-ce versions are written in STATE.md "Environment".
-- [ ] `uv.lock` exists (the user commits it with this task).
+- [x] Quality gate passes.
+- [x] pygame-ce imports; Python and pygame-ce versions are written in STATE.md "Environment".
+- [x] `uv.lock` exists (the user commits it with this task).
 
 ### T002 — Directions and positions
 **Needs:** T001 · **Spec:** MECHANICS 0 · ARCHITECTURE 4.1

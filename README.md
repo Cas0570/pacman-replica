@@ -20,7 +20,7 @@ uv run pacman                        # works from task T006 onwards
 
 ## Working with Codex
 
-Open the repo root in Codex (model **GPT-6.1 Sol**) and start a **new chat for
+Open the repo root in Codex (model **GPT-6.2 Sol**) and start a **new chat for
 every task**. Codex reads `AGENTS.md` automatically; everything it needs to
 remember lives in `docs/memory/`.
 

@@ -3,17 +3,17 @@
 ## Now
 - Phase: P0 — Foundation
 - Active task: none
-- Next task: T001 (`uv run python tools/doc.py next`)
-- Waiting for review: none
+- Next task: T002 (after T001 approval)
+- Waiting for review: T001
 
 ## Environment
-- OS: (fill in during T001)
-- Python: (fill in during T001)
-- pygame-ce: (fill in during T001)
+- OS: Manjaro Linux (x86_64)
+- Python: 3.13.7
+- pygame-ce: 2.5.8
 
 ## Open questions for the user
 - none
 
 ## Notes for the next session
-- The scaffold exists: docs, tooling, maze data, architecture and docs tests.
-  No game code yet. Start with T001.
+- T001 verified the local environment and quality gate. Include the existing
+  `uv.lock` when committing T001.
