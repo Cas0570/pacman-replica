@@ -26,8 +26,8 @@ Next ready task: `uv run python tools/doc.py next`.
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T201 | Theme manifest and loader | review | T006 |
-| T202 | Placeholder theme: sprites and font | todo | T201 |
+| T201 | Theme manifest and loader | done | T006 |
+| T202 | Placeholder theme: sprites and font | review | T201 |
 | T203 | Sprite sheet, animation and bitmap text | todo | T201 |
 | T204 | Maze view | todo | T102, T202, T203 |
 

@@ -91,3 +91,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-022 — Theme selection before the default assets ship (2026-11-30)
 - **Decision:** The app loads the selected theme on startup. It allows the diagnostic scene to start if the default theme folder is absent.
 - **Why:** T201 introduces theme selection while T202 supplies the default files. A present theme must pass validation before startup.
+
+## D-023 — Placeholder frightened and flashing silhouette (2026-11-30)
+- **Decision:** Use one wobbling navy octagon for the shared frightened and flashing clips, with a white outline on alternate flashing frames.
+- **Why:** The manifest exposes one animation key per state for all four ghosts.

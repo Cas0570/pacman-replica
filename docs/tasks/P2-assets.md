@@ -17,10 +17,10 @@
 **Files:** `tools/make_placeholder_theme.py`; output in `src/pacman/assets/themes/placeholder/`.
 
 **Done when:**
-- [ ] The script draws every required animation with pygame (headless) following the ASSETS 4 brief and writes `sprites.png`, `font.png`, `manifest.json`, plus 0.1 s silent WAV stubs for every sound key (replaced in T601).
-- [ ] Running it twice produces byte-identical files.
-- [ ] `--preview out.png` writes a ×4 contact sheet of all animations; attach it to the review summary.
-- [ ] Nothing resembles the arcade characters (ASSETS 1).
+- [x] The script draws every required animation with pygame (headless) following the ASSETS 4 brief and writes `sprites.png`, `font.png`, `manifest.json`, plus 0.1 s silent WAV stubs for every sound key (replaced in T601).
+- [x] Running it twice produces byte-identical files.
+- [x] `--preview out.png` writes a ×4 contact sheet of all animations; attach it to the review summary.
+- [x] Nothing resembles the arcade characters (ASSETS 1).
 
 ### T203 — Sprite sheet, animation and bitmap text
 **Needs:** T201 · **Spec:** ASSETS 3, 3.2

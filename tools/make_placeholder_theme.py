@@ -1,0 +1,333 @@
+"""Generate the packaged geometric theme without starting a display or mixer."""
+
+import argparse
+import json
+import wave
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import pygame
+
+from pacman.core.direction import Direction
+from pacman.domain.enums import BonusKind, GhostId
+from pacman.resources.manifest import AnimationManifest, ThemeManifest
+
+_THEME_DIR = Path(__file__).resolve().parents[1] / "src/pacman/assets/themes/placeholder"
+_FRAME = 16
+_GLYPH = 8
+_SHEET_COLUMNS = 8
+_PREVIEW_SCALE = 4
+_SAMPLE_RATE = 22_050
+_SAMPLE_WIDTH = 2
+_WHITE = "#F5FAFF"
+_LIME = "#A6E541"
+_INK = "#142035"
+_COLORS = {
+    "background": "#0D1421",
+    "wall": "#537AD0",
+    "door": "#F3A6CC",
+    "pellet": "#FFE9AC",
+    "text": _WHITE,
+    "text_accent": _LIME,
+    "wall_flash": "#E1EEFF",
+}
+_SOUNDS = (
+    "munch_a",
+    "munch_b",
+    "energizer",
+    "fright_loop",
+    "eyes_loop",
+    *(f"siren_{number}" for number in range(1, 6)),
+    "ghost_eaten",
+    "bonus_eaten",
+    "extra_life",
+    "death",
+    "game_start",
+)
+
+# Original 5 by 7 glyphs within 8 by 8 cells. The high bit is the leftmost pixel.
+_GLYPHS = {
+    "A": (14, 17, 17, 31, 17, 17, 17),
+    "B": (30, 17, 17, 30, 17, 17, 30),
+    "C": (15, 16, 16, 16, 16, 16, 15),
+    "D": (28, 18, 17, 17, 17, 18, 28),
+    "E": (31, 16, 16, 30, 16, 16, 31),
+    "F": (31, 16, 16, 30, 16, 16, 16),
+    "G": (15, 16, 16, 19, 17, 17, 15),
+    "H": (17, 17, 17, 31, 17, 17, 17),
+    "I": (31, 4, 4, 4, 4, 4, 31),
+    "J": (7, 2, 2, 2, 18, 18, 12),
+    "K": (17, 18, 20, 24, 20, 18, 17),
+    "L": (16, 16, 16, 16, 16, 16, 31),
+    "M": (17, 27, 21, 21, 17, 17, 17),
+    "N": (17, 25, 25, 21, 19, 19, 17),
+    "O": (14, 17, 17, 17, 17, 17, 14),
+    "P": (30, 17, 17, 30, 16, 16, 16),
+    "Q": (14, 17, 17, 17, 21, 18, 13),
+    "R": (30, 17, 17, 30, 20, 18, 17),
+    "S": (15, 16, 16, 14, 1, 1, 30),
+    "T": (31, 4, 4, 4, 4, 4, 4),
+    "U": (17, 17, 17, 17, 17, 17, 14),
+    "V": (17, 17, 17, 17, 10, 10, 4),
+    "W": (17, 17, 17, 21, 21, 27, 17),
+    "X": (17, 17, 10, 4, 10, 17, 17),
+    "Y": (17, 17, 10, 4, 4, 4, 4),
+    "Z": (31, 1, 2, 4, 8, 16, 31),
+    "0": (14, 17, 19, 21, 25, 17, 14),
+    "1": (4, 12, 4, 4, 4, 4, 14),
+    "2": (14, 17, 1, 6, 8, 16, 31),
+    "3": (30, 1, 1, 14, 1, 1, 30),
+    "4": (2, 6, 10, 18, 31, 2, 2),
+    "5": (31, 16, 16, 30, 1, 1, 30),
+    "6": (6, 8, 16, 30, 17, 17, 14),
+    "7": (31, 1, 2, 2, 4, 4, 4),
+    "8": (14, 17, 17, 14, 17, 17, 14),
+    "9": (14, 17, 17, 15, 1, 2, 12),
+    "!": (4, 4, 4, 4, 4, 0, 4),
+    "-": (0, 0, 0, 14, 0, 0, 0),
+    ".": (0, 0, 0, 0, 0, 0, 4),
+    "/": (1, 1, 2, 4, 8, 16, 16),
+    ":": (0, 0, 4, 0, 4, 0, 0),
+    " ": (),
+}
+
+type Point = tuple[int, int]
+type Polygon = tuple[Point, ...]
+
+_OCTAGON = ((5, 1), (10, 1), (14, 5), (14, 10), (10, 14), (5, 14), (1, 10), (1, 5))
+_GHOST_ART: dict[GhostId, tuple[str, Polygon]] = {
+    GhostId.CHASER: ("#F26875", ((7, 0), (15, 7), (7, 15), (0, 7))),
+    GhostId.AMBUSHER: ("#B390F4", ((7, 1), (15, 13), (0, 13))),
+    GhostId.FLANKER: ("#48CDBB", ((4, 2), (11, 2), (15, 7), (11, 13), (4, 13), (0, 7))),
+    GhostId.SHY: ("#F8B956", _OCTAGON),
+}
+_GEM_ART: dict[BonusKind, tuple[str, Polygon]] = {
+    BonusKind.CHERRY: ("#FB8293", ((7, 1), (14, 7), (7, 14), (1, 7))),
+    BonusKind.STRAWBERRY: ("#F59CC7", ((2, 2), (13, 2), (12, 9), (7, 14), (3, 9))),
+    BonusKind.PEACH: ("#FFAA77", ((4, 1), (11, 1), (15, 7), (11, 14), (4, 14), (0, 7))),
+    BonusKind.APPLE: ("#C2E67A", ((5, 1), (14, 1), (11, 14), (2, 14))),
+    BonusKind.GRAPES: ("#BBACFF", _OCTAGON),
+    BonusKind.STARSHIP: (
+        "#84DBFF",
+        ((7, 0), (10, 4), (15, 5), (12, 9), (12, 14), (7, 12), (3, 14), (3, 9), (0, 5), (5, 4)),
+    ),
+    BonusKind.BELL: ("#FFDD79", ((5, 1), (10, 1), (15, 13), (0, 13))),
+    BonusKind.KEY: (
+        "#7BE6D0",
+        ((3, 1), (12, 1), (14, 4), (12, 7), (14, 11), (12, 14), (3, 14), (1, 11), (3, 7), (1, 4)),
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class _Clip:
+    """Collect artwork and playback settings for one animation."""
+
+    key: str
+    frames: tuple[pygame.Surface, ...]
+    ticks_per_frame: int = 1
+    loop: bool = True
+
+
+def _frame() -> pygame.Surface:
+    return pygame.Surface((_FRAME, _FRAME), pygame.SRCALPHA)
+
+
+def _draw_glyph(surface: pygame.Surface, char: str, position: Point, color: str) -> None:
+    x, y = position
+    for row, mask in enumerate(_GLYPHS[char]):
+        for col in range(5):
+            if mask & (0b10000 >> col):
+                surface.set_at((x + col, y + row), color)
+
+
+def _player(direction: Direction, length: int, width: int) -> pygame.Surface:
+    frame = _frame()
+    dx, dy = direction.dx, direction.dy
+    size = (length, width) if direction.is_horizontal else (width, length)
+    body = pygame.Rect((0, 0), size)
+    body.center = (8, 8)
+    pygame.draw.rect(frame, _LIME, body, border_radius=3)
+    pygame.draw.polygon(
+        frame,
+        _WHITE,
+        ((7 + 3 * dx, 7 + 3 * dy), (7 - 2 * dy, 7 + 2 * dx), (7 + 2 * dy, 7 - 2 * dx)),
+    )
+    return frame
+
+
+def _death() -> tuple[pygame.Surface, ...]:
+    frames = []
+    for size in (12, 10, 8, 6):
+        frame = _frame()
+        body = pygame.Rect((0, 0), (size, size))
+        body.center = (8, 8)
+        pygame.draw.rect(frame, _LIME, body, border_radius=2)
+        frames.append(frame)
+    for offset, size, color in ((2, 2, _LIME), (4, 2, _LIME), (5, 1, _WHITE), (7, 1, _LIME)):
+        frame = _frame()
+        for x, y in (
+            (7 - offset, 7 - offset),
+            (8 + offset, 7 - offset),
+            (7 - offset, 8 + offset),
+            (8 + offset, 8 + offset),
+        ):
+            pygame.draw.rect(frame, color, (x, y, size, size))
+        frames.append(frame)
+    return tuple(frames)
+
+
+def _eyes(surface: pygame.Surface, direction: Direction, y: int) -> None:
+    for x in (5, 10):
+        pygame.draw.circle(surface, _WHITE, (x, y), 2)
+        surface.set_at((x + direction.dx, y + direction.dy), _INK)
+
+
+def _ghost(direction: Direction, ghost: GhostId | None = None) -> pygame.Surface:
+    frame = _frame()
+    if ghost is not None:
+        color, shape = _GHOST_ART[ghost]
+        pygame.draw.polygon(frame, color, shape)
+    _eyes(frame, direction, 9)
+    return frame
+
+
+def _frightened(tip_shift: int, outline: str) -> pygame.Surface:
+    frame = _frame()
+    shape = tuple((x + tip_shift if y < _FRAME // 2 else x - tip_shift, y) for x, y in _OCTAGON)
+    pygame.draw.polygon(frame, "#202E52", shape)
+    pygame.draw.polygon(frame, outline, shape, width=1)
+    for x in (5, 10):
+        pygame.draw.line(frame, _WHITE, (x, 7), (x, 8))
+    return frame
+
+
+def _gem(kind: BonusKind) -> pygame.Surface:
+    frame = _frame()
+    color, shape = _GEM_ART[kind]
+    pygame.draw.polygon(frame, color, shape)
+    _draw_glyph(frame, str(kind.value), (5, 4), _INK)
+    return frame
+
+
+def _clips() -> list[_Clip]:
+    return [
+        *(
+            _Clip(
+                f"player.move.{direction.name.lower()}",
+                tuple(
+                    _player(direction, length, width)
+                    for length, width in ((12, 12), (14, 10), (10, 14))
+                ),
+                ticks_per_frame=4,
+            )
+            for direction in Direction
+        ),
+        _Clip("player.death", _death(), ticks_per_frame=5, loop=False),
+        *(
+            _Clip(
+                f"ghost.{ghost.name.lower()}.move.{direction.name.lower()}",
+                (_ghost(direction, ghost),),
+            )
+            for ghost in GhostId
+            for direction in Direction
+        ),
+        _Clip(
+            "ghost.frightened",
+            (_frightened(-1, "#7087D1"), _frightened(1, "#7087D1")),
+            ticks_per_frame=6,
+        ),
+        _Clip(
+            "ghost.flashing",
+            (_frightened(-1, "#7087D1"), _frightened(1, _WHITE)),
+            ticks_per_frame=6,
+        ),
+        *(
+            _Clip(f"ghost.eyes.{direction.name.lower()}", (_ghost(direction),))
+            for direction in Direction
+        ),
+        *(_Clip(f"bonus.{kind.name.lower()}", (_gem(kind),)) for kind in BonusKind),
+    ]
+
+
+def _write_sprites(folder: Path, clips: Sequence[_Clip]) -> dict[str, AnimationManifest]:
+    frame_count = sum(len(clip.frames) for clip in clips)
+    rows = (frame_count + _SHEET_COLUMNS - 1) // _SHEET_COLUMNS
+    sheet = pygame.Surface((_SHEET_COLUMNS * _FRAME, rows * _FRAME), pygame.SRCALPHA)
+    animations = {}
+    index = 0
+    for clip in clips:
+        coordinates = []
+        for frame in clip.frames:
+            row, col = divmod(index, _SHEET_COLUMNS)
+            sheet.blit(frame, (col * _FRAME, row * _FRAME))
+            coordinates.append((col, row))
+            index += 1
+        animations[clip.key] = AnimationManifest(
+            tuple(coordinates), clip.ticks_per_frame, clip.loop
+        )
+    pygame.image.save(sheet, folder / "sprites.png")
+    return animations
+
+
+def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    animations = _write_sprites(folder, clips)
+    font = pygame.Surface((_GLYPH * len(_GLYPHS), _GLYPH), pygame.SRCALPHA)
+    for index, char in enumerate(_GLYPHS):
+        _draw_glyph(font, char, (index * _GLYPH + 1, 0), _WHITE)
+    pygame.image.save(font, folder / "font.png")
+
+    for key in _SOUNDS:
+        with wave.open(str(folder / f"{key}.wav"), "wb") as sound:
+            sound.setparams((1, _SAMPLE_WIDTH, _SAMPLE_RATE, 0, "NONE", "not compressed"))
+            sound.writeframes(bytes(_SAMPLE_WIDTH * (_SAMPLE_RATE // 10)))
+
+    data = {
+        "name": "Placeholder",
+        "version": 1,
+        "sprite_sheet": {"file": "sprites.png", "frame_size": [_FRAME, _FRAME]},
+        "animations": {key: asdict(animation) for key, animation in animations.items()},
+        "font": {"file": "font.png", "glyph_size": [_GLYPH, _GLYPH], "charset": "".join(_GLYPHS)},
+        "colors": _COLORS,
+        "sounds": {key: f"{key}.wav" for key in _SOUNDS},
+    }
+    manifest = json.dumps(data, indent=2) + "\n"
+    ThemeManifest.from_dict(json.loads(manifest), folder)
+    (folder / "manifest.json").write_text(manifest, encoding="utf-8", newline="\n")
+
+
+def _preview(path: Path, clips: Sequence[_Clip]) -> None:
+    label_width = max(len(clip.key) for clip in clips) * _GLYPH
+    row_height = _FRAME + 3
+    frame_stride = _FRAME + 2
+    frames_width = label_width + max(len(clip.frames) for clip in clips) * frame_stride
+    width = max(frames_width, len(_GLYPHS) * _GLYPH) + 8
+    sheet = pygame.Surface((width, (len(clips) + 1) * row_height))
+    sheet.fill(_COLORS["background"])
+    for index, clip in enumerate(clips):
+        y = index * row_height
+        pygame.draw.rect(sheet, "#182437", (2, y + 1, width - 4, _FRAME))
+        for col, char in enumerate(clip.key.upper()):
+            _draw_glyph(sheet, char, (5 + col * _GLYPH, y + 6), _WHITE)
+        for col, frame in enumerate(clip.frames):
+            sheet.blit(frame, (label_width + 6 + col * frame_stride, y + 1))
+    for col, char in enumerate(_GLYPHS):
+        _draw_glyph(sheet, char, (5 + col * _GLYPH, len(clips) * row_height + 6), _WHITE)
+    size = (sheet.get_width() * _PREVIEW_SCALE, sheet.get_height() * _PREVIEW_SCALE)
+    pygame.image.save(pygame.transform.scale(sheet, size), path)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preview", type=Path, help="save a 4x contact sheet")
+    args = parser.parse_args()
+    clips = _clips()
+    _write_theme(_THEME_DIR, clips)
+    if args.preview is not None:
+        _preview(args.preview, clips)
+
+
+if __name__ == "__main__":
+    main()

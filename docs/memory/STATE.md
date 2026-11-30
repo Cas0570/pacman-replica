@@ -3,8 +3,8 @@
 ## Now
 - Phase: P2 — Themes and rendering foundation
 - Active task: none
-- Next task: T202 after T201 approval
-- Waiting for review: T201
+- Next task: T203
+- Waiting for review: T202
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -16,4 +16,4 @@
 
 ## Notes for the next session
 - Views can iterate over PelletField for remaining (TilePos, PelletKind) pairs.
-- T202 supplies the packaged placeholder theme. Until then, the diagnostic scene can launch without it.
+- The packaged placeholder theme is available. Frightened and flashing clips use the shared manifest keys.
