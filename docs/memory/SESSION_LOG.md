@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-01 — T301 (review)
+- Marked T204 done and added the frozen tick context and actor movement base.
+- Verified fractional movement, wrapping in both directions, turning at tile centers, and reset. Quality gate passed with 212 tests.
+
 ## 2026-11-30 — T204 (review)
 - Marked T203 done and added theme-driven maze outlines, level-clear flashes, and live pellets.
 - Captured the original sample layout with the preview CLI. Quality gate passed with 206 tests.
@@ -63,15 +67,7 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Corrected T004 to todo after a board edit also matched T002 in the Needs column.
 - Quality gate passed with 76 tests.
 
-## 2026-11-30 — T001 (review)
-- Synced dependencies, verified the existing lockfile and pygame-ce import, and checked the docs CLI.
-- Quality gate passed with 65 tests.
-
-## 2026-11-30 — scaffold (planning session, Claude)
-- Created AGENTS.md, docs (memory, specs, task plan P0–P7 with 37 tasks), pyproject
-  (uv, ruff, mypy strict, pytest), package skeleton, maze data, tools/check.py, tools/doc.py.
-- Tests: architecture layering, maze data sanity, docs consistency.
-- Decisions D-001…D-014 recorded. Next: T001.
-
 ## Archive
-- none
+
+- 2026-11-30 — T001 (review): Synced dependencies and verified the lockfile, pygame-ce import, and docs CLI. Quality gate passed with 65 tests.
+- 2026-11-30 — Scaffold (Claude): Created project instructions, specs, memory, task plan, package and tooling, initial maze data, initial tests, and decisions D-001…D-014.

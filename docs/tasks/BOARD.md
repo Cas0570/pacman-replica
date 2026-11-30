@@ -29,13 +29,13 @@ Next ready task: `uv run python tools/doc.py next`.
 | T201 | Theme manifest and loader | done | T006 |
 | T202 | Placeholder theme: sprites and font | done | T201 |
 | T203 | Sprite sheet, animation and bitmap text | done | T201 |
-| T204 | Maze view | review | T102, T202, T203 |
+| T204 | Maze view | done | T102, T202, T203 |
 
 ## P3 — Player — `P3-player.md`
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T301 | Actor base class and tick context | todo | T101, T005 |
+| T301 | Actor base class and tick context | review | T101, T005 |
 | T302 | Player movement | todo | T301 |
 | T303 | Player in a playable world | todo | T302, T102, T203, T204 |
 

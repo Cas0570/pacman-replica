@@ -1,0 +1,68 @@
+from abc import ABC, abstractmethod
+
+from pacman.config.constants import BASE_SPEED_PX_PER_TICK, TUNNEL_ROW
+from pacman.core.direction import Direction
+from pacman.core.geometry import PixelPos, TilePos
+from pacman.domain.context import TickContext
+from pacman.domain.maze import Maze
+
+
+class Actor(ABC):
+    """An actor that advances through whole-pixel steps on fixed ticks."""
+
+    def __init__(self, start: PixelPos, facing: Direction) -> None:
+        self.__position = start
+        self.__direction = facing
+        self.__subpixel = 0.0
+
+    @property
+    def position(self) -> PixelPos:
+        """Return the actor's current pixel position."""
+        return self.__position
+
+    @property
+    def tile(self) -> TilePos:
+        """Return the tile that contains the actor."""
+        return self.__position.tile
+
+    @property
+    def direction(self) -> Direction:
+        """Return the actor's current facing direction."""
+        return self.__direction
+
+    def tick(self, ctx: TickContext) -> None:
+        """Accumulate the tick's movement and dispatch each whole pixel."""
+        self.__subpixel += self.speed_pct(ctx) / 100 * BASE_SPEED_PX_PER_TICK
+        while self.__subpixel >= 1:
+            self.__subpixel -= 1
+            self._step_pixel(ctx)
+
+    @abstractmethod
+    def speed_pct(self, ctx: TickContext) -> float:
+        """Return this tick's speed as a percentage of the base speed."""
+
+    @abstractmethod
+    def _step_pixel(self, ctx: TickContext) -> None:
+        """Handle movement and turning for one pixel of travel."""
+
+    def _move_px(self, direction: Direction) -> None:
+        """Move one pixel in the supplied direction, wrapping in the tunnel."""
+        x = self.__position.x + direction.dx
+        y = self.__position.y + direction.dy
+        if direction.is_horizontal and self.tile.row == TUNNEL_ROW:
+            x = Maze.wrap_x(x)
+        self.__position = PixelPos(x, y)
+
+    def _is_at_tile_center(self) -> bool:
+        """Return whether the actor is exactly at its current tile center."""
+        return self.__position == self.tile.center
+
+    def _set_direction(self, direction: Direction) -> None:
+        """Set the actor's facing direction."""
+        self.__direction = direction
+
+    def reset(self, start: PixelPos, facing: Direction) -> None:
+        """Restore the given position and direction and clear fractional movement."""
+        self.__position = start
+        self.__direction = facing
+        self.__subpixel = 0.0

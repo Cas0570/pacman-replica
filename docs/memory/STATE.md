@@ -1,10 +1,10 @@
 # STATE — read first, every session (keep ≤ 60 lines)
 
 ## Now
-- Phase: P2 — Themes and rendering foundation
+- Phase: P3 — Player
 - Active task: none
-- Next task: T301
-- Waiting for review: T204
+- Next task: T302
+- Waiting for review: T301
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -19,3 +19,4 @@
 - The packaged placeholder theme is available. Frightened and flashing clips use the shared manifest keys.
 - Rendering helpers consume the loaded theme surfaces and manifest. BitmapFont.width returns native pixels.
 - T204 adds cached normal and flashing maze surfaces and a live PelletView. Call MazeView.update once per simulation tick while flashing.
+- T301 adds Actor and TickContext. Actor construction and reset take a PixelPos. Subclasses check passability before using the one-pixel movement helper.

@@ -6,11 +6,11 @@
 **Files:** `domain/context.py`, `domain/actors/actor.py`, `tests/domain/actors/test_actor.py`.
 
 **Done when:**
-- [ ] `TickContext` (frozen): maze, level spec, global mode, fright active, player tile and direction, chaser tile, pellets remaining. Fields can grow later.
-- [ ] `Actor(ABC)`: read-only `position`, `tile`, `direction`; `tick(ctx)` template method: `speed_pct(ctx)` (abstract) → name-mangled sub-pixel accumulator → 1-px steps, each calling the abstract hook `_step_pixel(ctx)`.
-- [ ] Protected helpers for subclasses: `_move_px(direction)`, `_is_at_tile_center()`, `_set_direction(direction)`; tunnel wrap per MECHANICS 1.3.
-- [ ] `reset(start, facing)`.
-- [ ] Tests with a minimal concrete subclass: at 80 % an actor moves exactly `floor(n × 1.0101…)` px in n ticks; tunnel wrap both ways.
+- [x] `TickContext` (frozen): maze, level spec, global mode, fright active, player tile and direction, chaser tile, pellets remaining. Fields can grow later.
+- [x] `Actor(ABC)`: read-only `position`, `tile`, `direction`; `tick(ctx)` template method: `speed_pct(ctx)` (abstract) → name-mangled sub-pixel accumulator → 1-px steps, each calling the abstract hook `_step_pixel(ctx)`.
+- [x] Protected helpers for subclasses: `_move_px(direction)`, `_is_at_tile_center()`, `_set_direction(direction)`; tunnel wrap per MECHANICS 1.3.
+- [x] `reset(start, facing)`.
+- [x] Tests with a minimal concrete subclass: at 80 % an actor moves exactly `floor(n × 1.0101…)` px in n ticks; tunnel wrap both ways.
 
 ### T302 — Player movement
 **Needs:** T301 · **Spec:** MECHANICS 4.1, 4.2, 4.3, 4.4, 4.5, 4.6
