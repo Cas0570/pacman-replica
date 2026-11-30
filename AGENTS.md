@@ -10,12 +10,11 @@ start each chat knowing nothing except what they say.
 ### Start of every chat
 1. Read `docs/memory/STATE.md` (always; it is short).
 2. Pick the task:
-   - User says **"next"**: every task in `review` is approved → set it to `done`
-     in `docs/tasks/BOARD.md`. Then run `uv run python tools/doc.py next`.
+   - User says **"next"**: every task in `review` is approved → set it to `done` in `docs/tasks/BOARD.md`. Then run `uv run python tools/doc.py next`.
    - User names a task (**"do T302"**): `uv run python tools/doc.py task T302`.
-   - User gives **feedback on a task in review**: set it back to `in-progress`
-     and fix only what the feedback covers.
+   - User gives **feedback on a task in review**: set it back to `in-progress` and fix only what the feedback covers.
    - User says **"status"**: summarise STATE.md and `tools/doc.py board`; change nothing.
+   - Anything else (a question, an explanation, an idea): answer without changing anything. If a change would help, propose it (what, which files, why) and ask "Shall I make this change?". Make it only after the user clearly agrees ("yes", "do it"). An agreed change to a finished task counts as feedback on that task; anything else first becomes a new task on the board.
 3. Read only the spec sections the task's **Spec:** line lists, e.g.
    `uv run python tools/doc.py spec mechanics 4.4`. Use `toc` to see headings.
 4. Mark the task `in-progress` in BOARD.md and STATE.md.
@@ -88,6 +87,7 @@ Commit: feat(scope): summary (T###)
 7. Changing a MECHANICS number, the architecture or the task plan needs a
    DECISIONS entry and a line in the summary. Never change them silently.
 8. Keep `tests/test_docs.py` green: BOARD rows must match task headings and **Needs**.
+9. Change files only after one of these: `next`, `do T###`, feedback on a task, or the user agreeing to a change you proposed. Everything else is read-only.
 
 ## Token economy
 

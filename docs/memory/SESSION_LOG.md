@@ -3,6 +3,11 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-11-30 — T002 (review)
+- Approved T001 and added cardinal directions, direction orders, and tile and pixel positions.
+- Corrected T004 to todo after a board edit also matched T002 in the Needs column.
+- Quality gate passed with 76 tests.
+
 ## 2026-11-30 — T001 (review)
 - Synced dependencies, verified the existing lockfile and pygame-ce import, and checked the docs CLI.
 - Quality gate passed with 65 tests.

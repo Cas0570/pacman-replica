@@ -24,11 +24,11 @@
 **Files:** `core/direction.py`, `core/geometry.py`, tests in `tests/core/`.
 
 **Done when:**
-- [ ] `Direction` enum (UP, LEFT, DOWN, RIGHT) with `dx`, `dy`, `opposite`, `is_horizontal`.
-- [ ] `TIE_BREAK_ORDER` and `CLOCKWISE_ORDER` constants (MECHANICS 0).
-- [ ] Frozen, slotted `TilePos` with `step(direction, n=1)`, `distance_sq`, `center`.
-- [ ] Frozen, slotted `PixelPos` with `tile` (floor division, so x = −13 → col −2).
-- [ ] Tests cover center = (8c + 3, 8r + 4) and negative (tunnel) coordinates.
+- [x] `Direction` enum (UP, LEFT, DOWN, RIGHT) with `dx`, `dy`, `opposite`, `is_horizontal`.
+- [x] `TIE_BREAK_ORDER` and `CLOCKWISE_ORDER` constants (MECHANICS 0).
+- [x] Frozen, slotted `TilePos` with `step(direction, n=1)`, `distance_sq`, `center`.
+- [x] Frozen, slotted `PixelPos` with `tile` (floor division, so x = −13 → col −2).
+- [x] Tests cover center = (8c + 3, 8r + 4) and negative (tunnel) coordinates.
 
 ### T003 — Timers, RNG and the fixed-step clock
 **Needs:** T001 · **Spec:** MECHANICS 0, 7, 8.2 · ARCHITECTURE 5

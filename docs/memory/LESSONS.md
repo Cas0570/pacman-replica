@@ -8,4 +8,4 @@ Format:
 - **L-001 (T###)** — what went wrong → the rule to follow from now on.
 
 ## Lessons
-- none yet
+- **L-001 (T002)** — A board edit matched task IDs in the Needs column. Anchor status edits to the ID column and verify the board diff.
