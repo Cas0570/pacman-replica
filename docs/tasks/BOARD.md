@@ -91,6 +91,6 @@ Next ready task: `uv run python tools/doc.py next`.
 | T715 | Replay recording, saving and playback screen | done | T714 |
 | T716 | Theme creator from one zip; remove the placeholder theme | done | T715 |
 | T717 | Persistent high score that cannot be edited by hand | done | T716 |
-| T718 | Move the theme template to the repo root; drop --template | review | T717 |
-| T719 | Save the high score when the window is closed | review | T718 |
+| T718 | Move the theme template to the repo root; drop --template | done | T717 |
+| T719 | Save the high score when the window is closed | done | T718 |
 | T705 | Performance, packaging and README | todo | T704, T702 |
