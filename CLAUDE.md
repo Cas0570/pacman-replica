@@ -5,6 +5,28 @@ You (Claude) write the code; the user reviews and commits. Every chat handles
 **one task**, and the files in `docs/` are your memory between chats: you
 start each chat knowing nothing except what they say.
 
+## Model and effort per task
+
+Tasks run in a subagent whose model and effort fit the task (`.claude/agents/`);
+the main session only routes. In a subagent, skip this section.
+
+- **next** / **do T###**: do steps 1–2 of "Start of every chat" here, then start
+  the task's agent with the prompt `Task T### (new)`. Read no specs or code yourself.
+- **Feedback on a task**: start that task's agent with `Task T### (feedback): <the user's words, verbatim>`.
+- **status**, questions, proposals: answer here; start no agent.
+- Reply with the agent's review summary verbatim, then `Ran as: task-<tier> (<model>, <effort>)`.
+- The user can force a tier: "do T303 heavy", "next light".
+
+| Agent | Model · effort | Tasks |
+|---|---|---|
+| `task-heavy` | opus · high | T302, T402, T405, T406, T407, T408, T504, T704 |
+| `task-standard` | opus · medium | T303, T401, T403, T404, T409, T501, T502, T503, T703 |
+| `task-light` | sonnet · medium | T505, T506, T601, T602, T701, T702, T705 |
+
+A task not in the table: ghost logic or game timing → heavy; other domain rules
+→ standard; rendering, audio, UI, docs, packaging → light. Whoever creates a task
+adds it to this table.
+
 ## Session protocol
 
 ### Start of every chat
@@ -68,7 +90,8 @@ Commit: feat(scope): summary (T###)
   `ASSETS.md` (themes), `CONVENTIONS.md` (code style, OOP rules, tests, git)
 - `src/pacman/` — the game (`src` layout); `tests/` mirrors it; `tools/` holds dev scripts
 - `.mcp.json` — GitHub MCP server; its token `GITHUB_PAT` lives in the gitignored
-  `.claude/settings.local.json`. `.claude/skills/` — project skills (`pygame-core`)
+  `.claude/settings.local.json`. `.claude/skills/` — project skills (`pygame-core`).
+  `.claude/agents/` — task agents per tier. `.claude/settings.json` — main-session model and effort
 
 ## Hard rules
 

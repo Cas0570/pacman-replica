@@ -115,3 +115,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-028 — Claude Code replaces Codex (2026-12-08)
 - **Decision:** Claude (Claude Code) takes over Codex's role in D-002 and D-012; everything else in those entries stands. Root `AGENTS.md` is renamed `CLAUDE.md` with unchanged rules and session protocol. GitHub access goes through the GitHub MCP server in `.mcp.json`; its token is read from the gitignored `.claude/settings.local.json`. The `pygame-core` skill lives in `.claude/skills/`.
 - **Why:** Claude Code loads `CLAUDE.md` natively. Keeping the token out of the repo and out of shell profiles limits it to this project.
+
+## D-029 — Model and effort per task (2026-12-08)
+- **Decision:** The main session (Sonnet, medium; `.claude/settings.json`) only routes. Each task runs in `task-light` (Sonnet · medium), `task-standard` (Opus · medium) or `task-heavy` (Opus · high) per the table in CLAUDE.md "Model and effort per task". The session protocol, review summary and rules are unchanged.
+- **Why:** A session cannot change its own model or effort, but a subagent's are fixed in its definition. A fresh subagent per task also matches the one-task-per-chat model (D-002).

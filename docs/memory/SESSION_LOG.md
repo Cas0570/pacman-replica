@@ -6,6 +6,7 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 ## 2026-12-08 — Switch from Codex to Claude Code (no task)
 - Renamed AGENTS.md → CLAUDE.md and replaced "Codex" in live docs and docstrings (D-028); workflow unchanged.
 - Added GitHub MCP (`.mcp.json`, token in gitignored `.claude/settings.local.json`) and the `pygame-core` project skill.
+- Added per-task model and effort: three task agents in `.claude/agents/` and a routing table in CLAUDE.md (D-029).
 
 ## 2026-12-01 — T302 (review)
 - Marked T301 done and added buffered player movement, cornering, eating pauses, and level-dependent speed.

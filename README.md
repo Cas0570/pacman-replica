@@ -35,8 +35,10 @@ After each task: read the review summary, run the "Try it" command, look at
 the diff, and commit with the suggested message. Then start a new session and
 type `next`.
 
-Tip: use a higher reasoning level (`/effort`) for the tricky tasks (T302 cornering,
-P4 ghosts, T504 game flow) and a lower one for small ones.
+Model and effort are picked per task: the main session (Sonnet, medium, set in
+`.claude/settings.json`) hands each task to `task-light` (Sonnet · medium),
+`task-standard` (Opus · medium) or `task-heavy` (Opus · high) using the table in
+`CLAUDE.md`. Force a tier with e.g. `do T303 heavy`.
 
 GitHub access (optional): `.mcp.json` registers the GitHub MCP server. Put a
 fine-grained token scoped to this repo in `.claude/settings.local.json`
