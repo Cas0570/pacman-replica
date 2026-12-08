@@ -5,6 +5,7 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 
 ## 2026-12-08 — T204 feedback (review)
 - Pellets/energizers centred on the visual 8x8 tile (not the actor centre offset 3,4); dot at +3,+3, energizer is a cached 8x8 circle. Test updated.
+- 2nd feedback: measured pixels; wall lines sat on tile columns 0 and 8 (7 free px, odd), so a 2 px dot was always 0.5 px off. Walls now drawn on the open tile's own last row/column: 6 free px, dot centred exactly (2/2 gaps). Sprite centre (4.0) matches.
 
 ## 2026-12-08 — T704 feedback (review)
 - User kept every (est.) value. D-049: siren limits and title prompt blink listed in a second MECHANICS 14 table (tested against their modules); last-pellet-ends-the-tick kept (no behaviour change, golden hash unchanged). CLAUDE.md edits (hard rule 4 cites D-003/D-004; Map lists FIDELITY_AUDIT.md) handed to the user.
