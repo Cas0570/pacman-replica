@@ -65,7 +65,8 @@ class GhostView:
 
     A frightened ghost shows ``ghost.frightened``; during the flashing window
     it alternates with ``ghost.flashing`` as the fright timer dictates
-    (MECHANICS 8.3).
+    (MECHANICS 8.3). An eaten ghost shows ``ghost.eyes.<dir>`` until it
+    revives (MECHANICS 9.1).
     """
 
     def __init__(
@@ -74,6 +75,7 @@ class GhostView:
         self._ghost = ghost
         self._fright = fright
         self._clips = _MovementClips(ghost, theme, f"ghost.{ghost_id.name.lower()}.move")
+        self._eyes = _MovementClips(ghost, theme, "ghost.eyes")
         sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
         animations = theme.manifest.animations
         self._frightened = Animation(sheet, animations["ghost.frightened"])
@@ -82,11 +84,15 @@ class GhostView:
     def update(self) -> None:
         """Advance the movement clip while the ghost moves and the fright clips every tick."""
         self._clips.update()
+        self._eyes.update()
         self._frightened.tick()
         self._flashing.tick()
 
     def draw(self, surface: pygame.Surface) -> None:
         """Blit the current frame anchored on the ghost's center point (ASSETS 3.2)."""
+        if self._ghost.is_eyes:
+            self._eyes.draw(surface)
+            return
         if not self._ghost.is_frightened:
             self._clips.draw(surface)
             return

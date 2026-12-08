@@ -18,6 +18,7 @@ from pacman.core.rng import GameRng
 from pacman.domain.actors.ghosts.factory import create_ghosts
 from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.actors.player import Player
+from pacman.domain.collision import CollisionResolver
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import DomainEvent, EnergizerEaten, PelletEaten
@@ -57,6 +58,7 @@ class World:
         self.__fright = FrightController(level)
         self.__ghosts = create_ghosts()
         self.__house = GhostHouse(level)
+        self.__collisions = CollisionResolver()
         self.__score = 0
 
     @property
@@ -115,6 +117,9 @@ class World:
         # runs (the mode timer is paused meanwhile, MECHANICS 7).
         events = self.__advance_mode_timer()
         events.extend(self.__advance_fright_timer())
+        # Tiles at the start of the tick, for the swap check (MECHANICS 10, 12).
+        player_before = self.__player.tile
+        ghosts_before = {ghost_id: ghost.tile for ghost_id, ghost in self.__ghosts.items()}
         # Step 3: move the player (Player skips movement during eating pauses)
         # and eat the pellet on his tile; an energizer starts a fright (8.1).
         self.__player.tick(self.__context())
@@ -125,6 +130,10 @@ class World:
         self.__release(self.__house.on_pellet_eaten() if pellet_events else self.__house.tick())
         # Step 5: move each ghost in personality order; each sees the moves before it.
         self.__move_ghosts()
+        # Step 6: resolve collisions in personality order (MECHANICS 10).
+        events.extend(
+            self.__collisions.resolve(self.__player, player_before, self.__ghosts, ghosts_before)
+        )
         # Step 8: emit the tick's events.
         return events
 
@@ -182,6 +191,7 @@ class World:
     def __start_fright(self) -> list[DomainEvent]:
         """Start or restart the fright and reverse the ghosts (MECHANICS 8.1, 5.4)."""
         started = self.__fright.start()
+        self.__collisions.on_energizer()  # MECHANICS 8.4: the ghost combo restarts.
         for ghost in self.__ghosts.values():
             ghost.on_energizer(frightens=started is not None)
         if started is None:

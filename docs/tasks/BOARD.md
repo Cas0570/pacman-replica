@@ -51,13 +51,13 @@ Next ready task: `uv run python tools/doc.py next`.
 | T406 | Ghost-house release rules | done | T405 |
 | T407 | Frightened mode | done | T405 |
 | T408 | Eaten ghosts: eyes and revival | done | T407, T406 |
-| T409 | Elroy | review | T406 |
+| T409 | Elroy | done | T406 |
 
 ## P5 — Rules and game flow — `P5-rules.md`
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T501 | Collisions | todo | T408 |
+| T501 | Collisions | review | T408 |
 | T502 | Scoring, lives and extra life | todo | T501 |
 | T503 | Bonus item | todo | T502 |
 | T504 | Game flow phases | todo | T503, T409 |

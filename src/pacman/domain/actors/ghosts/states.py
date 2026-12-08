@@ -100,6 +100,11 @@ class GhostState(ABC):
         return False
 
     @property
+    def is_eyes(self) -> bool:
+        """Return whether only the ghost's eyes remain (eaten, MECHANICS 9.1)."""
+        return False
+
+    @property
     def is_lethal(self) -> bool:
         """Return whether touching the ghost kills the player."""
         return True
@@ -301,6 +306,11 @@ class Eyes(GhostState):
 
     @property
     @override
+    def is_eyes(self) -> bool:
+        return True
+
+    @property
+    @override
     def is_lethal(self) -> bool:
         return False
 
@@ -343,6 +353,11 @@ class EnteringHouse(_InsideHouse):
     @override
     def on_energizer(self, ghost: Ghost, frightens: bool) -> None:
         return  # MECHANICS 8.1: eyes are unaffected.
+
+    @property
+    @override
+    def is_eyes(self) -> bool:
+        return True
 
     @property
     @override

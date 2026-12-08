@@ -174,3 +174,14 @@ def test_ghost_view_returns_to_the_move_clip_after_the_fright() -> None:
     )
     assert (ghost.is_waiting, drawn == move_clip) == (True, True)
     assert drawn != _first_frame_of(theme, "ghost.frightened", ghost)
+
+
+def test_ghost_view_shows_the_eyes_clip_for_an_eaten_ghost() -> None:
+    # ASSETS 3.1 ghost.eyes.<dir>, MECHANICS 9.1
+    _, ghost, view, theme = _frightened_view()
+    ghost.eat()
+
+    drawn = pygame.image.tobytes(_drawn(view), "RGBA")
+
+    eyes_key = f"ghost.eyes.{ghost.direction.name.lower()}"
+    assert (ghost.is_eyes, drawn == _first_frame_of(theme, eyes_key, ghost)) == (True, True)

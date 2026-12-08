@@ -6,9 +6,9 @@
 **Files:** `domain/collision.py`, world wiring.
 
 **Done when:**
-- [ ] Same-tile check after all movement plus the swap check (pass-through bug fixed).
-- [ ] Resolution in personality order: frightened → eaten (`GhostEaten`), roaming → `PlayerDied` and stop, others ignored.
-- [ ] Tests: head-on swap collides, eyes pass through, two frightened ghosts on one tile both eaten in order.
+- [x] Same-tile check after all movement plus the swap check (pass-through bug fixed).
+- [x] Resolution in personality order: frightened → eaten (`GhostEaten`), roaming → `PlayerDied` and stop, others ignored.
+- [x] Tests: head-on swap collides, eyes pass through, two frightened ghosts on one tile both eaten in order.
 
 ### T502 — Scoring, lives and extra life
 **Needs:** T501 · **Spec:** MECHANICS 11.1, 11.2, 8.4
@@ -56,4 +56,4 @@
 **Done when:**
 - [ ] Player death animation in DYING with ghosts hidden after the freeze.
 - [ ] Maze flash in LEVEL_CLEAR via `MazeView.set_flashing`.
-- [ ] Frightened and flashing ghost looks synced with `FrightController`; eyes animation for eaten ghosts.
+- [ ] Frightened and flashing ghost looks synced with `FrightController`; eyes animation for eaten ghosts (eyes look already added in T501 feedback, D-041).

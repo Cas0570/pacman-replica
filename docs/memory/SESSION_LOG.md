@@ -3,6 +3,14 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T501 feedback (review)
+- User saw eaten ghosts drawn with their normal sprite. Added `GhostState.is_eyes`/`Ghost.is_eyes` (Eyes, EnteringHouse) and the `ghost.eyes.<dir>` clip in GhostView (D-041, pulled from T506).
+- Quick re-release after revival is per MECHANICS 9.1/9.6 (chaser at once; others' personal counters are already at their limits). Gate passed with 548 tests.
+
+## 2026-12-08 — T501 (review)
+- Marked T409 done. `domain/collision.py`: `touches()` (same tile or swapped tiles) and `CollisionResolver` (personality order; edible → `eat()` + `GhostEaten`, lethal → `PlayerDied` and stop; waiting/eyes/entering ignored) with the per-energizer combo (D-040).
+- World step 6 resolves after ghost movement using start-of-tick tiles; the energizer resets the combo. Score does not add ghost points yet (T502). Gate passed with 548 tests.
+
 ## 2026-12-08 — T409 (review)
 - Marked T408 done. Elroy hooks on `Ghost` (`elroy_level`, `suspend_elroy`, `resume_elroy`, `roaming_speed_pct`), overridden by `ChaserGhost` from pellets remaining and the level's E1/E2 thresholds (D-039).
 - Elroy keeps the chase target in scatter; Roaming uses `roaming_speed_pct` after the tunnel rule. `World.suspend_elroy()` (P5 calls it on life lost); releasing the shy ghost resumes it. Gate passed with 536 tests.
@@ -61,12 +69,9 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T204 done and added the frozen tick context and actor movement base.
 - Verified fractional movement, wrapping in both directions, turning at tile centers, and reset. Quality gate passed with 212 tests.
 
-## 2026-11-30 — T204 (review)
-- Marked T203 done and added theme-driven maze outlines, level-clear flashes, and live pellets.
-- Captured the original sample layout with the preview CLI. Quality gate passed with 206 tests.
-
 ## Archive
 
+- 2026-11-30 — T204 (review): Marked T203 done and added theme-driven maze outlines, level-clear flashes and live pellets. Quality gate passed with 206 tests.
 - 2026-11-30 — T203 (review): Marked T202 done and added cached sprite frames, tick-driven clips and recolourable bitmap text. Quality gate passed with 204 tests.
 - 2026-11-30 — T202 (review): Marked T201 done and shipped the generated geometric placeholder theme and 4x contact sheet; 15 silent WAVs. Quality gate passed with 191 tests.
 - 2026-11-30 — T201 (review): Marked T102 done and added manifest validation, packaged theme loading and CLI selection. Quality gate passed with 191 tests.

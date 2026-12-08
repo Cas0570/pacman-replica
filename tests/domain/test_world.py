@@ -8,6 +8,7 @@ from pacman.config.constants import (
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
     FRIGHT_FLASH_TICKS_PER_FLASH,
+    GHOST_POINTS,
     HOUSE_EXIT,
     HOUSE_SLOT_CENTER,
     HOUSE_SLOT_LEFT,
@@ -37,8 +38,10 @@ from pacman.domain.events import (
     FrightEnded,
     FrightFlashing,
     FrightStarted,
+    GhostEaten,
     ModeChanged,
     PelletEaten,
+    PlayerDied,
 )
 from pacman.domain.levels import RELEASE_ORDER, house_dot_limit
 from pacman.domain.maze import Maze
@@ -421,6 +424,10 @@ def test_ghosts_return_to_scatter_chase_when_the_fright_ends() -> None:
     _eat_first_energizer(world)
     _run(world, _FRIGHT_TICKS_L1 - 1)
     active_before = world.fright.is_active
+    # The waiting player may have eaten some ghosts (MECHANICS 10); the rest survive.
+    survivors = [
+        ghost_id for ghost_id, ghost in world.ghosts.items() if isinstance(ghost.state, Frightened)
+    ]
 
     events = world.step(NO_INTENT)
 
@@ -428,7 +435,8 @@ def test_ghosts_return_to_scatter_chase_when_the_fright_ends() -> None:
     assert (active_before, world.fright.is_active) == (True, False)
     assert not any(ghost.is_frightened for ghost in world.ghosts.values())
     assert not any(ghost.reversal_pending for ghost in world.ghosts.values())
-    assert isinstance(world.ghosts[GhostId.CHASER].state, Roaming)
+    assert survivors
+    assert all(isinstance(world.ghosts[ghost_id].state, Roaming) for ghost_id in survivors)
 
 
 def test_second_energizer_restarts_the_fright() -> None:
@@ -574,3 +582,38 @@ def test_suspended_elroy_resumes_when_the_shy_ghost_starts_leaving() -> None:
     assert isinstance(world.ghosts[GhostId.SHY].state, LeavingHouse)
     assert world.mode is GhostMode.SCATTER
     assert world.ghost_targets()[GhostId.CHASER] == world.player.tile
+
+
+# ----------------------------------------------------------------- collisions
+
+
+def test_a_roaming_ghost_catches_the_idle_player() -> None:
+    # MECHANICS 10, 2.1 step 6: collisions resolve after all movement.
+    world = World(Maze.classic())
+
+    died: list[DomainEvent] = []
+    for _ in range(_TICK_LIMIT):
+        died = [event for event in world.step(NO_INTENT) if isinstance(event, PlayerDied)]
+        if died:
+            break
+
+    assert died == [PlayerDied(world.player.position)]
+    assert any(
+        ghost.tile == world.player.tile and ghost.state.is_lethal for ghost in world.ghosts.values()
+    )
+
+
+def test_the_player_eats_a_frightened_ghost_that_reaches_him() -> None:
+    # MECHANICS 10, 8.4: the eaten ghost turns into eyes where it was.
+    world = World(Maze.classic())
+    _eat_first_energizer(world)
+
+    eaten: list[GhostEaten] = []
+    for _ in range(_FRIGHT_TICKS_L1):
+        eaten = [event for event in world.step(NO_INTENT) if isinstance(event, GhostEaten)]
+        if eaten:
+            break
+
+    assert eaten
+    assert eaten[0].points == GHOST_POINTS[0]
+    assert isinstance(world.ghosts[eaten[0].ghost].state, Eyes)

@@ -1,0 +1,141 @@
+"""Player-ghost collisions (MECHANICS 10, 12, 8.4)."""
+
+from pacman.config.constants import GHOST_POINTS
+from pacman.core.direction import Direction
+from pacman.core.geometry import TilePos
+from pacman.domain.actors.ghosts.ambusher import AmbusherGhost
+from pacman.domain.actors.ghosts.chaser import ChaserGhost
+from pacman.domain.actors.ghosts.flanker import FlankerGhost
+from pacman.domain.actors.ghosts.ghost import Ghost
+from pacman.domain.actors.ghosts.shy import ShyGhost
+from pacman.domain.actors.ghosts.states import (
+    EnteringHouse,
+    Eyes,
+    Frightened,
+    GhostState,
+    Roaming,
+    WaitingInHouse,
+)
+from pacman.domain.actors.player import Player
+from pacman.domain.collision import CollisionResolver, touches
+from pacman.domain.enums import GhostId
+from pacman.domain.events import GhostEaten, PlayerDied
+
+HERE = TilePos(10, 20)
+LEFT = TilePos(9, 20)
+FAR = TilePos(1, 4)
+
+
+def _player(tile: TilePos = HERE) -> Player:
+    return Player(tile.center, Direction.LEFT)
+
+
+def _ghosts(*states: tuple[GhostState, TilePos]) -> dict[GhostId, Ghost]:
+    """Build ghosts in personality order with the given states and tiles."""
+    kinds: tuple[type[ChaserGhost | AmbusherGhost | FlankerGhost | ShyGhost], ...] = (
+        ChaserGhost,
+        AmbusherGhost,
+        FlankerGhost,
+        ShyGhost,
+    )
+    return {
+        ghost_id: kind(tile.center, Direction.LEFT, state)
+        for ghost_id, kind, (state, tile) in zip(GhostId, kinds, states, strict=False)
+    }
+
+
+def _unmoved(ghosts: dict[GhostId, Ghost]) -> dict[GhostId, TilePos]:
+    return {ghost_id: ghost.tile for ghost_id, ghost in ghosts.items()}
+
+
+def test_same_tile_touches() -> None:
+    # MECHANICS 10
+    assert touches(HERE, HERE, LEFT, HERE)
+    assert not touches(HERE, HERE, LEFT, LEFT)
+
+
+def test_swapping_tiles_touches() -> None:
+    # MECHANICS 10, 12: the arcade's pass-through bug is fixed.
+    assert touches(LEFT, HERE, HERE, LEFT)
+    assert not touches(LEFT, HERE, FAR, LEFT)
+
+
+def test_head_on_swap_kills_the_player() -> None:
+    # MECHANICS 10, 12: the player moved LEFT -> HERE while the ghost moved HERE -> LEFT.
+    player = _player(HERE)
+    ghosts = _ghosts((Roaming(), LEFT))
+
+    events = CollisionResolver().resolve(player, LEFT, ghosts, {GhostId.CHASER: HERE})
+
+    assert events == [PlayerDied(player.position)]
+
+
+def test_roaming_ghost_on_the_player_tile_kills_him() -> None:
+    # MECHANICS 10
+    player = _player()
+    ghosts = _ghosts((Roaming(), HERE))
+
+    events = CollisionResolver().resolve(player, HERE, ghosts, _unmoved(ghosts))
+
+    assert events == [PlayerDied(player.position)]
+
+
+def test_eyes_and_house_ghosts_pass_through() -> None:
+    # MECHANICS 10: eyes, entering or waiting in the house -> no effect.
+    player = _player()
+    ghosts = _ghosts(
+        (Eyes(), HERE), (EnteringHouse(), HERE), (WaitingInHouse(frightened=True), HERE)
+    )
+    swapping_eyes = _ghosts((Eyes(), LEFT))
+    resolver = CollisionResolver()
+
+    events = resolver.resolve(player, HERE, ghosts, _unmoved(ghosts))
+    swap_events = resolver.resolve(player, LEFT, swapping_eyes, {GhostId.CHASER: HERE})
+
+    assert (events, swap_events) == ([], [])
+    states = [type(ghost.state) for ghost in ghosts.values()]
+    assert states == [Eyes, EnteringHouse, WaitingInHouse]
+
+
+def test_two_frightened_ghosts_on_one_tile_are_both_eaten_in_order() -> None:
+    # MECHANICS 10, 8.4: personality order, 200 then 400 points.
+    player = _player()
+    ghosts = _ghosts((Roaming(), FAR), (Frightened(), HERE), (Frightened(), HERE))
+    positions = {ghost_id: ghost.position for ghost_id, ghost in ghosts.items()}
+
+    events = CollisionResolver().resolve(player, HERE, ghosts, _unmoved(ghosts))
+
+    assert events == [
+        GhostEaten(GhostId.AMBUSHER, GHOST_POINTS[0], positions[GhostId.AMBUSHER]),
+        GhostEaten(GhostId.FLANKER, GHOST_POINTS[1], positions[GhostId.FLANKER]),
+    ]
+    assert isinstance(ghosts[GhostId.AMBUSHER].state, Eyes)
+    assert isinstance(ghosts[GhostId.FLANKER].state, Eyes)
+    assert isinstance(ghosts[GhostId.CHASER].state, Roaming)
+
+
+def test_a_lethal_ghost_stops_the_resolution() -> None:
+    # MECHANICS 10: the ghosts before the killer are eaten, those after it are ignored.
+    player = _player()
+    ghosts = _ghosts((Frightened(), HERE), (Roaming(), HERE), (Frightened(), HERE))
+
+    events = CollisionResolver().resolve(player, HERE, ghosts, _unmoved(ghosts))
+
+    assert [type(event) for event in events] == [GhostEaten, PlayerDied]
+    assert isinstance(ghosts[GhostId.FLANKER].state, Frightened)
+
+
+def test_combo_doubles_per_ghost_and_restarts_per_energizer() -> None:
+    # MECHANICS 8.4: 200, 400, 800, 1600 for the 1st to 4th ghost of one energizer.
+    resolver = CollisionResolver()
+    player = _player()
+    all_frightened = _ghosts(*((Frightened(), HERE) for _ in GhostId))
+
+    events = resolver.resolve(player, HERE, all_frightened, _unmoved(all_frightened))
+    resolver.on_energizer()
+    again = _ghosts((Frightened(), HERE))
+    after_energizer = resolver.resolve(player, HERE, again, _unmoved(again))
+
+    assert [event.points for event in events if isinstance(event, GhostEaten)] == list(GHOST_POINTS)
+    assert after_energizer == [GhostEaten(GhostId.CHASER, GHOST_POINTS[0], HERE.center)]
+    assert resolver.eaten_since_energizer == 1

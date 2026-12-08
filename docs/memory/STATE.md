@@ -1,10 +1,10 @@
 # STATE — read first, every session (keep ≤ 60 lines)
 
 ## Now
-- Phase: P4 — Ghosts
+- Phase: P5 — Rules and game flow
 - Active task: none
-- Next task: run `tools/doc.py next` (P5, starting with T501 collisions)
-- Waiting for review: T409
+- Next task: run `tools/doc.py next` (T502 scoring, lives and extra life)
+- Waiting for review: T501 (feedback fixed: eaten ghosts draw as eyes)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -30,5 +30,7 @@
 - T405 adds `ghosts/states.py` (D-035). `Ghost(start, facing, state=None)` delegates speed/step/plan/target to its state; `ghost.release()`, `ghost.on_mode_change()`, `ghost.is_waiting`, `ghost.state` (flags). Factory: chaser Roaming, others WaitingInHouse.
 - T406 adds `GhostHouse(level)` (D-036): world step 4 calls `on_pellet_eaten()` on a pellet tick, else `tick()`, and releases the returned ids. `on_life_lost()`/`restart_level(level)` are not wired yet (no life-lost/level flow in World).
 - T407 adds `FrightController` (`world.fright`; D-037), state hooks `on_energizer(frightens)`/`on_fright_end()`, `ghost.is_frightened`, `TickContext.rng`, `World(maze, level, rng=None)` (re-seeds on construction). `fright.reset(level)` and RNG re-seed after a life lost wait for P5 GameFlow.
-- T408 adds `ghost.eat()` (frightened only, else ValueError) → Eyes → EnteringHouse → `revive()` → WaitingInHouse at `ghost.house_slot` (factory arg). World step 5 passes newly waiting ghosts to `house.admit` (chaser returned at once; D-038). T501: call `eat()` on collision; the ghost-eaten combo (reset per energizer) and GHOST_EATEN freeze are still open (T502, T504). Views do not draw eyes yet (T506).
+- T408 adds `ghost.eat()` (frightened only, else ValueError) → Eyes → EnteringHouse → `revive()` → WaitingInHouse at `ghost.house_slot` (factory arg). World step 5 passes newly waiting ghosts to `house.admit` (chaser returned at once; D-038). The GHOST_EATEN freeze is still open (T504). Views do not draw eyes yet (T506).
 - T409 adds Elroy hooks on `Ghost` (`elroy_level(ctx)`, `suspend_elroy()`, `resume_elroy()`, `roaming_speed_pct(ctx)`), overridden by `ChaserGhost` (D-039). `World.suspend_elroy()` exists but nothing calls it yet: T503/T504 call it on life lost and must clear it on a new level (MECHANICS 2.2).
+- T501 adds `domain/collision.py` (`touches`, `CollisionResolver`; D-040): world step 6 emits `GhostEaten` (combo points already set, reset per energizer) and `PlayerDied`. T502: add `GhostEaten.points` to the score. World keeps stepping after `PlayerDied` until GameFlow (T504) stops it.
+- T501 feedback: `ghost.is_eyes` (Eyes, EnteringHouse) and GhostView draws `ghost.eyes.<dir>` (D-041); T506 keeps death/level-clear visuals.

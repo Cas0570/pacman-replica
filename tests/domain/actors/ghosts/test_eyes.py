@@ -195,6 +195,20 @@ def test_eyes_move_at_eyes_speed_all_the_way_into_the_house() -> None:
     assert speeds == {EYES_SPEED_PCT}
 
 
+def test_ghost_shows_as_eyes_until_it_revives() -> None:
+    # MECHANICS 9.1: eyes all the way into the slot, a normal ghost after reviving.
+    ghost = eaten(GhostId.FLANKER, TilePos(1, 4).center, Direction.DOWN)
+    ctx = make_ctx()
+    seen: set[tuple[type[GhostState], bool]] = {(type(ghost.state), ghost.is_eyes)}
+    for _ in range(RETURN_TICK_LIMIT):
+        ghost.tick(ctx)
+        seen.add((type(ghost.state), ghost.is_eyes))
+        if ghost.is_waiting:
+            break
+
+    assert seen == {(Eyes, True), (EnteringHouse, True), (WaitingInHouse, False)}
+
+
 # ----------------------------------------------------------------- revival
 
 

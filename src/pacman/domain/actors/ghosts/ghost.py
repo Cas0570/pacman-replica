@@ -65,6 +65,11 @@ class Ghost(Actor, ABC):
         return self.__state.is_frightened
 
     @property
+    def is_eyes(self) -> bool:
+        """Return whether only the eaten ghost's eyes remain, until it revives (MECHANICS 9.1)."""
+        return self.__state.is_eyes
+
+    @property
     def planned_direction(self) -> Direction:
         """Return the direction planned for the center of the next tile."""
         return self.__planned
