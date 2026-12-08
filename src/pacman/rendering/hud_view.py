@@ -36,7 +36,7 @@ _BOTTOM_Y: Final = (SCREEN_ROWS - 2) * TILE_SIZE  # rows 34-35 are the bottom HU
 _SCREEN_RIGHT: Final = 28 * TILE_SIZE
 _ICON_COUNT: Final = 7  # MECHANICS 11.3
 _ZERO_SCORE: Final = "00"
-_MESSAGES: Final = {GamePhaseKind.READY: "READY!", GamePhaseKind.GAME_OVER: "GAME  OVER"}
+_MESSAGES: Final = {GamePhaseKind.READY: "READY!", GamePhaseKind.GAME_OVER: "GAME OVER"}
 
 
 class HudView:

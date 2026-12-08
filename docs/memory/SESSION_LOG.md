@@ -3,6 +3,21 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T711 feedback 4 — Enter at any moment (2026-12-08)
+- Removed the PROMPT gate in `TitleScene.handle_event`; tests rewritten (every stage, both chases, no attract); docs and D-059 am. 3 updated.
+
+## T711 feedback 3 — rows switch one by one, header up (2026-12-08)
+- `NAMES_SECOND` switches the four rows 90 ticks apart (`ATTRACT_REPLACE_STEP_TICKS`), legend after the last; header row 5, ghost rows 7/10/13/16 (D-057 am. 10). Shots `T711c_*`.
+
+## T711 feedback 2 — chase between list and legend, new order (2026-12-08)
+- Chase on row 20, plays once; `TitleStage` timeline (names L1, legend, chase, names L2, legend, chase, prompt); Enter only at the prompt; D-057 am. 9. Shots `T711b_*` (placeholder in docs/screenshots, original in user_data/screenshots).
+
+## T711 feedback — gate failure (2026-12-08)
+- Cause: `_MESSAGES` GAME_OVER had gained a second space ("GAME  OVER", commit bedc62c), against D-058 (one blank tile). Failing theme was the placeholder (margin 2 px), not original. Restored one space; margins now 6/7 placeholder, 9/9 original. Gate PASS, 771 tests.
+
+## T711 — title energizer chase (2026-12-08)
+- New `rendering/attract_chase.py` (row 27, between legend rows 23-25 and prompt row 30), driven by TitleScene after the legend appears; D-059. Shots `T711_*`.
+
 ## T505 feedback 2 — red GAME OVER, centred (2026-12-08)
 - Optional `text_red` colour (both themes), `BitmapFont.draw_at`, row-20 text pixel-centred in the corridor; tests measure walls (D-058). Shots `T505c_*`.
 

@@ -93,7 +93,8 @@ since D-049 (they live next to the code that uses them, not in `config/constants
 |---|---|---|---|
 | `SIREN_LEVEL_LIMITS` | ≤160/100/60/20 pellets → siren 2/3/4/5 | `audio/sound_manager.py` | siren pitch steps (T602); kept |
 | `PROMPT_BLINK_TICKS` | 30 | `scenes/title_scene.py` | "PRESS ENTER" blink on the title (T701); kept |
-| `ATTRACT_*_TICKS` (7 constants) | 30/30/120/60/90/60 | `scenes/title_scene.py` | title ghost introduction timing (T710, D-057; Enter waits for the prompt, amendment 6); new (est.) |
+| `ATTRACT_*_TICKS` (7 constants) | header 30, name 30, nickname 30, ghost step 120, replace step 90 (second language, per ghost row), legend delay 30, chase delay 30 | `scenes/title_scene.py` | title timeline `TitleStage`: names (first language), legend, chase, names (second language), legend, chase, PRESS ENTER (T710/T711, D-057 am. 9); new (est.) |
+| `CHASE_*` (7 constants in `rendering/attract_chase.py`) | row 20 (between the ghost list and the legend), energizer col 4, spacing 18 px, frightened 1 px per 2 ticks, freeze 30, end pause 90 ticks, then `finished` (plays once) | `rendering/attract_chase.py` | title energizer chase (T711, D-059); new (est.), not in MECHANICS 14 |
 
 `test_section_14_presentation_values_match_their_modules` checks this table
 against the two modules.

@@ -19,3 +19,4 @@ Format:
 - **L-008 (T204)** — Odd free width (7 px) was the 'nicer' look; both goals (wide look, centred dot) are met by drawing wall lines in the neighbouring wall tile: 8 free px, even.
 - **L-009 (T710)** — `str.rindex("N")` on `CHARACTER / NICKNAME` found the second N of NICKNAME, and a test written with the same expression passed. Anchor on the word start, and check a screenshot, not only a test that shares the formula.
 
+- **L-010 (T711)** — A failing test loops over several themes; the failure message does not say which. Print per-theme measurements before blaming the local gitignored theme. Here the placeholder failed because the GAME OVER string gained a second space, contradicting D-058.
