@@ -3,6 +3,8 @@ import pytest
 from pacman.config.constants import (
     AMBUSHER_SCATTER_TARGET,
     CHASER_SCATTER_TARGET,
+    DOT_COUNT,
+    ENERGIZER_COUNT,
     FLANKER_SCATTER_TARGET,
     HOUSE_EXIT,
     HOUSE_SLOT_CENTER,
@@ -27,6 +29,7 @@ from pacman.domain.maze import Maze
 MAZE = Maze.from_rows(["###", "# #", "###"], row_offset=0)
 PLAYER = TilePos(13, 20)
 ORIGIN = TilePos(0, 0)
+FULL_MAZE_PELLETS = DOT_COUNT + ENERGIZER_COUNT
 PERSONALITIES = (ChaserGhost, AmbusherGhost, FlankerGhost, ShyGhost)
 
 
@@ -44,7 +47,7 @@ def make_ctx(
         player_tile=player_tile,
         player_direction=player_direction,
         chaser_tile=chaser_tile,
-        pellets_remaining=0,
+        pellets_remaining=FULL_MAZE_PELLETS,  # no Elroy (MECHANICS 6.6)
         rng=GameRng(1),
     )
 
@@ -55,9 +58,11 @@ def ghost_at(cls: type[Ghost], tile: TilePos) -> Ghost:
 
 @pytest.mark.parametrize("cls", PERSONALITIES)
 def test_personalities_override_only_their_targets(cls: type[Ghost]) -> None:
-    # ARCHITECTURE 4.2: personalities override only chase_target and scatter_target.
+    # ARCHITECTURE 4.2: personalities override only chase_target and scatter_target;
+    # the chaser also its Elroy hooks (MECHANICS 6.6).
     own = {name for name in vars(cls) if not name.startswith("_")}
-    assert own == {"scatter_target", "chase_target"}
+    elroy = {"elroy_level", "elroy_suspended", "suspend_elroy", "resume_elroy"}
+    assert own == {"scatter_target", "chase_target"} | (elroy if cls is ChaserGhost else set())
 
 
 @pytest.mark.parametrize(

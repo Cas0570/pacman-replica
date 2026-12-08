@@ -222,10 +222,10 @@ class Roaming(GhostState):
 
     @override
     def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
-        # MECHANICS 5.5 rules 3 and 6; Elroy (rule 5) arrives with T409.
+        # MECHANICS 5.5 rules 3, 5 and 6
         if ctx.maze.is_tunnel(ghost.tile):
             return ctx.level.ghost_tunnel_speed_pct
-        return ctx.level.ghost_speed_pct
+        return ghost.roaming_speed_pct(ctx)
 
     @override
     def on_energizer(self, ghost: Ghost, frightens: bool) -> None:

@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T409 (review)
+- Marked T408 done. Elroy hooks on `Ghost` (`elroy_level`, `suspend_elroy`, `resume_elroy`, `roaming_speed_pct`), overridden by `ChaserGhost` from pellets remaining and the level's E1/E2 thresholds (D-039).
+- Elroy keeps the chase target in scatter; Roaming uses `roaming_speed_pct` after the tunnel rule. `World.suspend_elroy()` (P5 calls it on life lost); releasing the shy ghost resumes it. Gate passed with 536 tests.
+
 ## 2026-12-08 — T408 (review)
 - Marked T407 done. `ghost.eat()` turns a frightened ghost into `Eyes` (keeps the current turn, re-plans the next tile); Eyes enter on row 14 at x = 111; `EnteringHouse` goes down to y = 140, sideways to `ghost.house_slot`, then `ghost.revive()` → `WaitingInHouse` (D-038).
 - World step 5 admits newly waiting ghosts to `GhostHouse.admit`, which now returns the chaser at once instead of raising. EnteringHouse moves at eyes speed (5.5 rule 1). Gate passed with 509 tests.
@@ -61,12 +65,9 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T203 done and added theme-driven maze outlines, level-clear flashes, and live pellets.
 - Captured the original sample layout with the preview CLI. Quality gate passed with 206 tests.
 
-## 2026-11-30 — T203 (review)
-- Marked T202 done and added cached sprite frames, tick-driven clips and recolourable bitmap text.
-- Verified the packaged theme preview and passed the quality gate with 204 tests.
-
 ## Archive
 
+- 2026-11-30 — T203 (review): Marked T202 done and added cached sprite frames, tick-driven clips and recolourable bitmap text. Quality gate passed with 204 tests.
 - 2026-11-30 — T202 (review): Marked T201 done and shipped the generated geometric placeholder theme and 4x contact sheet; 15 silent WAVs. Quality gate passed with 191 tests.
 - 2026-11-30 — T201 (review): Marked T102 done and added manifest validation, packaged theme loading and CLI selection. Quality gate passed with 191 tests.
 - 2026-11-30 — T102 (review): Marked T101 done and added the pellet field with three domain tests. Quality gate passed with 184 tests.

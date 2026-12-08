@@ -3,8 +3,8 @@
 ## Now
 - Phase: P4 — Ghosts
 - Active task: none
-- Next task: run `tools/doc.py next` (T409 Elroy, then P5 starting with T501 collisions)
-- Waiting for review: T408
+- Next task: run `tools/doc.py next` (P5, starting with T501 collisions)
+- Waiting for review: T409
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -31,3 +31,4 @@
 - T406 adds `GhostHouse(level)` (D-036): world step 4 calls `on_pellet_eaten()` on a pellet tick, else `tick()`, and releases the returned ids. `on_life_lost()`/`restart_level(level)` are not wired yet (no life-lost/level flow in World).
 - T407 adds `FrightController` (`world.fright`; D-037), state hooks `on_energizer(frightens)`/`on_fright_end()`, `ghost.is_frightened`, `TickContext.rng`, `World(maze, level, rng=None)` (re-seeds on construction). `fright.reset(level)` and RNG re-seed after a life lost wait for P5 GameFlow.
 - T408 adds `ghost.eat()` (frightened only, else ValueError) → Eyes → EnteringHouse → `revive()` → WaitingInHouse at `ghost.house_slot` (factory arg). World step 5 passes newly waiting ghosts to `house.admit` (chaser returned at once; D-038). T501: call `eat()` on collision; the ghost-eaten combo (reset per energizer) and GHOST_EATEN freeze are still open (T502, T504). Views do not draw eyes yet (T506).
+- T409 adds Elroy hooks on `Ghost` (`elroy_level(ctx)`, `suspend_elroy()`, `resume_elroy()`, `roaming_speed_pct(ctx)`), overridden by `ChaserGhost` (D-039). `World.suspend_elroy()` exists but nothing calls it yet: T503/T504 call it on life lost and must clear it on a new level (MECHANICS 2.2).

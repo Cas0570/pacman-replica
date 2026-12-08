@@ -91,7 +91,7 @@
 **Needs:** T406 · **Spec:** MECHANICS 6.6, 5.5
 
 **Done when:**
-- [ ] Elroy 1/2 from pellets remaining with level thresholds and speeds.
-- [ ] In Elroy the chaser uses its chase target during scatter.
-- [ ] `suspend_elroy()` on life lost; resumes when the shy ghost starts leaving the house.
-- [ ] Tests for thresholds on levels 1 and 19, the scatter override and the suspension.
+- [x] Elroy 1/2 from pellets remaining with level thresholds and speeds.
+- [x] In Elroy the chaser uses its chase target during scatter.
+- [x] `suspend_elroy()` on life lost; resumes when the shy ghost starts leaving the house.
+- [x] Tests for thresholds on levels 1 and 19, the scatter override and the suspension.

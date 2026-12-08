@@ -84,10 +84,35 @@ class Ghost(Actor, ABC):
         """Return this personality's target tile in chase mode."""
 
     def mode_target(self, ctx: TickContext) -> TilePos:
-        """Return the scatter or chase target for the current global mode."""
-        if ctx.global_mode is GhostMode.SCATTER:
+        """Return the scatter or chase target for the current global mode.
+
+        A ghost in Elroy keeps its chase target during scatter (MECHANICS 6.6).
+        """
+        if ctx.global_mode is GhostMode.SCATTER and self.elroy_level(ctx) == 0:
             return self.scatter_target
         return self.chase_target(ctx)
+
+    def elroy_level(self, ctx: TickContext) -> int:  # noqa: ARG002 - The chaser uses it.
+        """Return the Elroy stage, 0 (none), 1 or 2; only the chaser upgrades (6.6)."""
+        return 0
+
+    def suspend_elroy(self) -> None:
+        """Suspend Elroy after a life is lost (MECHANICS 6.6); only the chaser has it."""
+        return  # Ghosts without Elroy have nothing to suspend.
+
+    def resume_elroy(self) -> None:
+        """End an Elroy suspension: the shy ghost starts leaving (MECHANICS 6.6)."""
+        return  # Ghosts without Elroy have nothing to resume.
+
+    def roaming_speed_pct(self, ctx: TickContext) -> float:
+        """Return the speed outside tunnels and fright (MECHANICS 5.5 rules 5 and 6)."""
+        match self.elroy_level(ctx):
+            case 2:
+                return ctx.level.elroy2_speed_pct
+            case 1:
+                return ctx.level.elroy1_speed_pct
+            case _:
+                return ctx.level.ghost_speed_pct
 
     def target_tile(self, ctx: TickContext) -> TilePos:
         """Return the tile the ghost steers toward in its current state."""

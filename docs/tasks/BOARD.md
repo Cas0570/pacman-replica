@@ -50,8 +50,8 @@ Next ready task: `uv run python tools/doc.py next`.
 | T405 | Ghost state machine | done | T404 |
 | T406 | Ghost-house release rules | done | T405 |
 | T407 | Frightened mode | done | T405 |
-| T408 | Eaten ghosts: eyes and revival | review | T407, T406 |
-| T409 | Elroy | todo | T406 |
+| T408 | Eaten ghosts: eyes and revival | done | T407, T406 |
+| T409 | Elroy | review | T406 |
 
 ## P5 — Rules and game flow — `P5-rules.md`
 

@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from pacman.config.constants import (
+    CHASER_SCATTER_TARGET,
     DOT_COUNT,
     DOT_POINTS,
     ENERGIZER_COUNT,
@@ -539,3 +540,37 @@ def test_eaten_ghosts_revive_and_the_house_lets_them_out_at_once() -> None:
 
     assert all(isinstance(world.ghosts[ghost_id].state, Roaming) for ghost_id in eaten)
     assert revived_during_fright == set(eaten)
+
+
+# ----------------------------------------------------------------------- Elroy
+
+
+def _dot_world(level: int) -> World:
+    return World(Maze.from_rows((_ROW_ABOVE, _DOT_ROW, _ROW_ABOVE), row_offset=25), level)
+
+
+def test_chaser_in_elroy_chases_during_scatter_in_the_world() -> None:
+    # MECHANICS 6.6: 24 dots remain, at most 30 is Elroy 1 on level 2.
+    world = _dot_world(2)
+    assert world.mode is GhostMode.SCATTER
+    assert world.ghost_targets()[GhostId.CHASER] == world.player.tile
+
+
+def test_suspended_elroy_resumes_when_the_shy_ghost_starts_leaving() -> None:
+    # MECHANICS 6.6; 9.3: on level 2 the ambusher and flanker leave at once,
+    # the shy ghost later (personal limit 50, or the idle timer).
+    world = _dot_world(2)
+    world.suspend_elroy()
+    world.step(NO_INTENT)
+    assert world.ghosts[GhostId.SHY].is_waiting
+    assert not world.ghosts[GhostId.FLANKER].is_waiting
+    assert world.ghost_targets()[GhostId.CHASER] == CHASER_SCATTER_TARGET
+
+    for _ in range(_TICK_LIMIT):
+        world.step(NO_INTENT)
+        if not world.ghosts[GhostId.SHY].is_waiting:
+            break
+
+    assert isinstance(world.ghosts[GhostId.SHY].state, LeavingHouse)
+    assert world.mode is GhostMode.SCATTER
+    assert world.ghost_targets()[GhostId.CHASER] == world.player.tile

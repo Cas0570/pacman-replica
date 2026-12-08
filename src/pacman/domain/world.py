@@ -128,10 +128,23 @@ class World:
         # Step 8: emit the tick's events.
         return events
 
+    def suspend_elroy(self) -> None:
+        """Suspend Elroy after the player lost a life (MECHANICS 6.6).
+
+        Elroy resumes, based on pellets remaining, when the shy ghost starts
+        leaving the house.
+        """
+        for ghost in self.__ghosts.values():
+            ghost.suspend_elroy()
+
     def __release(self, ghost_ids: tuple[GhostId, ...]) -> None:
         """Let the ghosts the house returned leave it (MECHANICS 9.6)."""
         for ghost_id in ghost_ids:
             self.__ghosts[ghost_id].release()
+            # MECHANICS 6.6: the shy ghost starting to leave ends an Elroy suspension.
+            if ghost_id is GhostId.SHY:
+                for ghost in self.__ghosts.values():
+                    ghost.resume_elroy()
 
     def __move_ghosts(self) -> None:
         """Move each ghost; revived ghosts wait under the house rules again (9.1)."""
