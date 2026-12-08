@@ -279,3 +279,10 @@ Every name gets a leading `-` drawn by the scene at the old name column (5 + shi
 
 ## D-059 amendment 3 — Enter starts at any moment again (T711 feedback 4, 2026-12-08)
 - By user request the Enter gate (D-057 amendment 6) is removed: Enter and Keypad Enter start the game in every `TitleStage` and for themes without `attract`. The `PRESS ENTER` prompt still appears only at the `PROMPT` stage at the end of the timeline (arcade-style intro; timeline, layout and prompt timing unchanged); it just no longer gates the key.
+
+## D-060 — Local original theme also uses the user's own sounds (T712, 2026-12-08)
+- Widens D-050 (which left sounds out of scope): by explicit user request the gitignored `src/pacman/assets/themes/original/` folder may hold sounds converted from the user's own 16 mp3 files (folder given as an argument; the user wrote `~/Documents/sounds`, the files were in `~/Downloads/sounds`). Same limits: nothing derived is committed, packaged, put under `docs/` or needed by tests; `tools/make_original_sounds.py` holds no audio data and needs `ffmpeg`.
+- Mapping (file number -> key): 02 start music -> `game_start`; 03 first and second blip -> `munch_a`/`munch_b` (judgement: the alternating dot-eating blips); 05 -> `extra_life`; 06 normal move -> `siren_1`, 07-10 spurt #1-#4 -> `siren_2`..`siren_5`; 11 -> `bonus_eaten`; 12 turn to blue -> `fright_loop`; 13 -> `ghost_eaten`; 14 -> `eyes_loop`; 15 fail -> `death`.
+- Missing: key `energizer` (no matching file; the placeholder stays). Files with no key: 01 credit (no coin/credit in scope), 04 corner munch (no key), 16 coffee break (no intermission).
+- Conversion: ffmpeg decode to mono 44.1 kHz 16-bit WAV, leading/trailing silence trimmed (threshold 100/32768), peak scaled to 12000 (about -8.7 dB, the placeholder peak). Loops are the trimmed clips; their seams are near-continuous but not crossfaded. `game_start` is 4.2 s (placeholder 2.1 s), so it can outlast the READY phase.
+- `tools.make_original_theme` still copies the placeholder sounds; run `tools.make_original_sounds` after it.

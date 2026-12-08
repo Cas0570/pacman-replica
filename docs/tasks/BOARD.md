@@ -86,3 +86,4 @@ Next ready task: `uv run python tools/doc.py next`.
 | T709 | Original theme: arcade font and zip-based build | review | T708 |
 | T710 | Start screen: character introduction and 2UP | review | T709, T701 |
 | T711 | Start screen: energizer chase animation | review | T710 |
+| T712 | Original theme: use the user's arcade sounds | review | T711 |

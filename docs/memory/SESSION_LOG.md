@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T712 — user's sounds in the local original theme (2026-12-08)
+- `tools/make_original_sounds.py` (ffmpeg, trim, peak-normalise) + tests; D-060 widens D-050. Source folder was ~/Downloads/sounds. `energizer` keeps the placeholder.
+
 ## T711 feedback 4 — Enter at any moment (2026-12-08)
 - Removed the PROMPT gate in `TitleScene.handle_event`; tests rewritten (every stage, both chases, no attract); docs and D-059 am. 3 updated.
 

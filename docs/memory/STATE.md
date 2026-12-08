@@ -2,8 +2,8 @@
 
 ## Now
 - Phase: P7 — Polish
-- Active task: none (T708, T709, T710, T711 in review)
-- Waiting for review: T711 (title energizer chase); T710 (title introduction, 2UP); T709 (original font + zip build); T505 feedback 2 (red GAME OVER, centred, D-058); T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
+- Active task: none (T708-T712 in review)
+- Waiting for review: T712 (user's sounds in local original theme, D-060); T711 (title energizer chase); T710 (title introduction, 2UP); T709 (original font + zip build); T505 feedback 2 (red GAME OVER, centred, D-058); T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -53,8 +53,8 @@
 - T709 (D-056): optional `font.blocks` (colour to glyph row; exact colour draws that block untinted). Build the local theme with `uv run python -m tools.make_original_theme SOURCE.zip` (zip holds sprites.png + font.png).
 - T710 (D-057): optional `attract` manifest section (`AttractManifest`); `TitleScene.stage`; the title draws a static `2UP` (col 22; not the HUD). Rebuild the original theme to get the arcade strings.
 - T710 feedback (D-057 amended): the scene lays out `NAME---"NICKNAME"` (closing quote under the header's last M, col 22); manifest names are plain; `"` is a required font charset character.
-- T710 feedback 3 (D-057 amendment 3): list and header shifted right so the A of NICKNAME is under the P of 2UP; `TWO_UP_COL` lives in hud_view.
 - T710 feedback 4 (D-057 amendment 4): leading `-` on names; language 0 dashes to the M, other languages spaces with the nickname's first letter under the header's N; legend unshifted and centred (cols 10/12/15).
 - T710 feedback 7: intro block one tile up: header row 6, ghost rows 8/11/14/17, legend 23/25, prompt 30 (D-057 amendment 7).
 - T710 feedback 6 (D-057 amendment 6): title labels/scores on the HUD rows 0-1 (shared public constants in hud_view); no 2UP in play; Enter works at any moment again (D-059 am. 3).
 - T711 (D-059, feedback 2): `AttractChase(theme, font)` (`update()`, `draw(surface)`, `finished`, `reset()`) on row 20 between the ghost list and the legend. TitleScene runs `TitleStage`s: names L1, legend, chase, names L2 (legend hidden), legend, chase, PROMPT; Enter at any stage (feedback 4); feedback 3: second-language rows switch one by one (`ATTRACT_REPLACE_STEP_TICKS` 90), header row 5, ghost rows 7/10/13/16 (D-057 am. 10) (`scene.stage`; `prompt_tick`/`legend_tick` are gone). (est.) constants in FIDELITY_AUDIT.
+- T712 (D-060): `uv run python -m tools.make_original_sounds SOURCE_DIR` (needs ffmpeg; run after make_original_theme) writes the user's sounds into the local original theme. Missing: `energizer` (placeholder kept). Unused files: 01 credit, 04 corner munch, 16 coffee break.

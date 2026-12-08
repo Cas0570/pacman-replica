@@ -72,9 +72,6 @@ def test_app_starts_on_title_and_enter_plays() -> None:
     title = app._scenes.active_scene
     assert isinstance(title, TitleScene)
     app._scenes.handle_event(_key(pygame.K_RETURN))
-    assert isinstance(app._scenes.active_scene, TitleScene)  # prompt not shown yet
-    _to_stage(title, TitleStage.PROMPT)
-    app._scenes.handle_event(_key(pygame.K_RETURN))
     assert isinstance(app._scenes.active_scene, PlayScene)
 
 
@@ -83,7 +80,6 @@ def test_esc_in_play_returns_to_title_keeping_high_score() -> None:
     scenes = app._scenes
     title = scenes.active_scene
     assert isinstance(title, TitleScene)
-    _to_stage(title, TitleStage.PROMPT)
     scenes.handle_event(_key(pygame.K_RETURN))
     play = scenes.active_scene
     assert isinstance(play, PlayScene)
@@ -234,21 +230,17 @@ def test_attract_sequence_reveals_ghosts_in_order_then_prompt() -> None:
 
 
 def test_enter_starts_the_game_at_every_stage_including_both_chases() -> None:
-    for key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-        seen: set[TitleStage] = set()
-        scene = TitleScene(_attract_theme(), ScoreKeeper(), lambda: None)
-        while True:
-            if scene.stage not in seen:
-                seen.add(scene.stage)
-                started: list[bool] = []
-                probe = TitleScene(_attract_theme(), ScoreKeeper(), lambda: started.append(True))
-                _to_stage(probe, scene.stage)
-                probe.handle_event(_key(key))
-                assert started, scene.stage
-            if scene.stage is TitleStage.PROMPT:
-                break
-            scene.update()
-        assert seen == set(TitleStage)
+    for stage in TitleStage:
+        for key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            calls = [0]
+
+            def on_start(count: list[int] = calls) -> None:
+                count[0] += 1
+
+            scene = TitleScene(_attract_theme(), ScoreKeeper(), on_start)
+            _to_stage(scene, stage)
+            scene.handle_event(_key(key))
+            assert calls[0] == 1, (stage, key)
 
 
 def test_enter_works_at_once_without_an_introduction() -> None:

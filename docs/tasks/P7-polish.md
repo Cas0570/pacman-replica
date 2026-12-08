@@ -128,3 +128,17 @@
 - [x] It runs on the start screen (twice, see feedback 2; no loop) on row 20, between the last ghost row and the pellet legend, on rows that do not overlap the intro, legend or PRESS ENTER prompt; nothing already on the screen moves (if no clean rows exist, stop and report the options). It keeps running until the game starts. Enter starts the game at any moment (T711 feedback 4). A theme without `attract` shows no animation.
 - [x] Works with both themes using only theme sprites (no new art), reuses the existing animation/popup helpers where they fit.
 - [x] Tests with synthetic theme data (positions at chosen ticks, the energizer is eaten when the player reaches it, ghost points order and values, finish and reset, order of the title stages, Enter at every stage, no animation without `attract`); suite passes without the local theme; screenshots of several moments for both themes (original ones outside `docs/`).
+
+### T712 — Original theme: use the user's arcade sounds
+**Needs:** T711 · **Spec:** ASSETS 2 · ASSETS 3
+
+**Files:** `tools/make_original_theme.py` (or a sibling tool), the local gitignored `src/pacman/assets/themes/original/`, tests, docs.
+
+**User decision:** the user supplied their own arcade sound files (16 mp3s in `~/Downloads/sounds`; the user wrote `~/Documents/sounds`, which does not exist) and wants them used in the local `original` theme where they fit, plus a list of the sounds that are missing. Same limits as the art exception (D-050): the sound files live only in the gitignored `original/` folder; nothing derived is committed, packaged, put under `docs/` or needed by tests; tracked tool scripts hold no audio data.
+
+**Done when:**
+- [x] Map each file to the theme's sound keys (see `_SOUNDS` in `resources/manifest.py` and the placeholder manifest): credit, start music -> `game_start`, eating dots (+ corner variant -> `munch_a`/`munch_b` as fits), extend -> `extra_life`, ghost normal move and spurt moves #1-#4 -> `siren_1`..`siren_5`, fruit -> `bonus_eaten`, turn to blue -> `fright_loop` (and/or `energizer`), eating ghost -> `ghost_eaten`, return to home -> `eyes_loop`, fail -> `death`, coffee break music (unused: no intermission in scope). State the mapping and any judgement call.
+- [x] Convert to the format the loader reads (check pygame-ce mp3 support and `ffmpeg`; if conversion needs a tool that is not installed, stop and report), trim silence only if needed; loops must loop cleanly (siren, fright, eyes); keep levels comparable to the placeholder sounds.
+- [x] Only sounds that fit replace the placeholder ones in `original/`; the manifest `sounds` keys and every other key stay valid; the theme still loads and the game plays with it.
+- [x] A list of missing sounds (theme keys with no matching user file, and user files with no key) in the summary and in `docs/memory/STATE.md`/DECISIONS; no sound is invented or synthesized to fill gaps (keep the existing placeholder one and say so).
+- [x] Doc entry (DECISIONS) records the widened exception: sounds from the user's own files, local only. The build is repeatable (tool takes the source folder as an argument); the gate passes with and without the local theme.

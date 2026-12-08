@@ -21,7 +21,7 @@ the main session only routes. In a subagent, skip this section.
 |---|---|---|
 | `task-heavy` | opus · high | T302, T402, T405, T406, T407, T408, T504, T704 |
 | `task-standard` | opus · medium | T303, T401, T403, T404, T409, T501, T502, T503, T703 |
-| `task-light` | sonnet · medium | T505, T506, T601, T602, T701, T702, T705, T706, T707, T708, T709, T710, T711 |
+| `task-light` | sonnet · medium | T505, T506, T601, T602, T701, T702, T705, T706, T707, T708, T709, T710, T711, T712 |
 
 A task not in the table: ghost logic or game timing → heavy; other domain rules
 → standard; rendering, audio, UI, docs, packaging → light. Whoever creates a task
