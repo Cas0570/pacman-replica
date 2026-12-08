@@ -4,7 +4,7 @@
 - Phase: P7 — Polish
 - Active task: none
 - Next task: run `tools/doc.py next`
-- Waiting for review: T704 feedback (all (est.) values kept; open questions decided in D-049)
+- Waiting for review: T204 feedback (pellet centring)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)

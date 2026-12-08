@@ -52,10 +52,10 @@ def test_pellet_view_blinks_and_draws_the_live_field() -> None:
             (x, y) for x in range(16) for y in range(8, 17) if surface.get_at((x, y))[:3] == pellet
         }
 
-    dot = {(2, 11), (3, 11), (2, 12), (3, 12)}
+    dot = {(3, 11), (4, 11), (3, 12), (4, 12)}
     visible = draw(ENERGIZER_BLINK_TICKS - 1)
     energizer = visible - dot
-    assert {min(x for x, _ in energizer), max(x for x, _ in energizer)} == {7, 14}
+    assert {min(x for x, _ in energizer), max(x for x, _ in energizer)} == {8, 15}
     assert {min(y for _, y in energizer), max(y for _, y in energizer)} == {8, 15}
     assert (11, 12) in energizer
     assert draw(ENERGIZER_BLINK_TICKS) == dot
@@ -64,3 +64,19 @@ def test_pellet_view_blinks_and_draws_the_live_field() -> None:
     pellets.eat(TilePos(0, 1))
     pellets.eat(TilePos(1, 1))
     assert draw(0) == set()
+
+
+def test_dots_are_centered_in_the_drawn_corridor() -> None:
+    # ASSETS 3.2: measure rendered pixels, free space between wall lines.
+    maze = Maze.from_rows(("###", "#.#", "###"), row_offset=0)
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    surface = VirtualScreen().surface
+    MazeView(maze, theme).draw(surface)
+    wall, y = theme.colors["wall"], 12
+    free = [x for x in range(8, 16) if surface.get_at((x, y))[:3] != wall]
+    assert (min(free) + max(free)) / 2 == 11.5  # free columns 9..14
+
+    pellets = PelletField.from_maze(maze)
+    PelletView(pellets, theme).draw(surface, 0)
+    dot = [x for x in range(8, 16) if surface.get_at((x, y))[:3] == theme.colors["pellet"]]
+    assert (min(dot) + max(dot)) / 2 == (min(free) + max(free)) / 2

@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T204 feedback (review)
+- Pellets/energizers centred on the visual 8x8 tile (not the actor centre offset 3,4); dot at +3,+3, energizer is a cached 8x8 circle. Test updated.
+
 ## 2026-12-08 — T704 feedback (review)
 - User kept every (est.) value. D-049: siren limits and title prompt blink listed in a second MECHANICS 14 table (tested against their modules); last-pellet-ends-the-tick kept (no behaviour change, golden hash unchanged). CLAUDE.md edits (hard rule 4 cites D-003/D-004; Map lists FIDELITY_AUDIT.md) handed to the user.
 

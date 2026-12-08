@@ -47,8 +47,10 @@ class MazeView:
                     continue
 
                 left, top = col * TILE_SIZE, row * TILE_SIZE
-                right = min(left + TILE_SIZE, SCREEN_WIDTH - 1)
-                bottom = min(top + TILE_SIZE, SCREEN_HEIGHT - 1)
+                # Wall lines stay inside the open tile (last pixel row/column), so a
+                # corridor is 6 free pixels wide and an even 2 px dot centres exactly.
+                right = min(left + TILE_SIZE - 1, SCREEN_WIDTH - 1)
+                bottom = min(top + TILE_SIZE - 1, SCREEN_HEIGHT - 1)
                 edges = (
                     (Direction.UP, (left, top), (right, top)),
                     (Direction.RIGHT, (right, top), (right, bottom)),
@@ -90,16 +92,19 @@ class PelletView:
     def __init__(self, pellets: PelletField, theme: Theme) -> None:
         self._pellets = pellets
         self._color = theme.colors["pellet"]
+        self._energizer = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
+        pygame.draw.circle(
+            self._energizer, self._color, (TILE_SIZE // 2, TILE_SIZE // 2), _ENERGIZER_RADIUS
+        )
 
     def draw(self, surface: pygame.Surface, tick: int) -> None:
         """Draw dots and show energizers on alternate blink phases."""
         energizers_visible = tick // ENERGIZER_BLINK_TICKS % 2 == 0
         for tile, kind in self._pellets:
-            center = tile.center
+            # Centre on the visual tile, not on the actor centre point.
+            left, top = tile.col * TILE_SIZE, tile.row * TILE_SIZE
             if kind is PelletKind.DOT:
-                surface.fill(
-                    self._color,
-                    (center.x - _DOT_SIZE // 2, center.y - _DOT_SIZE // 2, _DOT_SIZE, _DOT_SIZE),
-                )
+                offset = (TILE_SIZE - _DOT_SIZE) // 2
+                surface.fill(self._color, (left + offset, top + offset, _DOT_SIZE, _DOT_SIZE))
             elif energizers_visible:
-                pygame.draw.circle(surface, self._color, (center.x, center.y), _ENERGIZER_RADIUS)
+                surface.blit(self._energizer, (left, top))

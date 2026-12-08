@@ -29,7 +29,7 @@ Next ready task: `uv run python tools/doc.py next`.
 | T201 | Theme manifest and loader | done | T006 |
 | T202 | Placeholder theme: sprites and font | done | T201 |
 | T203 | Sprite sheet, animation and bitmap text | done | T201 |
-| T204 | Maze view | done | T102, T202, T203 |
+| T204 | Maze view | review | T102, T202, T203 |
 
 ## P3 — Player — `P3-player.md`
 
