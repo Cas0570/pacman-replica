@@ -33,6 +33,9 @@ _TEXT = _THEME.colors["text"]
 _ACCENT = _THEME.colors["text_accent"]
 _RED = _THEME.colors["text_red"]
 _MIN_WALL_MARGIN = 4  # px of free corridor between a wall and the text
+_MIN_GAME_OVER_MARGIN = (
+    1  # px: two blank tiles leave 2/3 px (placeholder) and 5/4 px (original), D-058
+)
 _MIN_WORD_GAP = 8  # px between GAME and OVER: at least one blank tile
 
 
@@ -176,9 +179,11 @@ def test_game_over_fits_between_the_walls_with_a_margin_and_is_centred() -> None
     # T505 feedback: the corridor on row 20 is bounded by the two wall pillars.
     for theme in _themes():
         ink, left, right = _ink_and_walls(theme, _flow_at(GameOver()))
-        assert ink[0] - left - 1 >= _MIN_WALL_MARGIN
-        assert right - ink[-1] - 1 >= _MIN_WALL_MARGIN
-        assert abs((ink[0] + ink[-1]) - (left + right)) <= 2  # centred within 1 px
+        assert ink[0] - left - 1 >= _MIN_GAME_OVER_MARGIN, (theme.manifest.name, ink[0], left)
+        assert right - ink[-1] - 1 >= _MIN_GAME_OVER_MARGIN, (theme.manifest.name, ink[-1], right)
+        assert abs((ink[0] + ink[-1]) - (left + right)) <= 2, (
+            theme.manifest.name
+        )  # centred within 1 px
 
 
 def test_game_over_has_a_clear_word_gap() -> None:

@@ -3,7 +3,7 @@
 ## Now
 - Phase: P7 — Polish
 - Active task: none (T715 in review)
-- Waiting for review: T715 (replay recording, store, list and playback screens, D-063)
+- Waiting for review: T505 feedback 3 (GAME  OVER two spaces, D-058 am. 1), T715 (replay recording, store, list and playback screens, D-063)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -11,7 +11,6 @@
 - pygame-ce: 2.5.8
 
 ## Open questions for the user
-- T715: the uncommitted WASD-only `DEFAULT_KEY_BINDINGS` in config/settings.py (user's edit) fails 9 arrow-key tests; keep it (update those tests) or restore the arrows?
 - (T704: CLAUDE.md hard rule 4 should cite D-003/D-004 instead of D-015, and the Map should list FIDELITY_AUDIT.md; the user applies these edits.)
 
 ## Notes for the next session

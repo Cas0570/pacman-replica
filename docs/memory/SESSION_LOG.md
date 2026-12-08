@@ -3,9 +3,14 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T702 feedback — default keys restored (2026-12-08)
+- `DEFAULT_KEY_BINDINGS` binds each direction to both arrow and WASD again (user: restore to both); the 9 failing tests pass.
+
+## T505 feedback 3 — GAME  OVER with two spaces (2026-12-08)
+- Restored two blank tiles per the user; margin test now >= 1 px (placeholder 2/3, original 5/4, centred within 1 px); D-058 amendment 1. Shots `t505-game-over-*.png`.
+
 ## T715 — replay recording, saving and playback (2026-12-08)
 - PlayScene records ticks and hands games with input to App on game over/Escape; `data/replay_store.py` saves JSON in `~/.pacman-replica/replays/` (cap 50); `ReplayListScene` + `ReplayScene` (hash check). `GameViews` extracted from PlayScene. D-063 (data may import domain).
-- The user's uncommitted WASD-only `DEFAULT_KEY_BINDINGS` edit makes 9 arrow-key tests fail; gate passes with the committed bindings.
 
 ## T714 — settings screen and starting lives (2026-12-08)
 - `scenes/settings_scene.py` (slider, lives icons, choosers, key rebinding, reset, back); `Settings.starting_lives` injected into ScoreKeeper/GameFlow/Recording; App applies and saves changed fields at once. D-062. Menu test now expects SettingsScene behind Settings.
