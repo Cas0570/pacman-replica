@@ -7,8 +7,8 @@ artwork you have no rights to share never leaves your machine.
 
 ## Quick start
 
-1. `uv run python -m tools.make_theme --template my-theme` writes this README and
-   `manifest.template.json` into `my-theme/`.
+1. Copy this folder (or just read `manifest.template.json` here); it is
+   the guide and the fill-in manifest.
 2. Draw `sprites.png` and `font.png` in the layout below (or describe your own
    layout in the manifest), add your sound files and, if you like, `maze.png`.
 3. Optional: fill in `manifest.template.json` and save it as `manifest.json`.

@@ -118,9 +118,9 @@ existing theme only with `--force`). It builds in a temporary folder and
 replaces the target only when everything succeeded; missing required files
 are listed together.
 
-The template lives in `docs/theme_template/` (`README.md`, the guide, and
+The template lives in `theme_template/` at the repo root (`README.md`, the guide, and
 `manifest.template.json`, every key with example values and `_help` comments);
-`uv run python -m tools.make_theme --template [DIR]` copies it out. Without a
+copy or read the folder. It is outside the package, so the wheel does not ship it. Without a
 manifest in the zip the template's layout is used (`sprites.png` 192 × 160 px,
 12 × 10 cells; `font.png` 128 × 24 px).
 
@@ -134,7 +134,7 @@ colour, `keep`, `block_rows` to measure `font.blocks`), `audio` (sample rate
 44 100, peak 12 000) and `sounds` (per key a file pattern, default `<key>.*`,
 or `{file, blip, trim, normalize}`). Colour values `@font.block.N` take the
 N-th measured font block colour. A sound key without a file becomes 0.1 s of
-silence and is reported. Full option table: `docs/theme_template/README.md`.
+silence and is reported. Full option table: `theme_template/README.md`.
 
 Then play it with `uv run pacman --theme <name>` or choose it in Settings;
 `uv run pytest tests/resources` loads every local theme folder.

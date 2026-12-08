@@ -334,6 +334,9 @@ class App:
                 pygame.display.flip()
                 elapsed_ms = clock.tick(TICKS_PER_SECOND)
         finally:
+            # Window close, Leave game or an error: keep a beaten high score (T719, D-065).
+            # The shared keeper only changes in a real game; replays use their own.
+            self._save_high_score()
             self._window = None
             pygame.display.quit()
 

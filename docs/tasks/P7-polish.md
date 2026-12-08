@@ -37,14 +37,6 @@
 - [x] Every (est.) value reviewed with the user after play-testing; changes logged in DECISIONS.
 - [x] Remaining deviations listed with reasons.
 
-### T705 — Performance, packaging and README
-**Needs:** T704, T702 · **Spec:** CONVENTIONS 1
-
-**Done when:**
-- [ ] Steady 60 FPS at scale 4 on the user's machine (profile with `cProfile` if not).
-- [ ] `uv build` produces a wheel that includes maze data and themes; installed game runs.
-- [ ] README: controls, run instructions, theme guide; version 1.0.0.
-
 ### T706 — Invincibility debug key
 **Needs:** T504 · **Spec:** MECHANICS 10 · ARCHITECTURE 4.4, 4.5
 
@@ -190,6 +182,8 @@
 ### T716 — Theme creator from one zip; remove the placeholder theme
 **Needs:** T715 · **Spec:** ASSETS 2 · ASSETS 3 · ASSETS 5
 
+*Later (T718): the template now lives in `theme_template/` at the repo root and `--template` is gone.*
+
 **Files:** `tools/make_theme.py` (new, replaces the two original-theme tools), `docs/theme_template/` (new template), `resources/` (missing-theme handling), tests (synthetic themes), `docs/spec/ASSETS.md`, docs.
 
 **User decision:** "I do want an easy way to upload one zip with all the audio files, font png and sprites/maze png to be able to create a new theme. It should ask for a theme name and then create it accordingly. Create a template file for users to easily fill in. Remove the placeholder theme and the creator of it and also delete the create original theme." The default theme stays `original` (the user confirmed; `DEFAULT_THEME_NAME` is not changed).
@@ -225,3 +219,40 @@
 - [x] Settings or replay files edited by hand must not be able to change the stored high score (they don't touch it); say so.
 - [x] Tests: round trip, no plain digits in the file bytes for several scores (the decimal string of the score is not a substring, and two saves of the same score differ because of the salt), changing any single byte is detected, truncated and empty file, wrong version, `.bad` handling, atomic write leaves no temp file, App seeds the keeper and saves only on increase, replay does not touch it, title shows the stored score.
 - [x] Docs: DECISIONS entry (format, limit, rule), ARCHITECTURE section 2/3 `data` line if needed, STATE, SESSION_LOG; no MECHANICS change.
+
+### T705 — Performance, packaging and README
+**Needs:** T704, T702 · **Spec:** CONVENTIONS 1
+
+**Done when:**
+- [ ] Steady 60 FPS at scale 4 on the user's machine (profile with `cProfile` if not).
+- [ ] `uv build` produces a wheel that includes maze data and themes; installed game runs.
+- [ ] README: controls, run instructions, theme guide; version 1.0.0.
+
+### T718 — Move the theme template to the repo root; drop --template
+**Needs:** T717 · **Spec:** ASSETS 5
+
+**Files:** `docs/theme_template/` -> `theme_template/` (repo root), `tools/make_theme.py`, `tests/resources/test_make_theme.py`, docs.
+
+**User decision:** "Yes move it to the root folder and remove the --template flag from make_theme since its not really needed."
+
+**Done when:**
+- [x] The template folder (`README.md`, `manifest.template.json`) lives at `theme_template/` in the repo root (move the files with the normal file tools; no git commands that change the tree). `docs/theme_template/` no longer exists.
+- [x] `tools/make_theme.py`: `TEMPLATE_DIR` points at `ROOT / "theme_template"` (no leading slash in the second operand), the `--template` option, `TEMPLATE_FILES` and the copy-out code are removed, the usage text and help no longer mention it. The tool still reads the template's `manifest.template.json` as the default layout when the zip has no manifest.
+- [x] The template README no longer tells people to run `--template`; it says to copy or read the folder.
+- [x] Tests: the `--template` test is removed; the "template validates against the schema" and "zip without a manifest uses the template" tests keep passing against the new path; add a test that `TEMPLATE_DIR` exists and holds both files.
+- [x] Every reference is updated to the new path or wording: `docs/spec/ASSETS.md`, `docs/memory/DECISIONS.md` (add a short note to D-064, do not rewrite its history), `STATE.md`, the T716 text in `docs/tasks/P7-polish.md` (keep it as history but add a pointer line), packaging notes if any (`rg theme_template`). `CLAUDE.md` is NOT edited (the user said no `CLAUDE.md` edits for now).
+- [x] Note in DECISIONS that the root `theme_template/` folder is outside the package, so it is not shipped in the wheel.
+
+### T719 — Save the high score when the window is closed
+**Needs:** T718 · **Spec:** ARCHITECTURE 5
+
+**Files:** `app.py`, tests.
+
+**User decision:** "Yes we should save it on closing the window too." (T717 saves only at game over and on Escape.)
+
+**Done when:**
+- [x] Closing the window (quit event) during a game saves the high score when it beat the stored one, through the same `_leave_game` / store path as Escape; closing from the title, menu, settings or replay screens writes nothing unless the in-memory score is above the stored one (e.g. after a game was left earlier).
+- [x] The Leave game button on the menu saves in the same way. A failed write is logged, never raised, and never blocks the exit.
+- [x] A replay running when the window closes does not touch the stored score.
+- [x] Tests: window close mid-game saves a higher score; does not write when not beaten; Leave game after a game saves; close during a replay writes nothing.
+- [x] STATE, SESSION_LOG, a line in D-065.

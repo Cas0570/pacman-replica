@@ -2,8 +2,8 @@
 
 ## Now
 - Phase: P7 — Polish
-- Active task: none (T717 in review)
-- Waiting for review: T505 feedback 3 (GAME  OVER two spaces, D-058 am. 1), T715 (replay recording, store, list and playback screens, D-063), T716 (theme creator from one zip, placeholder removed, D-064), T717 (persistent high score file, D-065)
+- Active task: none (T717, T718, T719 in review)
+- Waiting for review: T505 feedback 3 (GAME  OVER two spaces, D-058 am. 1), T715 (replay recording, store, list and playback screens, D-063), T716 (theme creator from one zip, placeholder removed, D-064), T717 (persistent high score file, D-065), T718 (theme template moved to `theme_template/`, `--template` removed), T719 (high score saved on window close)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -12,11 +12,11 @@
 
 ## Open questions for the user
 - (T704: CLAUDE.md hard rule 4 should cite D-003/D-004 instead of D-015, and the Map should list FIDELITY_AUDIT.md; the user applies these edits.)
-- (T716: CLAUDE.md Map should list `docs/theme_template/` and `tools/make_theme.py`; hard rule 4 could add "the repo ships no theme; arcade-derived files only in gitignored local themes (D-050, D-064)". T705: the wheel ships no theme, so installed users need a theme location outside the package.)
+- (T716: CLAUDE.md Map should list `theme_template/` and `tools/make_theme.py`; hard rule 4 could add "the repo ships no theme; arcade-derived files only in gitignored local themes (D-050, D-064)". T705: the wheel ships no theme, so installed users need a theme location outside the package.)
 
 ## Notes for the next session
-- T717 (D-065): `data/high_score_store.py` `HighScoreStore` (`load`/`save`, `settings.HIGH_SCORE_PATH`, conftest redirects it); `App(high_score_store=)` seeds `ScoreKeeper`, `_leave_game` saves when beaten. Views can iterate over PelletField.
-- T716 (D-064): no theme is tracked; build one with `uv run python -m tools.make_theme ZIP [--name N]` (template: `docs/theme_template/`, `--template DIR`). Tests use `tests/support/synthetic_theme.py` via `ThemeLoader.use_root` (conftest; fixture `themes_root`); `load_local_theme` reads a user theme if present. App: selected -> `original` -> first present, else `NoThemeError` (exit 1, `NO_THEME_MESSAGE`).
+- T717 (D-065): `data/high_score_store.py` `HighScoreStore` (`load`/`save`, `settings.HIGH_SCORE_PATH`, conftest redirects it); `App(high_score_store=)` seeds `ScoreKeeper`, `_leave_game` and `App.run` (finally: window close, Leave game) save when beaten. Views can iterate over PelletField.
+- T716 (D-064): no theme is tracked; build one with `uv run python -m tools.make_theme ZIP [--name N]` (template: `theme_template/` at the repo root, T718; no `--template` option). Tests use `tests/support/synthetic_theme.py` via `ThemeLoader.use_root` (conftest; fixture `themes_root`); `load_local_theme` reads a user theme if present. App: selected -> `original` -> first present, else `NoThemeError` (exit 1, `NO_THEME_MESSAGE`).
 - Rendering helpers consume the loaded theme surfaces and manifest. BitmapFont.width returns native pixels.
 - T204 adds cached normal and flashing maze surfaces and a live PelletView. Call MazeView.update once per simulation tick while flashing.
 - T301 adds Actor and TickContext. Actor construction and reset take a PixelPos. Subclasses check passability before using the one-pixel movement helper.

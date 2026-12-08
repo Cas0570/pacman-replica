@@ -110,10 +110,10 @@ def test_template_validates_against_the_manifest_schema(tmp_path: Path) -> None:
     assert set(raw["build"]["sounds"]) - {"_help"} == set(SOUND_KEYS)
 
 
-def test_template_option_writes_the_guide_and_manifest(tmp_path: Path) -> None:
-    assert main(["--template", str(tmp_path / "out")]) == 0
+def test_template_dir_holds_the_guide_and_manifest() -> None:
+    assert TEMPLATE_DIR.is_dir()
     for name in ("README.md", "manifest.template.json"):
-        assert (tmp_path / "out" / name).read_bytes() == (TEMPLATE_DIR / name).read_bytes()
+        assert (TEMPLATE_DIR / name).is_file()
 
 
 def test_zip_without_manifest_uses_the_template_layout(

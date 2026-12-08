@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pygame
+import pytest
 
 from pacman.app import App, MenuScreen
 from pacman.config.constants import READY_NEW_GAME_TICKS
@@ -157,3 +158,103 @@ def test_hand_edited_settings_and_replays_do_not_touch_the_high_score(tmp_path: 
         replay_store=ReplayStore(replays),
     )
     assert app._scores.high_score == 1230
+
+
+def _run_with(
+    monkeypatch: pytest.MonkeyPatch, app: App, *batches: list[pygame.event.Event]
+) -> None:
+    queue = list(batches)
+    monkeypatch.setattr(pygame.event, "get", lambda: queue.pop(0))
+    app.run()
+    assert not queue
+
+
+def _quit() -> list[pygame.event.Event]:
+    return [pygame.event.Event(pygame.QUIT)]
+
+
+def _play_some(app: App) -> PlayScene:
+    app._start_game(_theme(app))
+    play = _active(app)
+    assert isinstance(play, PlayScene)
+    app._scenes.handle_event(_key(pygame.K_a))
+    for _ in range(READY_NEW_GAME_TICKS + 200):
+        app._scenes.update()
+    assert play.world.scores.score > 0
+    return play
+
+
+def test_window_close_mid_game_saves_a_beaten_high_score(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SpyStore(tmp_path / "high_score.dat")
+    app = App(high_score_store=store, replay_store=ReplayStore(tmp_path / "replays"))
+    play = _play_some(app)
+    _run_with(monkeypatch, app, _quit())
+    assert store.saved == [play.world.scores.score]
+    assert HighScoreStore(store.path).load() == play.world.scores.score
+
+
+def test_window_close_writes_nothing_when_not_beaten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SpyStore(tmp_path / "high_score.dat")
+    store.save(1_000_000)
+    app = App(high_score_store=store, replay_store=ReplayStore(tmp_path / "replays"))
+    _play_some(app)
+    _run_with(monkeypatch, app, _quit())
+    assert store.saved == [1_000_000]  # only the setup save
+
+
+def test_window_close_on_the_menu_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SpyStore(tmp_path / "high_score.dat")
+    app = App(high_score_store=store, replay_store=ReplayStore(tmp_path / "replays"))
+    _run_with(monkeypatch, app, _quit())
+    assert store.saved == []
+
+
+def test_leave_game_after_a_game_saves(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store = SpyStore(tmp_path / "high_score.dat")
+    app = App(high_score_store=store, replay_store=ReplayStore(tmp_path / "replays"))
+    play = _play_and_escape(app)
+    store.saved.clear()
+    store.path.unlink()  # as if the earlier write had failed
+    app._stored_high_score = 0
+    app.show_menu(_theme(app))
+    leave = [
+        [_key(pygame.K_UP)],
+        [_key(pygame.K_RETURN)],
+    ]
+    _run_with(monkeypatch, app, *leave)
+    assert store.saved == [play.world.scores.score]
+
+
+def test_window_close_during_a_replay_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SpyStore(tmp_path / "high_score.dat")
+    app = App(high_score_store=store, replay_store=ReplayStore(tmp_path / "replays"))
+    _play_and_escape(app)
+    app._open(MenuScreen.REPLAY, _theme(app))
+    app._scenes.handle_event(_key(pygame.K_RETURN))
+    assert isinstance(_active(app), ReplayScene)
+    for _ in range(300):
+        app._scenes.update()
+    saves = list(store.saved)
+    _run_with(monkeypatch, app, _quit())
+    assert store.saved == saves
+
+
+def test_a_failed_write_on_close_is_logged_and_does_not_block_the_exit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    blocker = tmp_path / "blocked"
+    blocker.write_text("x", encoding="utf-8")
+    store = SpyStore(blocker / "high_score.dat")  # the parent is a file: every write fails
+    app = App(high_score_store=store, replay_store=ReplayStore(tmp_path / "replays"))
+    _play_some(app)
+    _run_with(monkeypatch, app, _quit())
+    assert len(store.saved) == 1
+    assert not pygame.display.get_init()

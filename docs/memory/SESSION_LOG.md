@@ -3,6 +3,12 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T719 — save the high score on window close (2026-12-08)
+- `App.run`'s `finally` calls `_save_high_score` (window close, Leave game, error); the shared keeper only changes in a real game, replays use their own, so no scene hand-off. Failed write: logged by the store, exit continues. D-065.
+
+## T718 — theme template to the repo root (2026-12-08)
+- `docs/theme_template/` -> `theme_template/`; `make_theme` loses `--template`/`write_template`/`TEMPLATE_FILES`; README says copy or read the folder; test checks the folder. D-064 amended; not shipped in the wheel.
+
 ## T717 — persistent high score, hand-edit proof (2026-12-08)
 - `data/high_score_store.py` `HighScoreStore` (`load`/`save`), file `~/.pacman-replica/high_score.dat` (`settings.HIGH_SCORE_PATH`, redirected in conftest): version + salt + masked score + HMAC-SHA256, written as letters a-p. D-065.
 - App seeds `ScoreKeeper(high_score=load())` and saves in `_leave_game` (game over / Escape) only when beaten; replays never touch it. Bad files -> 0, warning, moved to `.bad`.

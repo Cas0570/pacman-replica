@@ -2,7 +2,6 @@
 
 Usage:
     uv run python -m tools.make_theme THEME.zip [--name NAME] [--force]
-    uv run python -m tools.make_theme --template [DIR]
 
 The zip (or a folder) holds, in any sub-folder:
 
@@ -12,7 +11,7 @@ The zip (or a folder) holds, in any sub-folder:
 - sound files (optional): ``.wav``, ``.mp3``, ``.ogg`` or ``.flac``; anything but
   16-bit ``.wav`` at the target rate needs ``ffmpeg`` on the PATH.
 - ``manifest.json`` or ``manifest.template.json`` (optional): a filled-in copy
-  of ``docs/theme_template/manifest.template.json``. Without one the template's
+  of ``theme_template/manifest.template.json``. Without one the template's
   own values (its sprite layout) are used.
 
 The manifest's optional ``build`` section says how to cut the sources (sheet
@@ -54,8 +53,7 @@ type Pixel = tuple[int, int]
 
 ROOT = Path(__file__).resolve().parents[1]
 THEMES_DIR = ROOT / "src/pacman/assets/themes"
-TEMPLATE_DIR = ROOT / "docs/theme_template"
-TEMPLATE_FILES = ("README.md", "manifest.template.json")
+TEMPLATE_DIR = ROOT / "theme_template"
 MANIFEST_NAMES = ("manifest.json", "manifest.template.json")
 SPRITES = "sprites.png"
 FONT = "font.png"
@@ -81,7 +79,7 @@ SOUND_KEYS = (
 NAME_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
 BLOCK_REFERENCE = re.compile(r"@font\.block\.(\d+)")
 
-# Documented defaults (docs/theme_template/README.md).
+# Documented defaults (theme_template/README.md).
 DEFAULT_SAMPLE_RATE = 44_100
 DEFAULT_PEAK = 12_000  # about -8.7 dB of full scale
 SILENCE_THRESHOLD = 100  # amplitude (of 32768) below which a sample counts as silence
@@ -769,16 +767,6 @@ def create_theme(source: Path, name: str, themes_dir: Path, force: bool = False)
     return BuildReport(target, silent)
 
 
-def write_template(folder: Path) -> list[Path]:
-    """Copy the template files (guide and fill-in manifest) into ``folder``."""
-    folder.mkdir(parents=True, exist_ok=True)
-    written = []
-    for file in TEMPLATE_FILES:
-        shutil.copyfile(TEMPLATE_DIR / file, folder / file)
-        written.append(folder / file)
-    return written
-
-
 def ask_name(themes_dir: Path, force: bool, ask: Callable[[str], str] = input) -> str:
     """Ask for a theme name until a usable one is given."""
     while True:
@@ -790,30 +778,18 @@ def ask_name(themes_dir: Path, force: bool, ask: Callable[[str], str] = input) -
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse the command line and create a theme or write the template."""
+    """Parse the command line and create a theme."""
     parser = argparse.ArgumentParser(
         prog="python -m tools.make_theme",
-        description="Create a local theme from one zip (see docs/theme_template/README.md).",
+        description="Create a local theme from one zip (see theme_template/README.md).",
     )
     parser.add_argument("zip", nargs="?", type=Path, help="zip (or folder) with the theme files")
     parser.add_argument("--name", help="theme folder name; asked for when left out")
     parser.add_argument("--force", action="store_true", help="replace an existing theme")
     parser.add_argument("--themes-dir", type=Path, default=THEMES_DIR, help=argparse.SUPPRESS)
-    parser.add_argument(
-        "--template",
-        nargs="?",
-        const=Path("theme_template"),
-        type=Path,
-        metavar="DIR",
-        help="write the template files to DIR (default ./theme_template) and stop",
-    )
     args = parser.parse_args(argv)
-    if args.template is not None:
-        for path in write_template(args.template):
-            sys.stdout.write(f"wrote {path}\n")
-        return 0
     if args.zip is None:
-        parser.error("give a zip file, or --template")
+        parser.error("give a zip file")
     if args.name is None:
         if not sys.stdin.isatty():
             parser.error("--name is required when not run interactively")

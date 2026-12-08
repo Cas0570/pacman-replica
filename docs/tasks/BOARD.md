@@ -79,7 +79,6 @@ Next ready task: `uv run python tools/doc.py next`.
 | T702 | Settings and window options | done | T701 |
 | T703 | Determinism and replay test | done | T504 |
 | T704 | Fidelity audit | done | T506, T602, T703 |
-| T705 | Performance, packaging and README | todo | T704, T702 |
 | T706 | Invincibility debug key | done | T504 |
 | T707 | Local maze-art theme (gitignored) | done | T204 |
 | T708 | Original theme: house door line and 1:1 sprites | done | T707 |
@@ -89,6 +88,9 @@ Next ready task: `uv run python tools/doc.py next`.
 | T712 | Original theme: use the user's arcade sounds | done | T711 |
 | T713 | Main menu and Escape flow | done | T712 |
 | T714 | Settings screen and starting lives | done | T713 |
-| T715 | Replay recording, saving and playback screen | review | T714 |
-| T716 | Theme creator from one zip; remove the placeholder theme | review | T715 |
-| T717 | Persistent high score that cannot be edited by hand | review | T716 |
+| T715 | Replay recording, saving and playback screen | done | T714 |
+| T716 | Theme creator from one zip; remove the placeholder theme | done | T715 |
+| T717 | Persistent high score that cannot be edited by hand | done | T716 |
+| T718 | Move the theme template to the repo root; drop --template | review | T717 |
+| T719 | Save the high score when the window is closed | review | T718 |
+| T705 | Performance, packaging and README | todo | T704, T702 |
