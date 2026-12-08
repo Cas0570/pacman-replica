@@ -68,8 +68,8 @@ Next ready task: `uv run python tools/doc.py next`.
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T601 | Placeholder sounds | review | T202 |
-| T602 | Sound manager | todo | T601, T504 |
+| T601 | Placeholder sounds | done | T202 |
+| T602 | Sound manager | review | T601, T504 |
 
 ## P7 — Polish and release — `P7-polish.md`
 

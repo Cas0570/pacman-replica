@@ -90,3 +90,12 @@ def test_unrelated_events_are_ignored() -> None:
     controller.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1))
 
     assert controller.intent() == NO_INTENT
+
+
+def test_m_reports_one_mute_toggle_per_press() -> None:
+    controller = KeyboardController()
+
+    controller.handle_event(_down(pygame.K_m))
+
+    assert controller.intent() == Intent(mute_toggle=True)
+    assert controller.intent() == NO_INTENT

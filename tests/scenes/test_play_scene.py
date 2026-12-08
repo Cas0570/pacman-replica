@@ -12,6 +12,7 @@ from pacman.domain.events import PelletEaten
 from pacman.rendering.screen import VirtualScreen
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 from pacman.scenes.play_scene import PlayScene
+from tests.audio.test_sound_manager import FakePlayer
 
 
 def test_keys_steer_the_player_and_eaten_pellets_reach_the_bus() -> None:
@@ -118,3 +119,15 @@ def test_death_animation_changes_the_player_image_after_the_freeze() -> None:
 
     assert scene.flow.phase.is_player_dying
     assert _player_pixels() != early
+
+
+def test_m_mutes_and_play_scene_drives_the_sound_player() -> None:
+    player = FakePlayer()
+    scene = PlayScene(ThemeLoader.load(DEFAULT_THEME), player=player)
+
+    scene.update()
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_m))
+    scene.update()
+
+    assert "game_start" in player.played()
+    assert scene.sounds.muted

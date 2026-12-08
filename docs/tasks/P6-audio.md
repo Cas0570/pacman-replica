@@ -16,7 +16,7 @@
 **Files:** `audio/sound_manager.py`, a `SoundPlayer` Protocol, wiring in `PlayScene`.
 
 **Done when:**
-- [ ] Subscribes to domain events: munch alternates `munch_a`/`munch_b`; one-shots for energizer, ghost eaten, bonus, extra life, death, game start.
-- [ ] Background loop priority: eyes loop > fright loop > siren; siren level 1–5 chosen by pellets remaining (thresholds as (est.) constants).
-- [ ] `M` toggles mute; master volume from settings; silently does nothing without an audio device.
-- [ ] Tests use a fake `SoundPlayer` and assert which sounds play for event sequences.
+- [x] Subscribes to domain events: munch alternates `munch_a`/`munch_b`; one-shots for energizer, ghost eaten, bonus, extra life, death, game start.
+- [x] Background loop priority: eyes loop > fright loop > siren; siren level 1–5 chosen by pellets remaining (thresholds as (est.) constants).
+- [x] `M` toggles mute; master volume from settings; silently does nothing without an audio device.
+- [x] Tests use a fake `SoundPlayer` and assert which sounds play for event sequences.

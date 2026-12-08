@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
@@ -34,7 +35,12 @@ class App:
         *,
         maze_preview: bool = False,
         test_pattern: bool = False,
+        audio: bool = False,
     ) -> None:
+        if audio:
+            # Without an audio device the theme loads no sounds and the game stays silent.
+            with contextlib.suppress(pygame.error):
+                pygame.mixer.init()
         self._theme: Theme | None = None
         try:
             self._theme = ThemeLoader.load(theme)
@@ -142,6 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             theme=args.theme,
             maze_preview=args.maze_preview,
             test_pattern=args.test_pattern,
+            audio=args.screenshot is None,
         )
     except ThemeError as exc:
         parser.error(str(exc))

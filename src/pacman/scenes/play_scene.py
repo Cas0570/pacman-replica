@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pygame
 
+from pacman.audio.sound_manager import DEFAULT_VOLUME, SoundManager
+from pacman.audio.sound_player import PygameSoundPlayer, SoundPlayer
 from pacman.controls.keyboard import KeyboardController
 from pacman.core.events import EventBus
 from pacman.domain.game_flow import GameFlow
@@ -20,10 +22,18 @@ from pacman.scenes.scene import Scene
 class PlayScene(Scene):
     """Play games on the classic maze through the game flow phases and show the score."""
 
-    def __init__(self, theme: Theme, bus: EventBus | None = None) -> None:
+    def __init__(
+        self,
+        theme: Theme,
+        bus: EventBus | None = None,
+        player: SoundPlayer | None = None,
+        volume: float = DEFAULT_VOLUME,
+    ) -> None:
         self._flow = GameFlow(Maze.classic())
         self._world = self._flow.world
         self._bus = bus if bus is not None else EventBus()
+        sound_player = player if player is not None else PygameSoundPlayer(theme.sounds)
+        self._sounds = SoundManager(sound_player, self._bus, self._flow, volume)
         self._controls = KeyboardController()
         self._maze_view = MazeView(self._world.maze, theme)
         self._pellet_view = PelletView(self._world.pellets, theme)
@@ -54,6 +64,11 @@ class PlayScene(Scene):
         return self._debug_overlay
 
     @property
+    def sounds(self) -> SoundManager:
+        """Return the sound manager that M mutes."""
+        return self._sounds
+
+    @property
     def bus(self) -> EventBus:
         """Return the bus that receives each tick's domain events."""
         return self._bus
@@ -70,12 +85,15 @@ class PlayScene(Scene):
         intent = self._controls.intent()
         if intent.debug_toggle:
             self._debug_overlay.toggle()
+        if intent.mute_toggle:
+            self._sounds.toggle_mute()
         if intent.invincible_toggle:
             self._flow.world.invincible = not self._flow.world.invincible
         for event in self._flow.tick(intent):
             self._bus.publish(event)
         if self._flow.is_over:
             self._flow.new_game()
+        self._sounds.update()
         if self._flow.phase.moves_actors:
             self._bonus_view.update()
             self._player_view.update()
