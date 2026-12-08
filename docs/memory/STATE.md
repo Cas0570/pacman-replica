@@ -3,8 +3,8 @@
 ## Now
 - Phase: P5 — Rules and game flow
 - Active task: none
-- Next task: run `tools/doc.py next` (T503 bonus item)
-- Waiting for review: T502
+- Next task: run `tools/doc.py next` (T504 game flow phases)
+- Waiting for review: T503
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -35,3 +35,4 @@
 - T501 adds `domain/collision.py` (`touches`, `CollisionResolver`; D-040): world step 6 emits `GhostEaten` (combo points already set, reset per energizer) and `PlayerDied`. World keeps stepping after `PlayerDied` until GameFlow (T504) stops it.
 - T501 feedback: `ghost.is_eyes` (Eyes, EnteringHouse) and GhostView draws `ghost.eyes.<dir>` (D-041); T506 keeps death/level-clear visuals.
 - T502 adds `domain/scoring.py` `ScoreKeeper` (D-042): `award(events)` sums `event.awarded_points` (PelletEaten, GhostEaten, BonusEaten) and returns `ExtraLifeAwarded` once per game; `lives` (3, incl. the one in play), `lose_life()`, `new_game()` keeps `high_score`. `World(..., scores=None)` / `world.scores`; World awards at the end of each tick. T503: emit `BonusEaten` and it scores itself. T504: carry one ScoreKeeper across levels, call `lose_life()`.
+- T503 adds `domain/bonus.py` `BonusItem` (D-043), `world.bonus` (step 7: `tick(player_tile)`, then spawn check on pellet ticks) and `rendering/bonus_view.py` `BonusView` (drawn in PlayScene). T504: call `world.bonus.remove()` on death and level end (`reset(level)` for a new level); a pickup in the same tick as `PlayerDied` is not prevented yet.

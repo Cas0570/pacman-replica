@@ -7,6 +7,7 @@ from pacman.core.events import EventBus
 from pacman.domain.maze import Maze
 from pacman.domain.world import World
 from pacman.rendering.actor_views import GhostView, PlayerView
+from pacman.rendering.bonus_view import BonusView
 from pacman.rendering.debug_overlay import DebugOverlay
 from pacman.rendering.maze_view import MazeView, PelletView
 from pacman.rendering.text import BitmapFont
@@ -34,6 +35,7 @@ class PlayScene(Scene):
         ]
         self._debug_overlay = DebugOverlay(self._world, theme)
         self._font = BitmapFont(theme.font, theme.manifest.font)
+        self._bonus_view = BonusView(self._world.bonus, theme, self._font)
         self._text_color = theme.colors["text"]
         self._tick = 0
 
@@ -63,15 +65,17 @@ class PlayScene(Scene):
             self._debug_overlay.toggle()
         for event in self._world.step(intent):
             self._bus.publish(event)
+        self._bonus_view.update()
         self._player_view.update()
         for ghost_view in self._ghost_views:
             ghost_view.update()
         self._tick += 1
 
     def draw(self, surface: pygame.Surface) -> None:
-        """Draw the maze, pellets, player, ghosts, score and the debug overlay."""
+        """Draw the maze, pellets, bonus item, player, ghosts, score and the debug overlay."""
         self._maze_view.draw(surface)
         self._pellet_view.draw(surface, self._tick)
+        self._bonus_view.draw(surface)
         self._player_view.draw(surface)
         for ghost_view in self._ghost_views:
             ghost_view.draw(surface)

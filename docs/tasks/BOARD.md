@@ -58,8 +58,8 @@ Next ready task: `uv run python tools/doc.py next`.
 | ID | Task | Status | Needs |
 |---|---|---|---|
 | T501 | Collisions | done | T408 |
-| T502 | Scoring, lives and extra life | review | T501 |
-| T503 | Bonus item | todo | T502 |
+| T502 | Scoring, lives and extra life | done | T501 |
+| T503 | Bonus item | review | T502 |
 | T504 | Game flow phases | todo | T503, T409 |
 | T505 | HUD and on-screen text | todo | T504 |
 | T506 | Death, level-clear and fright visuals | todo | T505, T407 |

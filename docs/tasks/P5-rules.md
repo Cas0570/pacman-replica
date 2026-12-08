@@ -26,8 +26,8 @@
 **Files:** `domain/bonus.py` (`BonusItem`), `BonusView`.
 
 **Done when:**
-- [ ] Spawns at 70 and 170 pellets eaten; lifetime `540 + rng.randrange(60)` ticks; eaten on tile (13, 20); `remove()` for death and level end.
-- [ ] Events `BonusSpawned`, `BonusEaten`, `BonusExpired`; tests with a seeded RNG.
+- [x] Spawns at 70 and 170 pellets eaten; lifetime `540 + rng.randrange(60)` ticks; eaten on tile (13, 20); `remove()` for death and level end.
+- [x] Events `BonusSpawned`, `BonusEaten`, `BonusExpired`; tests with a seeded RNG.
 
 ### T504 — Game flow phases
 **Needs:** T503, T409 · **Spec:** MECHANICS 2.2, 2.3, 7, 8.2, 6.6, 9.4 · ARCHITECTURE 4.4

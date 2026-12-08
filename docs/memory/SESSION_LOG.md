@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T503 (review)
+- Marked T502 done. `BonusItem` (`domain/bonus.py`, D-043): spawns at 70/170 eaten, lifetime 540 + randrange(60) from the world RNG, eaten on (13, 20), points shown 120 ticks, `remove()`/`reset(level)`.
+- World step 7 runs `bonus.tick(player_tile)` then the spawn check on pellet ticks; `world.bonus`. `BonusView` in PlayScene. Gate passed with 591 tests.
+
 ## 2026-12-08 — T502 (review)
 - Marked T501 done. `ScoreKeeper` (`domain/scoring.py`): score from events' `awarded_points`, 3 lives, one `ExtraLifeAwarded` at 10,000 per game, session high score kept by `new_game()` (D-042).
 - World takes an optional `scores` and awards every tick's events after collisions; pellet points no longer added directly. Gate passed with 560 tests.
@@ -60,21 +64,11 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - `uv run pacman` now opens the playable maze; the test pattern moved behind `--test-pattern` (D-030).
 - BFS autopilot tests clear all 244 pellets and cross the tunnel. Quality gate passed with 255 tests.
 
-## 2026-12-08 — Switch from Codex to Claude Code (no task)
-- Renamed AGENTS.md → CLAUDE.md and replaced "Codex" in live docs and docstrings (D-028); workflow unchanged.
-- Added GitHub MCP (`.mcp.json`, token in gitignored `.claude/settings.local.json`) and the `pygame-core` project skill.
-- Added per-task model and effort: three task agents in `.claude/agents/` and a routing table in CLAUDE.md (D-029).
-
-## 2026-12-01 — T302 (review)
-- Marked T301 done and added buffered player movement, cornering, eating pauses, and level-dependent speed.
-- Verified movement in small mazes. Quality gate passed with 227 tests.
-
-## 2026-12-01 — T301 (review)
-- Marked T204 done and added the frozen tick context and actor movement base.
-- Verified fractional movement, wrapping in both directions, turning at tile centers, and reset. Quality gate passed with 212 tests.
-
 ## Archive
 
+- 2026-12-08 — Switch to Claude Code (no task): AGENTS.md → CLAUDE.md (D-028), GitHub MCP, `pygame-core` skill, per-task agents and routing table (D-029).
+- 2026-12-01 — T302 (review): Marked T301 done and added buffered player movement, cornering, eating pauses and level-dependent speed. Quality gate passed with 227 tests.
+- 2026-12-01 — T301 (review): Marked T204 done and added the frozen tick context and actor movement base. Quality gate passed with 212 tests.
 - 2026-11-30 — T204 (review): Marked T203 done and added theme-driven maze outlines, level-clear flashes and live pellets. Quality gate passed with 206 tests.
 - 2026-11-30 — T203 (review): Marked T202 done and added cached sprite frames, tick-driven clips and recolourable bitmap text. Quality gate passed with 204 tests.
 - 2026-11-30 — T202 (review): Marked T201 done and shipped the generated geometric placeholder theme and 4x contact sheet; 15 silent WAVs. Quality gate passed with 191 tests.

@@ -18,6 +18,7 @@ from pacman.core.rng import GameRng
 from pacman.domain.actors.ghosts.factory import create_ghosts
 from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.actors.player import Player
+from pacman.domain.bonus import BonusItem
 from pacman.domain.collision import CollisionResolver
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
@@ -67,6 +68,7 @@ class World:
         self.__fright = FrightController(level)
         self.__ghosts = create_ghosts()
         self.__house = GhostHouse(level)
+        self.__bonus = BonusItem(level)
         self.__collisions = CollisionResolver()
         self.__scores = scores if scores is not None else ScoreKeeper()
 
@@ -104,6 +106,11 @@ class World:
     def fright(self) -> FrightController:
         """Return the fright timer, for views that show frightened and flashing ghosts."""
         return self.__fright
+
+    @property
+    def bonus(self) -> BonusItem:
+        """Return the bonus item; game flow calls ``remove`` on death and level end (11.3)."""
+        return self.__bonus
 
     def ghost_targets(self) -> Mapping[GhostId, TilePos]:
         """Return each ghost's current target tile for this tick's state."""
@@ -148,7 +155,10 @@ class World:
         events.extend(
             self.__collisions.resolve(self.__player, player_before, self.__ghosts, ghosts_before)
         )
-        # Points from pellets and eaten ghosts; reaching 10,000 awards the extra
+        # Step 7: bonus item pickup and lifetime, then a spawn at 70 or 170 pellets
+        # eaten (MECHANICS 11.3).
+        events.extend(self.__advance_bonus(spawn_check=bool(pellet_events)))
+        # Points from pellets, eaten ghosts and the bonus item; reaching 10,000 awards the extra
         # life (MECHANICS 11.1, 11.2).
         events.extend(self.__scores.award(events))
         # Step 8: emit the tick's events.
@@ -184,6 +194,18 @@ class World:
         # so the house releases the ghost again at once. The chaser never waits.
         for ghost_id in revived:
             self.__release(self.__house.admit(ghost_id))
+
+    def __advance_bonus(self, *, spawn_check: bool) -> list[DomainEvent]:
+        """Run the bonus item's tick and, after a pellet, its spawn check (11.3)."""
+        events: list[DomainEvent] = []
+        bonus_event = self.__bonus.tick(self.__player.tile)
+        if bonus_event is not None:
+            events.append(bonus_event)
+        if spawn_check:
+            spawned = self.__bonus.on_pellets_eaten(self.__pellets.eaten_count, self.__rng)
+            if spawned is not None:
+                events.append(spawned)
+        return events
 
     def __advance_mode_timer(self) -> list[DomainEvent]:
         """Tick the scatter/chase timer; a change reverses or is remembered (5.4, 9.6)."""
