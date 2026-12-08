@@ -122,6 +122,47 @@ def door_offset(source: pygame.Surface) -> int:
     return top + _MAZE_TOP - (TilePos(0, row).center.y - 1)
 
 
+def _pellet_components(source: pygame.Surface) -> list[list[tuple[int, int]]]:
+    """Return the connected groups of pellet-coloured pixels in the source maze."""
+    width, height = _MAZE_SIZE
+    pixels = {
+        (x, y)
+        for y in range(height)
+        for x in range(width)
+        if source.get_at((x, y))[:3] == _PELLET_RGB
+    }
+    groups: list[list[tuple[int, int]]] = []
+    while pixels:
+        start = pixels.pop()
+        group = [start]
+        queue = deque([start])
+        while queue:
+            x, y = queue.popleft()
+            for nxt in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if nxt in pixels:
+                    pixels.remove(nxt)
+                    group.append(nxt)
+                    queue.append(nxt)
+        groups.append(group)
+    return groups
+
+
+def measure_pellets(source: pygame.Surface) -> dict[str, object]:
+    """Measure the source's dot and energizer inside their 8 px tiles (manifest ``pellets``)."""
+    groups = _pellet_components(source)
+    dot = min(groups, key=len)
+    big = max(groups, key=len)
+    dot_xs = {x for x, _ in dot}
+    dot_ys = {y for _, y in dot}
+    big_ys = sorted({y for _, y in big})
+    rows = [sum(1 for _, py in big if py == y) for y in big_ys]
+    return {
+        "dot_size": len(dot_xs),
+        "dot_offset": [min(dot_xs) % TILE_SIZE, min(dot_ys) % TILE_SIZE],
+        "energizer_rows": rows,
+    }
+
+
 def extract_sheet(source: pygame.Surface) -> pygame.Surface:
     """Return the sprite region on its own grid with black made transparent."""
     region = pygame.Rect(_SHEET_ORIGIN, _SHEET_SIZE)
@@ -166,12 +207,15 @@ def _hex(rgb: tuple[int, int, int]) -> str:
     return f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
 
 
-def build_manifest(base: dict[str, object], offset: int) -> dict[str, object]:
+def build_manifest(
+    base: dict[str, object], offset: int, pellets: dict[str, object]
+) -> dict[str, object]:
     """Return the placeholder manifest retargeted at the source sheet."""
     manifest = dict(base)
     manifest["name"] = "Original"
     manifest["animations"] = build_animations()
     manifest["door_offset_y"] = offset
+    manifest["pellets"] = pellets
     manifest["points"] = {value: list(rect) for value, rect in _POINTS_RECTS.items()}
     colors = dict(base["colors"])  # type: ignore[call-overload]
     colors.update(
@@ -198,7 +242,7 @@ def main(argv: list[str]) -> None:
     pygame.image.save(extract_walls(source), str(target / "maze.png"))
     pygame.image.save(extract_sheet(source), str(target / "sprites.png"))
     base = json.loads((base_folder / "manifest.json").read_text(encoding="utf-8"))
-    manifest = build_manifest(base, door_offset(source))
+    manifest = build_manifest(base, door_offset(source), measure_pellets(source))
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 

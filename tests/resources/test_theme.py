@@ -14,7 +14,7 @@ from pacman.core.direction import Direction
 from pacman.domain.enums import BonusKind, GhostId
 from pacman.domain.maze import Maze
 from pacman.rendering.maze_view import render_wall_art
-from pacman.resources.manifest import ThemeError, ThemeManifest
+from pacman.resources.manifest import PelletStyle, ThemeError, ThemeManifest
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 from tools.make_placeholder_theme import _clips, _write_sprites
 
@@ -109,6 +109,31 @@ def test_manifest_door_offset_is_optional_and_validated(theme_folder: Path) -> N
     data["door_offset_y"] = 8
     with pytest.raises(ThemeError, match="door_offset_y"):
         ThemeManifest.from_dict(data, theme_folder)
+
+
+def test_manifest_pellets_are_optional_and_validated(theme_folder: Path) -> None:
+    # D-054
+    data = json.loads((theme_folder / "manifest.json").read_text(encoding="utf-8"))
+    assert ThemeManifest.from_dict(data, theme_folder).pellets == PelletStyle()
+    data["pellets"] = {
+        "dot_size": 2,
+        "dot_offset": [3, 3],
+        "energizer_rows": [4, 6, 8, 8, 8, 8, 6, 4],
+    }
+    pellets = ThemeManifest.from_dict(data, theme_folder).pellets
+    assert pellets.energizer_rows == (4, 6, 8, 8, 8, 8, 6, 4)
+    assert pellets.dot_offset == (3, 3)
+    bad_tables: list[dict[str, object]] = [
+        {"dot_size": 0},
+        {"dot_size": 2, "dot_offset": [7, 0]},
+        {"dot_offset": "x"},
+        {"energizer_rows": [9]},
+        {"energizer_rows": []},
+    ]
+    for bad in bad_tables:
+        data["pellets"] = bad
+        with pytest.raises(ThemeError, match="pellets"):
+            ThemeManifest.from_dict(data, theme_folder)
 
 
 def test_manifest_rejects_a_font_without_room_for_its_charset(theme_folder: Path) -> None:

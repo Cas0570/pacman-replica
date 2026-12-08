@@ -13,6 +13,7 @@ from pacman.domain.maze import Maze
 from pacman.domain.pellets import PelletField
 from pacman.rendering.maze_view import MazeView, PelletView
 from pacman.rendering.screen import VirtualScreen
+from pacman.resources.manifest import PelletStyle
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 
 
@@ -152,3 +153,74 @@ def test_manifest_door_offset_moves_the_door_bar_down() -> None:
     assert surface.get_at((20, 21))[:3] == door
     assert surface.get_at((20, 22))[:3] == door
     assert surface.get_at((20, 23))[:3] != door
+
+
+def _open_run(surface: pygame.Surface, start: tuple[int, int], step: tuple[int, int]) -> int:
+    """Count non-wall pixels from start (exclusive) along step until a wall pixel."""
+    wall = ThemeLoader.load(DEFAULT_THEME).colors["wall"]
+    count = 0
+    x, y = start
+    while surface.get_at((x + step[0] * (count + 1), y + step[1] * (count + 1)))[:3] != wall:
+        count += 1
+    return count
+
+
+def test_placeholder_pellets_are_centred_between_the_generated_wall_lines() -> None:
+    # D-054: measured against the wall pixels, not the tile edges; one-tile-wide corridors.
+    maze = Maze.from_rows(
+        ("#########", "#.o.....#", "#######.#", "#######.#", "#######.#", "#########"),
+        row_offset=0,
+    )
+    theme = dataclasses.replace(ThemeLoader.load(DEFAULT_THEME), maze_image=None)
+    surface = VirtualScreen().surface
+    MazeView(maze, theme).draw(surface)
+    PelletView(PelletField.from_maze(maze), theme).draw(surface, 0)
+    pellet = theme.colors["pellet"]
+
+    def span(start: tuple[int, int], step: tuple[int, int]) -> int:
+        return _open_run(surface, start, step)
+
+    # Dot at tile (1, 1): its 2 px occupy x 11..12, y 11..12 (vertical walls above and below).
+    assert surface.get_at((11, 11))[:3] == pellet
+    assert span((11, 11), (0, -1)) == span((11, 12), (0, 1))
+    # Dot at tile (7, 3): x 59..60, y 27..28 (walls left and right).
+    assert surface.get_at((59, 27))[:3] == pellet
+    assert span((59, 27), (-1, 0)) == span((60, 27), (1, 0))
+    # Energizer at tile (2, 1): its 8 px block spans x 16..23, y 8..15.
+    block = [
+        (x, y) for x in range(16, 24) for y in range(8, 16) if surface.get_at((x, y))[:3] == pellet
+    ]
+    ys = [y for _, y in block]
+    assert (min(ys), max(ys)) == (8, 15)
+    assert span((19, min(ys)), (0, -1)) == span((19, max(ys)), (0, 1))
+    # Horizontally the energizer's mid row sits between the dot to its left and right.
+    mid = [x for x, y in block if y == 11]
+    assert (min(mid) + max(mid)) / 2 == 2 * 8 + 3.5
+
+
+def test_pellet_view_applies_the_manifest_pellet_style() -> None:
+    # D-054: optional manifest `pellets`: dot size and offset, energizer row widths.
+    maze = Maze.from_rows((".o",), row_offset=1)
+    base = ThemeLoader.load(DEFAULT_THEME)
+    style = PelletStyle(dot_size=1, dot_offset=(2, 5), energizer_rows=(2, 4, 4, 2))
+    theme = dataclasses.replace(base, manifest=dataclasses.replace(base.manifest, pellets=style))
+    surface = VirtualScreen().surface
+    PelletView(PelletField.from_maze(maze), theme).draw(surface, 0)
+    pellet = theme.colors["pellet"]
+
+    def lit(x0: int, y0: int) -> list[tuple[int, int]]:
+        return [
+            (x, y)
+            for y in range(y0, y0 + 8)
+            for x in range(x0, x0 + 8)
+            if surface.get_at((x, y))[:3] == pellet
+        ]
+
+    assert lit(0, 8) == [(2, 13)]
+    # Rows are centred: widths 2, 4, 4, 2 start at x 3, 2, 2, 3 and at y 10.
+    assert lit(8, 8) == (
+        [(11 + dx, 10) for dx in range(2)]
+        + [(10 + dx, 11) for dx in range(4)]
+        + [(10 + dx, 12) for dx in range(4)]
+        + [(11 + dx, 13) for dx in range(2)]
+    )

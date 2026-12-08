@@ -10,6 +10,7 @@ from typing import cast
 from pacman.core.direction import Direction
 
 _COORDINATE_LENGTH = 2
+_TILE = 8  # pixels per maze tile
 _DOOR_OFFSET_LIMIT = 7  # door bar is 2 px tall inside an 8 px tile
 _FRAME_SIZE = (16, 16)
 _GLYPH_SIZE = (8, 8)
@@ -97,6 +98,21 @@ class FontManifest:
 
 
 @dataclass(frozen=True, slots=True)
+class PelletStyle:
+    """Describe where and how a theme draws dots and energizers inside a tile.
+
+    The defaults match the generated placeholder look: a 2 px dot at offset (3, 3)
+    and a circle energizer (``energizer_rows`` is ``None``). ``energizer_rows``
+    lists the pixel width of each row, top to bottom; every row is centred
+    horizontally and the block is centred vertically in the tile.
+    """
+
+    dot_size: int = 2
+    dot_offset: tuple[int, int] = (3, 3)
+    energizer_rows: tuple[int, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ThemeManifest:
     """Hold validated asset references and presentation settings.
 
@@ -105,7 +121,9 @@ class ThemeManifest:
     ``points`` (optional) maps a score popup value (``"200"`` ... ``"5000"``) to
     its ``(x, y, width, height)`` pixel rect on the sprite sheet; a missing value
     is drawn with the bitmap font instead (D-053). An optional ``player.round``
-    animation is the full-circle frame shown while a round starts.
+    animation is the full-circle frame shown while a round starts. ``pellets``
+    (optional) is a ``PelletStyle`` read from ``dot_size``, ``dot_offset`` and
+    ``energizer_rows`` (D-054).
     """
 
     name: str
@@ -119,6 +137,7 @@ class ThemeManifest:
     points: Mapping[str, tuple[int, int, int, int]] = field(
         default_factory=lambda: MappingProxyType({})
     )
+    pellets: PelletStyle = field(default_factory=PelletStyle)
 
     @classmethod
     def from_dict(cls, data: object, base_path: Traversable) -> "ThemeManifest":
@@ -143,6 +162,7 @@ class ThemeManifest:
             validator.problems.append("door_offset_y: expected an integer from 0 to 6")
             door_offset_y = 0
         points = validator.points(root.get("points"), sheet_size)
+        pellets = validator.pellets(root.get("pellets"))
         sounds = {
             key: validator.asset(value, f"sounds.{key}")
             for key, value in validator.entries(root.get("sounds"), "sounds", _SOUNDS).items()
@@ -161,6 +181,7 @@ class ThemeManifest:
             MappingProxyType(sounds),
             door_offset_y,
             MappingProxyType(points),
+            pellets,
         )
 
 
@@ -283,6 +304,36 @@ class _Validator:
                 x, y, width, height = cast("list[int]", rect)
                 rects[key] = (x, y, width, height)
         return rects
+
+    def pellets(self, value: object) -> PelletStyle:
+        style = PelletStyle()
+        if value is None:
+            return style
+        table = self.table(value, "pellets")
+        size = table.get("dot_size", style.dot_size)
+        if type(size) is not int or not 1 <= size <= _TILE:
+            self.problems.append(f"pellets.dot_size: expected an integer from 1 to {_TILE}")
+            size = style.dot_size
+        offset = _pair(table["dot_offset"]) if "dot_offset" in table else style.dot_offset
+        if offset is None or not all(0 <= axis <= _TILE - size for axis in offset):
+            self.problems.append(
+                "pellets.dot_offset: expected [x, y] keeping the dot inside a tile"
+            )
+            offset = style.dot_offset
+        rows = table.get("energizer_rows")
+        energizer: tuple[int, ...] | None = None
+        if rows is not None:
+            if (
+                isinstance(rows, list)
+                and 1 <= len(rows) <= _TILE
+                and all(type(row) is int and 1 <= row <= _TILE for row in rows)
+            ):
+                energizer = tuple(cast("list[int]", rows))
+            else:
+                self.problems.append(
+                    f"pellets.energizer_rows: expected 1 to {_TILE} row widths from 1 to {_TILE}"
+                )
+        return PelletStyle(size, offset, energizer)
 
     def font(self, value: object) -> FontManifest:
         table = self.table(value, "font")

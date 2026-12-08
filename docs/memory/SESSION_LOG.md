@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T708 feedback 2 (review)
+- Measured: original dot is 2x2 at tile offset (3,3) (same as ours, centred in the 16 px corridor); the energizer is an 8x8 block with rows 4,6,8,8,8,8,6,4 (ours was a smaller circle 2,6,6,8,8,6,6,2). New optional manifest key `pellets` (D-054), measured by the build script. The placeholder was already centred (test added).
+
 ## 2026-12-08 — T505 feedback (review)
 - HUD and title scene draw no HIGH SCORE number while the high score is 0; the 1UP score still shows "00" (drawing path split in HudView._draw_scores).
 

@@ -18,7 +18,6 @@ from pacman.domain.tile import TileType
 from pacman.resources.theme import Theme
 
 _DOOR_HEIGHT = 2
-_DOT_SIZE = 2
 # Presentation only: how many pixels deep inside the neighbouring wall tile the wall
 # outline is drawn. 0 gives an 8 px visible corridor, 1 gives 10 px, 2 gives 12 px.
 _WALL_INSET = 1
@@ -170,24 +169,36 @@ class MazeView:
 
 
 class PelletView:
-    """Draw the pellets currently present in a live field."""
+    """Draw the pellets currently present in a live field.
+
+    Dot size and offset and the energizer shape come from the theme's
+    ``PelletStyle`` (D-054); the default is a centred 2 px dot and a circle.
+    """
 
     def __init__(self, pellets: PelletField, theme: Theme) -> None:
         self._pellets = pellets
         self._color = theme.colors["pellet"]
+        self._style = theme.manifest.pellets
         self._energizer = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
-        pygame.draw.circle(
-            self._energizer, self._color, (TILE_SIZE // 2, TILE_SIZE // 2), _ENERGIZER_RADIUS
-        )
+        rows = self._style.energizer_rows
+        if rows is None:
+            pygame.draw.circle(
+                self._energizer, self._color, (TILE_SIZE // 2, TILE_SIZE // 2), _ENERGIZER_RADIUS
+            )
+        else:
+            top = (TILE_SIZE - len(rows)) // 2
+            for index, width in enumerate(rows):
+                self._energizer.fill(self._color, ((TILE_SIZE - width) // 2, top + index, width, 1))
 
     def draw(self, surface: pygame.Surface, tick: int) -> None:
         """Draw dots and show energizers on alternate blink phases."""
         energizers_visible = tick // ENERGIZER_BLINK_TICKS % 2 == 0
+        size = self._style.dot_size
+        dot_x, dot_y = self._style.dot_offset
         for tile, kind in self._pellets:
             # Centre on the visual tile, not on the actor centre point.
             left, top = tile.col * TILE_SIZE, tile.row * TILE_SIZE
             if kind is PelletKind.DOT:
-                offset = (TILE_SIZE - _DOT_SIZE) // 2
-                surface.fill(self._color, (left + offset, top + offset, _DOT_SIZE, _DOT_SIZE))
+                surface.fill(self._color, (left + dot_x, top + dot_y, size, size))
             elif energizers_visible:
                 surface.blit(self._energizer, (left, top))
