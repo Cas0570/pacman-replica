@@ -1,4 +1,4 @@
-"""Token-saving doc reader for Codex sessions.
+"""Token-saving doc reader for Claude sessions.
 
 Prints only the part of the docs a session needs instead of whole files.
 

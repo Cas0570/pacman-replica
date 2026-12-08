@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — Switch from Codex to Claude Code (no task)
+- Renamed AGENTS.md → CLAUDE.md and replaced "Codex" in live docs and docstrings (D-028); workflow unchanged.
+- Added GitHub MCP (`.mcp.json`, token in gitignored `.claude/settings.local.json`) and the `pygame-core` project skill.
+
 ## 2026-12-01 — T302 (review)
 - Marked T301 done and added buffered player movement, cornering, eating pauses, and level-dependent speed.
 - Verified movement in small mazes. Quality gate passed with 227 tests.
@@ -61,13 +65,9 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Dispatch uses the concrete event type and a snapshot of its subscriptions.
 - Quality gate passed with 111 tests.
 
-## 2026-11-30 — T003 (review)
-- Approved T002 and added tick conversion, countdown timers, a seedable RNG, and a fixed-step clock.
-- Fixed mypy narrowing in countdown tests by comparing timer state as a tuple.
-- Quality gate passed with 89 tests.
-
 ## Archive
 
+- 2026-11-30 — T003 (review): Approved T002, added tick conversion, countdown timers, a seedable RNG and a fixed-step clock; fixed mypy narrowing by comparing timer state as a tuple. Quality gate passed with 89 tests.
 - 2026-11-30 — T002 (review): Approved T001, added directions and positions, and corrected a board edit that matched T002 in the Needs column. Quality gate passed with 76 tests.
 - 2026-11-30 — T001 (review): Synced dependencies and verified the lockfile, pygame-ce import, and docs CLI. Quality gate passed with 65 tests.
 - 2026-11-30 — Scaffold (Claude): Created project instructions, specs, memory, task plan, package and tooling, initial maze data, initial tests, and decisions D-001…D-014.

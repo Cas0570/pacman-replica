@@ -1,7 +1,7 @@
 # Task board
 
-Status values: `todo` · `in-progress` · `review` (done by Codex, waiting for the user) · `done` · `blocked`.
-Workflow rules: AGENTS.md. Full task text: `uv run python tools/doc.py task T###`.
+Status values: `todo` · `in-progress` · `review` (done by Claude, waiting for the user) · `done` · `blocked`.
+Workflow rules: CLAUDE.md. Full task text: `uv run python tools/doc.py task T###`.
 Next ready task: `uv run python tools/doc.py next`.
 
 ## P0 — Foundation — `P0-foundation.md`

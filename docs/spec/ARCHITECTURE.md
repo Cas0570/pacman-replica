@@ -12,7 +12,7 @@ pattern) need a decision entry in `docs/memory/DECISIONS.md`.
    truly shared, encapsulation (private state, public read-only properties),
    polymorphism instead of `if kind == ...` chains.
 4. Presentation fully replaceable through themes (art, font, sounds).
-5. Small modules that a fresh Codex session can understand in one read.
+5. Small modules that a fresh Claude session can understand in one read.
 
 ## 2 Layers and dependency rules
 
@@ -199,7 +199,7 @@ scatter/chase mode lives in `ModeController`, not in each ghost.
 
 CLI flags (T006): `--scale N` (capped at 5×), `--seed N`, `--screenshot PATH --ticks N`
 (runs headless for N ticks, saves the virtual screen as PNG, exits; used by
-Codex to check visuals).
+Claude to check visuals).
 
 ## 6 Events
 

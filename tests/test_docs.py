@@ -1,6 +1,6 @@
 """Keeps the central docs consistent: task board, task files and spec references.
 
-Codex edits these files every session; this test catches drift early.
+Claude edits these files every session; this test catches drift early.
 """
 
 import re

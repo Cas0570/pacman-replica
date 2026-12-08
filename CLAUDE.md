@@ -1,7 +1,7 @@
-# AGENTS.md
+# CLAUDE.md
 
 A 1:1 gameplay replica of the 1980 arcade maze game, in Python with pygame-ce.
-You (Codex) write the code; the user reviews and commits. Every chat handles
+You (Claude) write the code; the user reviews and commits. Every chat handles
 **one task**, and the files in `docs/` are your memory between chats: you
 start each chat knowing nothing except what they say.
 
@@ -67,6 +67,8 @@ Commit: feat(scope): summary (T###)
 - `docs/spec/` — `MECHANICS.md` (rules and numbers), `ARCHITECTURE.md` (layers, classes),
   `ASSETS.md` (themes), `CONVENTIONS.md` (code style, OOP rules, tests, git)
 - `src/pacman/` — the game (`src` layout); `tests/` mirrors it; `tools/` holds dev scripts
+- `.mcp.json` — GitHub MCP server; its token `GITHUB_PAT` lives in the gitignored
+  `.claude/settings.local.json`. `.claude/skills/` — project skills (`pygame-core`)
 
 ## Hard rules
 

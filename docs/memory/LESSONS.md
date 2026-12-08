@@ -2,7 +2,7 @@
 
 Add an entry when the user corrects something or a mistake cost time.
 One entry per lesson; update the existing entry if it happens again
-(add "×2") and then promote it to a hard rule in AGENTS.md.
+(add "×2") and then promote it to a hard rule in CLAUDE.md.
 
 Format:
 - **L-001 (T###)** — what went wrong → the rule to follow from now on.

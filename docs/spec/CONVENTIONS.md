@@ -86,7 +86,7 @@
 
 ## 6 Git
 
-- The user reviews and commits. Codex does not commit, push or rewrite history.
+- The user reviews and commits. Claude does not commit, push or rewrite history.
 - At the end of a task, propose a Conventional Commit message:
   `feat(domain): add ghost house release rules (T406)`.
 - Never commit generated caches, `.venv`, or user data (`.gitignore`).

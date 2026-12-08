@@ -18,13 +18,13 @@ uv run python tools/check.py         # format, lint, types, tests (all must pass
 uv run pacman                        # works from task T006 onwards
 ```
 
-## Working with Codex
+## Working with Claude
 
-Open the repo root in Codex (model **GPT-6.2 Sol**) and start a **new chat for
-every task**. Codex reads `AGENTS.md` automatically; everything it needs to
-remember lives in `docs/memory/`.
+Run `claude` (Claude Code, model **Opus 5.5**) in the repo root and start a
+**new session for every task** (`/clear` or a fresh `claude`). Claude reads
+`CLAUDE.md` automatically; everything it needs to remember lives in `docs/memory/`.
 
-| You type | Codex does |
+| You type | Claude does |
 |---|---|
 | `next` | approves tasks in review, picks the next ready task, builds it, hands it back for review |
 | `do T302` | works on that specific task |
@@ -32,16 +32,21 @@ remember lives in `docs/memory/`.
 | `status` | summarises where the project stands, changes nothing |
 
 After each task: read the review summary, run the "Try it" command, look at
-the diff, and commit with the suggested message. Then open a new chat and
+the diff, and commit with the suggested message. Then start a new session and
 type `next`.
 
-Tip: use a higher reasoning level for the tricky tasks (T302 cornering,
+Tip: use a higher reasoning level (`/effort`) for the tricky tasks (T302 cornering,
 P4 ghosts, T504 game flow) and a lower one for small ones.
+
+GitHub access (optional): `.mcp.json` registers the GitHub MCP server. Put a
+fine-grained token scoped to this repo in `.claude/settings.local.json`
+(gitignored) as `{"env": {"GITHUB_PAT": "..."}}`, then approve the server in `/mcp`.
 
 ## Repository map
 
 ```
-AGENTS.md            instructions Codex reads first
+CLAUDE.md            instructions Claude reads first
+.mcp.json, .claude/  GitHub MCP server, project skills (token in gitignored settings.local.json)
 docs/memory/         STATE (now), DECISIONS (why), LESSONS (pitfalls), SESSION_LOG (history)
 docs/tasks/          BOARD.md + one file per phase (P0–P7)
 docs/spec/           MECHANICS, ARCHITECTURE, ASSETS, CONVENTIONS

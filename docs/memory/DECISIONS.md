@@ -111,3 +111,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-027 — Player input and pause timing (2026-12-01)
 - **Decision:** Apply a buffered reversal at the start of an unpaused tick. An eating pause preserves the fractional movement remainder and input buffer.
 - **Why:** Reversal takes effect even on a tick with no whole-pixel step available. Eating pauses suspend movement and resume it with the latest input.
+
+## D-028 — Claude Code replaces Codex (2026-12-08)
+- **Decision:** Claude (Claude Code) takes over Codex's role in D-002 and D-012; everything else in those entries stands. Root `AGENTS.md` is renamed `CLAUDE.md` with unchanged rules and session protocol. GitHub access goes through the GitHub MCP server in `.mcp.json`; its token is read from the gitignored `.claude/settings.local.json`. The `pygame-core` skill lives in `.claude/skills/`.
+- **Why:** Claude Code loads `CLAUDE.md` natively. Keeping the token out of the repo and out of shell profiles limits it to this project.

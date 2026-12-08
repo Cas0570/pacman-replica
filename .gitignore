@@ -24,3 +24,6 @@ Thumbs.db
 
 # Local user data written by the game at runtime
 /user_data/
+
+# Claude Code: per-project secrets (GITHUB_PAT lives here)
+.claude/settings.local.json
