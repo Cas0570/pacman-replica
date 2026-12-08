@@ -2,8 +2,8 @@
 
 ## Now
 - Phase: P7 — Polish
-- Active task: none (T714 in review)
-- Waiting for review: T714 (settings screen, starting lives 1-5, D-062)
+- Active task: none (T715 in review)
+- Waiting for review: T715 (replay recording, store, list and playback screens, D-063)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -11,7 +11,8 @@
 - pygame-ce: 2.5.8
 
 ## Open questions for the user
-- None. (T704: CLAUDE.md hard rule 4 should cite D-003/D-004 instead of D-015, and the Map should list FIDELITY_AUDIT.md; the user applies these edits.)
+- T715: the uncommitted WASD-only `DEFAULT_KEY_BINDINGS` in config/settings.py (user's edit) fails 9 arrow-key tests; keep it (update those tests) or restore the arrows?
+- (T704: CLAUDE.md hard rule 4 should cite D-003/D-004 instead of D-015, and the Map should list FIDELITY_AUDIT.md; the user applies these edits.)
 
 ## Notes for the next session
 - Views can iterate over PelletField for remaining (TilePos, PelletKind) pairs.
@@ -43,7 +44,7 @@
 - T602 adds `audio/` `SoundManager(player, bus, flow, volume)` (D-045): `update()` once per tick after publishing events; `toggle_mute()`; `SoundPlayer` Protocol. PlayScene(theme, bus, player, volume) exposes `sounds`. T702 passes the saved volume; the mixer is initialised in `App(audio=True)` only.
 - T701 adds `scenes/title_scene.py` `TitleScene(theme, scores, on_start)`; `Scene.escape_quits` (False in PlayScene: ESC calls `on_exit`); `PlayScene(..., *, scores, on_exit)` with P pause (`is_paused`, `SoundManager.silence_loop`). App owns the shared `ScoreKeeper` and switches Title/Play; `PROMPT_BLINK_TICKS` 30 (est.).
 - T702 adds `config/settings.py` (`Settings`, `load_settings`, `save_settings`; `~/.pacman-replica/settings.json`), `KeyboardController(bindings)`, `PlayScene(key_bindings=)`, `App(settings=, settings_path=, fullscreen=)`; F11 toggles and saves fullscreen; CLI flags (`--scale/--theme/--fullscreen/--no-fullscreen`) override for one run and are not saved. tests/conftest.py redirects the default settings path.
-- T703 adds `domain/replay.py`: `InputRecorder(seed)` → `Recording(seed, intents)`, `InputReplayer(recording).replay(maze)` / `.feed(flow, intents)`, `world_state_hash(flow)`. Golden hash in `tests/domain/test_replay.py` (update procedure: ARCHITECTURE 7).
+- T703/T715: `domain/replay.py` `InputRecorder`/`Recording` (`to_json`/`from_json`, `has_player_input`)/`InputReplayer` (`new_game`, `step`, `replay(maze, scores)`)/`world_state_hash`; golden hash in tests/domain/test_replay.py (ARCHITECTURE 7). T715 (D-063): `PlayScene(seed=, on_game_end=)`, App saves via `data/replay_store.py` `ReplayStore` (`REPLAY_DIR`, cap 50); `ReplayListScene`, `ReplayScene`; `rendering/game_views.py` `GameViews` shared by play/replay.
 - T704 adds `docs/memory/FIDELITY_AUDIT.md` (section -> tests map, (est.) review table, deviations). Tests now parse MECHANICS 3.1, 3.2 and 14 tables and compare them with levels.py/constants.py; MECHANICS 14's second table (presentation-only est. values) is checked against sound_manager/title_scene (D-049).
 - T707 (D-050, D-051): `Theme.maze_image` (optional `maze.png`) is the wall art; the placeholder ships a generated one (`render_wall_art`, regenerate via `tools/make_placeholder_theme.py`). Local theme `src/pacman/assets/themes/original/` is gitignored; build with `uv run python -m tools.make_original_theme SOURCE.png` (D-052: maze walls, door offset via manifest `door_offset_y`, sprites on the source grid). Tests that need generated walls pass `maze_image=None`.
 - T708 feedback (D-053): optional manifest keys `points` (popup rects, `rendering/points_popup.py` `PointsPopup`, font fallback) and `player.round`; `PlayerView.update_ready(ready)` is called by PlayScene each tick.
@@ -51,8 +52,7 @@
 - T708 feedback 5 (D-055): the original build blanks every sheet pixel outside manifest rects (`used_rects`, `blank_unused`); positions unchanged.
 - T709 (D-056): optional `font.blocks` (colour to glyph row; exact colour draws that block untinted). Build the local theme with `uv run python -m tools.make_original_theme SOURCE.zip` (zip holds sprites.png + font.png).
 - T710 (D-057): optional `attract` manifest section (`AttractManifest`); `TitleScene.stage`; the title draws a static `2UP` (col 22; not the HUD). Rebuild the original theme to get the arcade strings.
-- T710 feedback (D-057 amended): the scene lays out `NAME---"NICKNAME"` (closing quote under the header's last M, col 22); manifest names are plain; `"` is a required font charset character.
-- T710 feedback 4 (D-057 amendment 4): leading `-` on names; language 0 dashes to the M, other languages spaces with the nickname's first letter under the header's N; legend unshifted and centred (cols 10/12/15).
+- T710 feedback (D-057 amended): the scene lays out `NAME---"NICKNAME"` (closing quote under the header's last M, col 22); manifest names are plain; `"` is a required font charset character. Feedback 4 (am. 4): leading `-` on names; language 0 dashes to the M, other languages spaces with the nickname's first letter under the header's N; legend unshifted and centred (cols 10/12/15).
 - T710 feedback 6 (D-057 amendment 6): title labels/scores on the HUD rows 0-1 (shared public constants in hud_view); no 2UP in play; Enter works at any moment again (D-059 am. 3).
 - T711 (D-059, feedback 2): `AttractChase(theme, font)` (`update()`, `draw(surface)`, `finished`, `reset()`) on row 20 between the ghost list and the legend. TitleScene runs `TitleStage`s: names L1, legend, chase, names L2 (legend hidden), legend, chase, PROMPT; Enter at any stage (feedback 4); feedback 3: second-language rows switch one by one (`ATTRACT_REPLACE_STEP_TICKS` 90), header row 5, ghost rows 7/10/13/16 (D-057 am. 10) (`scene.stage`; `prompt_tick`/`legend_tick` are gone). (est.) constants in FIDELITY_AUDIT.
 - T712 (D-060): `uv run python -m tools.make_original_sounds SOURCE_DIR` (needs ffmpeg; run after make_original_theme) writes the user's sounds into the local original theme. Missing: `energizer` (placeholder kept). Unused files: 01 credit, 04 corner munch, 16 coffee break.

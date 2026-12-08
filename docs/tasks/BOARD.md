@@ -88,5 +88,5 @@ Next ready task: `uv run python tools/doc.py next`.
 | T711 | Start screen: energizer chase animation | done | T710 |
 | T712 | Original theme: use the user's arcade sounds | done | T711 |
 | T713 | Main menu and Escape flow | done | T712 |
-| T714 | Settings screen and starting lives | review | T713 |
-| T715 | Replay recording, saving and playback screen | todo | T714 |
+| T714 | Settings screen and starting lives | done | T713 |
+| T715 | Replay recording, saving and playback screen | review | T714 |

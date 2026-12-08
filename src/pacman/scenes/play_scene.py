@@ -6,19 +6,19 @@ import pygame
 
 from pacman.audio.sound_manager import DEFAULT_VOLUME, SoundManager
 from pacman.audio.sound_player import PygameSoundPlayer, SoundPlayer
-from pacman.config.constants import SCREEN_COLS
+from pacman.config.constants import RNG_SEED, SCREEN_COLS
 from pacman.controls.keyboard import KeyboardController
 from pacman.core.events import EventBus
+from pacman.core.intent import Intent
+from pacman.core.rng import GameRng
 from pacman.domain.enums import GamePhaseKind
 from pacman.domain.game_flow import GameFlow
 from pacman.domain.maze import Maze
+from pacman.domain.replay import InputRecorder, Recording
 from pacman.domain.scoring import ScoreKeeper
 from pacman.domain.world import World
-from pacman.rendering.actor_views import GhostView, PlayerView
-from pacman.rendering.bonus_view import BonusView
 from pacman.rendering.debug_overlay import DebugOverlay
-from pacman.rendering.hud_view import HudView
-from pacman.rendering.maze_view import MazeView, PelletView
+from pacman.rendering.game_views import GameViews
 from pacman.rendering.text import BitmapFont
 from pacman.resources.theme import Theme
 from pacman.scenes.scene import Scene
@@ -40,6 +40,8 @@ class PlayScene(Scene):
         scores: ScoreKeeper | None = None,
         on_exit: Callable[[], None] | None = None,
         key_bindings: Mapping[str, Sequence[str]] | None = None,
+        seed: int = RNG_SEED,
+        on_game_end: Callable[[Recording, GameFlow], None] | None = None,
     ) -> None:
         """Build the scene.
 
@@ -52,8 +54,14 @@ class PlayScene(Scene):
             on_exit: Called when ESC is pressed or the game is over; without it a new game
                 starts after GAME_OVER and ESC does nothing.
             key_bindings: Action name to key names; the defaults when omitted.
+            seed: The seed of the game RNG (recorded for the replay).
+            on_game_end: Called with the recording and the flow when a game ends or ESC
+                leaves it, unless the player never pressed a direction (T715).
         """
-        self._flow = GameFlow(Maze.classic(), scores=scores)
+        self._seed = seed
+        self._flow = GameFlow(Maze.classic(), GameRng(seed), scores=scores)
+        self._recorder = InputRecorder(seed, self._flow.world.scores.starting_lives)
+        self._on_game_end = on_game_end
         self._on_exit = on_exit
         self._paused = False
         self._world = self._flow.world
@@ -61,19 +69,10 @@ class PlayScene(Scene):
         sound_player = player if player is not None else PygameSoundPlayer(theme.sounds)
         self._sounds = SoundManager(sound_player, self._bus, self._flow, volume)
         self._controls = KeyboardController(key_bindings)
-        self._maze_view = MazeView(self._world.maze, theme)
-        self._pellet_view = PelletView(self._world.pellets, theme)
-        self._player_view = PlayerView(self._world.player, theme)
-        self._ghost_views = [
-            (ghost_id, GhostView(ghost_id, ghost, theme, self._world.fright))
-            for ghost_id, ghost in self._world.ghosts.items()
-        ]
         self._debug_overlay = DebugOverlay(self._world, theme)
         self._font = BitmapFont(theme.font, theme.manifest.font)
-        self._bonus_view = BonusView(self._world.bonus, theme, self._font)
-        self._hud_view = HudView(self._flow, theme, self._font)
+        self._views = GameViews(self._flow, theme, self._font)
         self._accent_color = theme.colors["text_accent"]
-        self._tick = 0
 
     @property
     def is_paused(self) -> bool:
@@ -89,6 +88,11 @@ class PlayScene(Scene):
     def world(self) -> World:
         """Return the simulated world."""
         return self._world
+
+    @property
+    def recording(self) -> Recording:
+        """Return the ticks of the current game recorded so far."""
+        return self._recorder.recording()
 
     @property
     def debug_overlay(self) -> DebugOverlay:
@@ -125,6 +129,7 @@ class PlayScene(Scene):
         if intent.mute_toggle:
             self._sounds.toggle_mute()
         if intent.quit and self._on_exit is not None:
+            self._end_game()
             self._on_exit()
             return
         if intent.pause and (self._paused or self._flow.phase.kind is not GamePhaseKind.READY):
@@ -135,40 +140,30 @@ class PlayScene(Scene):
             return
         if intent.invincible_toggle:
             self._flow.world.invincible = not self._flow.world.invincible
+        # Only the fields that change the game are recorded (T715).
+        self._recorder.record(
+            Intent(direction=intent.direction, invincible_toggle=intent.invincible_toggle)
+        )
         for event in self._flow.tick(intent):
             self._bus.publish(event)
         if self._flow.is_over:
+            self._end_game()
             if self._on_exit is not None:
                 self._on_exit()
                 return
             self._flow.new_game()
+            self._recorder = InputRecorder(self._seed, self._flow.world.scores.starting_lives)
         self._sounds.update()
-        if self._flow.phase.moves_actors:
-            self._bonus_view.update()
-            self._player_view.update()
-            for _, ghost_view in self._ghost_views:
-                ghost_view.update()
-        self._player_view.update_ready(self._flow.phase.kind == GamePhaseKind.READY)
-        self._player_view.update_death(self._flow.phase.is_player_dying)
-        self._maze_view.set_flashing(self._flow.phase.is_maze_flashing)
-        self._maze_view.update()
-        self._tick += 1
+        self._views.update()
+
+    def _end_game(self) -> None:
+        recording = self._recorder.recording()
+        if self._on_game_end is not None and recording.has_player_input:
+            self._on_game_end(recording, self._flow)
 
     def draw(self, surface: pygame.Surface) -> None:
         """Draw the maze, pellets, bonus item, player, ghosts, HUD and the debug overlay."""
-        self._maze_view.draw(surface)
-        self._pellet_view.draw(surface, self._tick)
-        self._bonus_view.draw(surface)
-        phase = self._flow.phase
-        if phase.player_visible:
-            self._player_view.draw(surface)
-        if phase.ghosts_visible:
-            # MECHANICS 2.2: during GHOST_EATEN the eaten ghosts show their points instead.
-            eaten = {event.ghost for event in phase.eaten_ghosts}
-            for ghost_id, ghost_view in self._ghost_views:
-                if ghost_id not in eaten:
-                    ghost_view.draw(surface)
-        self._hud_view.draw(surface, self._tick)
+        self._views.draw(surface)
         if self._paused:
             col = (SCREEN_COLS - len(_PAUSED_TEXT)) // 2
             self._font.draw(surface, _PAUSED_TEXT, col, _PAUSED_ROW, self._accent_color)

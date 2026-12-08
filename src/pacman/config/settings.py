@@ -13,7 +13,9 @@ from pacman.config.constants import STARTING_LIVES
 
 _LOG = logging.getLogger(__name__)
 
-SETTINGS_PATH: Final = Path.home() / ".pacman-replica" / "settings.json"
+DATA_DIR: Final = Path.home() / ".pacman-replica"  # the user data folder
+SETTINGS_PATH: Final = DATA_DIR / "settings.json"
+REPLAY_DIR: Final = DATA_DIR / "replays"  # T715: one JSON file per saved game
 DEFAULT_SCALE: Final = 3
 MAX_SCALE: Final = 5
 DEFAULT_THEME_NAME: Final = "placeholder"
@@ -22,10 +24,10 @@ MAX_STARTING_LIVES: Final = 5  # user decision T714: 1 to 5 lives
 
 # Action name -> pygame key names (``pygame.key.key_code`` spelling).
 DEFAULT_KEY_BINDINGS: Final[Mapping[str, tuple[str, ...]]] = {
-    "up": ("up", "w"),
-    "down": ("down", "s"),
-    "left": ("left", "a"),
-    "right": ("right", "d"),
+    "up": ("w",),
+    "down": ("s",),
+    "left": ("a",),
+    "right": ("d",),
     "pause": ("p",),
     "mute": ("m",),
 }

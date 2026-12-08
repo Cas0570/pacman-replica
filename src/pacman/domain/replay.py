@@ -3,14 +3,30 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import Final, TypeGuard
 
 from pacman.config.constants import RNG_SEED, STARTING_LIVES
+from pacman.core.direction import Direction
 from pacman.core.intent import Intent
 from pacman.core.rng import GameRng
+from pacman.domain.events import DomainEvent
 from pacman.domain.game_flow import GameFlow
 from pacman.domain.maze import Maze
+from pacman.domain.scoring import ScoreKeeper
+
+# Serialised tick codes (T715): a direction letter (or nothing) plus ``!`` for an
+# invincibility toggle. Only these two intent fields change the game.
+_DIRECTION_CODES: Final = {
+    Direction.UP: "U",
+    Direction.LEFT: "L",
+    Direction.DOWN: "D",
+    Direction.RIGHT: "R",
+}
+_CODE_DIRECTIONS: Final = {code: direction for direction, code in _DIRECTION_CODES.items()}
+_INVINCIBLE_CODE: Final = "!"
+_RUN_FIELDS: Final = 2  # [code, tick count]
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +43,72 @@ class Recording:
     seed: int
     intents: tuple[Intent, ...]
     starting_lives: int = STARTING_LIVES
+
+    @property
+    def has_player_input(self) -> bool:
+        """Return whether any tick asked for a direction (an untouched game is empty)."""
+        return any(intent.direction is not None for intent in self.intents)
+
+    def to_json(self) -> dict[str, object]:
+        """Return the JSON form: seed, starting lives and run-length coded tick intents.
+
+        Only the gameplay fields of each intent (direction, invincibility toggle) are kept.
+        """
+        codes: list[str] = []
+        counts: list[int] = []
+        for intent in self.intents:
+            code = _encode(intent)
+            if codes and codes[-1] == code:
+                counts[-1] += 1
+            else:
+                codes.append(code)
+                counts.append(1)
+        runs = [[code, count] for code, count in zip(codes, counts, strict=True)]
+        return {"seed": self.seed, "starting_lives": self.starting_lives, "intents": runs}
+
+    @classmethod
+    def from_json(cls, data: Mapping[str, object]) -> Recording:
+        """Build a recording from ``to_json`` output.
+
+        Raises:
+            ValueError: If a field is missing or malformed.
+        """
+        seed = data.get("seed")
+        lives = data.get("starting_lives", STARTING_LIVES)
+        runs = data.get("intents")
+        if not _is_int(seed) or not _is_int(lives) or not isinstance(runs, list):
+            msg = "recording needs an integer seed and starting_lives and an intents list"
+            raise ValueError(msg)
+        intents: list[Intent] = []
+        for run in runs:
+            if not isinstance(run, list) or len(run) != _RUN_FIELDS:
+                msg = f"invalid intent run {run!r}"
+                raise ValueError(msg)
+            code, count = run
+            if not isinstance(code, str) or not _is_int(count) or count < 1:
+                msg = f"invalid intent run {run!r}"
+                raise ValueError(msg)
+            intents.extend([_decode(code)] * count)
+        return cls(seed, tuple(intents), lives)
+
+
+def _is_int(value: object) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _encode(intent: Intent) -> str:
+    code = "" if intent.direction is None else _DIRECTION_CODES[intent.direction]
+    return code + _INVINCIBLE_CODE if intent.invincible_toggle else code
+
+
+def _decode(code: str) -> Intent:
+    invincible = code.endswith(_INVINCIBLE_CODE)
+    letter = code.removesuffix(_INVINCIBLE_CODE)
+    if letter and letter not in _CODE_DIRECTIONS:
+        msg = f"invalid intent code {code!r}"
+        raise ValueError(msg)
+    direction = _CODE_DIRECTIONS[letter] if letter else None
+    return Intent(direction=direction, invincible_toggle=invincible)
 
 
 class InputRecorder:
@@ -72,33 +154,66 @@ class InputReplayer:
         """
         self.__recording = recording
 
-    def replay(self, maze: Maze) -> GameFlow:
+    @property
+    def recording(self) -> Recording:
+        """Return the recording being replayed."""
+        return self.__recording
+
+    def new_game(self, maze: Maze, scores: ScoreKeeper | None = None) -> GameFlow:
+        """Return a new game on ``maze`` with the recorded seed and starting lives.
+
+        Args:
+            maze: The maze the recorded game was played on.
+            scores: The score keeper to use (its high score is kept); a new one when omitted.
+        """
+        return GameFlow(
+            maze,
+            GameRng(self.__recording.seed),
+            scores,
+            starting_lives=self.__recording.starting_lives,
+        )
+
+    def replay(self, maze: Maze, scores: ScoreKeeper | None = None) -> GameFlow:
         """Run a new game on ``maze`` with the recorded seed, starting lives and intents.
 
         Args:
             maze: The maze the recorded game was played on.
+            scores: The score keeper to use (its high score is kept); a new one when omitted.
 
         Returns:
             The game flow after the last recorded tick.
         """
-        flow = GameFlow(
-            maze,
-            GameRng(self.__recording.seed),
-            starting_lives=self.__recording.starting_lives,
-        )
+        flow = self.new_game(maze, scores)
         self.feed(flow, self.__recording.intents)
         return flow
 
     @staticmethod
-    def feed(flow: GameFlow, intents: Iterable[Intent]) -> None:
-        """Tick ``flow`` once per intent, in order.
+    def step(flow: GameFlow, intent: Intent) -> list[DomainEvent]:
+        """Run one recorded tick: apply its invincibility toggle, then tick ``flow``.
+
+        The order matches ``PlayScene``, which toggles before ticking (T706).
+
+        Args:
+            flow: The game to advance.
+            intent: The recorded intent of this tick.
+
+        Returns:
+            The tick's events.
+        """
+        if intent.invincible_toggle:
+            flow.world.invincible = not flow.world.invincible
+        return flow.tick(intent)
+
+    @classmethod
+    def feed(cls, flow: GameFlow, intents: Iterable[Intent]) -> None:
+        """Run ``step`` once per intent, in order.
 
         Args:
             flow: The game to advance.
             intents: The intents to pass, one per tick.
         """
         for intent in intents:
-            flow.tick(intent)
+            cls.step(flow, intent)
 
 
 def world_state_hash(flow: GameFlow) -> str:

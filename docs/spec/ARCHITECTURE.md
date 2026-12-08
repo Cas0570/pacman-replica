@@ -26,6 +26,7 @@ enforces this table; update both together.
 | `domain` | core, config | pygame, random, time, datetime |
 | `controls` | core, config, pygame | — |
 | `resources` | core, config, pygame | — |
+| `data` | core, config, domain (replay files, D-063) | pygame |
 | `rendering` | core, config, domain, resources, pygame | — |
 | `audio` | core, config, domain, resources, pygame | — |
 | `scenes` | everything above | `app` |
@@ -191,6 +192,11 @@ scatter/chase mode lives in `ModeController`, not in each ghost.
   read domain objects through public read-only properties and draw with the
   active `Theme`. They never mutate the domain.
 - `SoundManager` subscribes to domain events on the `EventBus`.
+- `GameViews` (rendering) bundles the views of one `GameFlow`; `PlayScene` and
+  `ReplayScene` share it. `PlayScene` records each played tick with
+  `InputRecorder`; the App saves finished or abandoned games through
+  `data/replay_store.py` (`ReplayStore`, D-063), and `ReplayListScene` /
+  `ReplayScene` play them back with `InputReplayer`.
 
 ## 5 Main loop
 

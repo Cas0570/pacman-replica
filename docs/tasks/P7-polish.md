@@ -181,8 +181,8 @@
 **User decision:** the replay system (InputRecorder, Recording, InputReplayer, state hash) exists but is not connected. Connect it: every game records its inputs and, when the game ends or the player leaves it, the recording is saved as a file (JSON with seed, starting lives, theme-independent inputs, final score and the state hash) under the user data folder. The Replay button opens a list of saved replays (date, score, level); choosing one plays it back deterministically with the normal rendering and sound, and Escape stops it and returns to the list.
 
 **Done when:**
-- [ ] Recording is made in `PlayScene` through the existing recorder (no domain change besides serialisation); saved on game over or when leaving via Escape; an unsaved empty game is not stored.
-- [ ] Store: save, list, load, delete-oldest cap (named constant), tolerant of corrupt files (logged, skipped), path from the existing data-dir helper; fully testable with a tmp dir.
-- [ ] `ReplayListScene` (keyboard and mouse, scrolling when long, empty state text) and `ReplayScene` (plays a `Recording` via `InputReplayer` ticks; verifies the final hash and shows "replay finished"; speed unchanged).
-- [ ] A replay uses the starting lives stored in the recording, not the current setting.
-- [ ] Tests: round trip, same hash after load and replay, corrupt file skipped, cap, list ordering; suite passes without the local theme.
+- [x] Recording is made in `PlayScene` through the existing recorder (no domain change besides serialisation); saved on game over or when leaving via Escape; an unsaved empty game is not stored.
+- [x] Store: save, list, load, delete-oldest cap (named constant), tolerant of corrupt files (logged, skipped), path from the existing data-dir helper; fully testable with a tmp dir.
+- [x] `ReplayListScene` (keyboard and mouse, scrolling when long, empty state text) and `ReplayScene` (plays a `Recording` via `InputReplayer` ticks; verifies the final hash and shows "replay finished"; speed unchanged).
+- [x] A replay uses the starting lives stored in the recording, not the current setting.
+- [x] Tests: round trip, same hash after load and replay, corrupt file skipped, cap, list ordering; suite passes without the local theme.

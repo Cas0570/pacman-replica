@@ -18,5 +18,6 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
 @pytest.fixture(autouse=True)
 def _isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep tests away from the real ~/.pacman-replica/settings.json."""
+    """Keep tests away from the real ~/.pacman-replica/settings.json and replays."""
     monkeypatch.setattr(settings, "SETTINGS_PATH", tmp_path / "default-settings.json")
+    monkeypatch.setattr(settings, "REPLAY_DIR", tmp_path / "default-replays")

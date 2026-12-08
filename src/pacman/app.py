@@ -4,22 +4,25 @@ import logging
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import fields, replace
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
 
 import pygame
 
 from pacman.audio.sound_player import PygameSoundPlayer
-from pacman.config.constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from pacman.config.constants import RNG_SEED, SCREEN_HEIGHT, SCREEN_WIDTH
 from pacman.config.settings import DEFAULT_THEME_NAME, Settings, load_settings, save_settings
 from pacman.core.fixed_step import FixedStepper
 from pacman.core.rng import GameRng
 from pacman.core.timer import TICKS_PER_SECOND
+from pacman.data.replay_store import ReplayStore, SavedReplay
+from pacman.domain.game_flow import GameFlow
+from pacman.domain.replay import Recording, world_state_hash
 from pacman.domain.scoring import ScoreKeeper
 from pacman.rendering.screen import MAX_SCALE, VirtualScreen
 from pacman.resources.manifest import ThemeError
 from pacman.resources.theme import Theme, ThemeLoader, ThemeNotFoundError
-from pacman.scenes.coming_soon_scene import ComingSoonScene
 from pacman.scenes.maze_preview_scene import MazePreviewScene
 from pacman.scenes.menu_scene import (
     BUTTON_LEAVE,
@@ -30,6 +33,8 @@ from pacman.scenes.menu_scene import (
     MenuScene,
 )
 from pacman.scenes.play_scene import PlayScene
+from pacman.scenes.replay_list_scene import ReplayListScene
+from pacman.scenes.replay_scene import ReplayScene
 from pacman.scenes.scene import Scene
 from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.settings_scene import SettingsScene
@@ -56,11 +61,12 @@ class App:
     def __init__(
         self,
         scale: int | None = None,
-        seed: int = _DEFAULT_SEED,
+        seed: int | None = None,
         theme: str | None = None,
         *,
         settings: Settings | None = None,
         settings_path: Path | None = None,
+        replay_store: ReplayStore | None = None,
         fullscreen: bool | None = None,
         maze_preview: bool = False,
         test_pattern: bool = False,
@@ -91,11 +97,14 @@ class App:
             elif maze_preview:
                 raise
         self._scores = ScoreKeeper()
+        # --seed seeds the test pattern and the games (whose replays record it).
+        self._game_seed = RNG_SEED if seed is None else seed
+        self._replays = ReplayStore() if replay_store is None else replay_store
         self._scale = min(self._run_settings.scale, MAX_SCALE)
         self._screen = VirtualScreen()
         scene: Scene
         if test_pattern or self._theme is None:
-            scene = TestPatternScene(GameRng(seed))
+            scene = TestPatternScene(GameRng(_DEFAULT_SEED if seed is None else seed))
         elif maze_preview:
             scene = MazePreviewScene(self._theme)
         else:
@@ -103,18 +112,14 @@ class App:
         self._scenes = SceneManager(scene)
         self._quit_requested = False
         self._settings_scene: SettingsScene | None = None
-        # Interim screens (D-061): T715 replaces the replay one with ``set_screen_factory``.
         self._screen_factories: dict[MenuScreen, Callable[[Theme], Scene]] = {
-            kind: self._coming_soon_factory(kind) for kind in MenuScreen
+            MenuScreen.SETTINGS: self._open_settings,
+            MenuScreen.REPLAY: self._replay_list,
         }
-        self._screen_factories[MenuScreen.SETTINGS] = self._open_settings
 
     def set_screen_factory(self, kind: MenuScreen, factory: Callable[[Theme], Scene]) -> None:
         """Use ``factory`` to build the scene the menu button of ``kind`` opens."""
         self._screen_factories[kind] = factory
-
-    def _coming_soon_factory(self, kind: MenuScreen) -> Callable[[Theme], Scene]:
-        return lambda theme: ComingSoonScene(theme, kind.value, lambda: self.show_menu(theme))
 
     def _menu_scene(self, theme: Theme) -> MenuScene:
         return MenuScene(
@@ -210,6 +215,7 @@ class App:
         )
 
     def _start_game(self, theme: Theme) -> None:
+        start_high_score = self._scores.high_score
         self._scores.new_game(self._run_settings.starting_lives)
         self._scenes.switch(
             PlayScene(
@@ -218,6 +224,44 @@ class App:
                 scores=self._scores,
                 on_exit=lambda: self._show_title(theme),
                 key_bindings=self._run_settings.key_bindings,
+                seed=self._game_seed,
+                on_game_end=lambda recording, flow: self._save_replay(
+                    recording, flow, start_high_score
+                ),
+            )
+        )
+
+    def _save_replay(self, recording: Recording, flow: GameFlow, start_high_score: int) -> None:
+        world = flow.world
+        self._replays.save(
+            SavedReplay(
+                recording,
+                datetime.now().astimezone(),
+                world.scores.score,
+                world.level_number,
+                world_state_hash(flow),
+                start_high_score,
+            )
+        )
+
+    def _replay_list(self, theme: Theme, selected: int = 0) -> ReplayListScene:
+        replays = self._replays.list_all()
+        return ReplayListScene(
+            theme,
+            replays,
+            lambda replay: self._play_replay(theme, replay, replays.index(replay)),
+            lambda: self.show_menu(theme),
+            selected,
+        )
+
+    def _play_replay(self, theme: Theme, replay: SavedReplay, selected: int) -> None:
+        # Recorded seed and lives; current theme and volume (presentation only).
+        self._scenes.switch(
+            ReplayScene(
+                theme,
+                replay,
+                lambda: self._scenes.switch(self._replay_list(theme, selected)),
+                volume=self._run_settings.volume,
             )
         )
 
@@ -315,7 +359,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--scale", type=int, help=f"initial window scale (max {MAX_SCALE}); default: saved setting"
     )
-    parser.add_argument("--seed", type=int, default=_DEFAULT_SEED, help="random seed")
+    parser.add_argument(
+        "--seed", type=int, help=f"random seed (default: {_DEFAULT_SEED} pattern, {RNG_SEED} game)"
+    )
     parser.add_argument("--theme", help="packaged presentation theme; default: saved setting")
     parser.add_argument(
         "--fullscreen",

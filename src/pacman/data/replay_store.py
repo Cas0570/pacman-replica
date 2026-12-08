@@ -1,0 +1,146 @@
+"""Saved replays: one JSON file per finished or abandoned game (T715, D-063)."""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Final
+
+from pacman.config import settings
+from pacman.domain.replay import Recording
+
+_LOG = logging.getLogger(__name__)
+
+MAX_REPLAYS: Final = 50  # saving more deletes the oldest files
+REPLAY_FORMAT_VERSION: Final = 1
+_SUFFIX: Final = ".json"
+_FILE_TIME_FORMAT: Final = "%Y%m%d-%H%M%S-%f"
+
+
+@dataclass(frozen=True, slots=True)
+class SavedReplay:
+    """A recorded game with what the replay list shows and what playback verifies.
+
+    Attributes:
+        recording: Seed, starting lives and per-tick intents.
+        created: When the game was saved (local time).
+        score: The final score.
+        level: The level the game ended on.
+        state_hash: ``world_state_hash`` after the last recorded tick.
+        start_high_score: The session high score when the game started (the hash covers it).
+        path: The file it was loaded from or saved to; ``None`` before saving.
+    """
+
+    recording: Recording
+    created: datetime
+    score: int
+    level: int
+    state_hash: str
+    start_high_score: int = 0
+    path: Path | None = None
+
+    def to_json(self) -> dict[str, object]:
+        """Return the JSON form (the path is not stored)."""
+        return {
+            "version": REPLAY_FORMAT_VERSION,
+            "created": self.created.isoformat(),
+            "score": self.score,
+            "level": self.level,
+            "state_hash": self.state_hash,
+            "start_high_score": self.start_high_score,
+            **self.recording.to_json(),
+        }
+
+    @classmethod
+    def from_json(cls, data: object, path: Path | None = None) -> SavedReplay:
+        """Build a saved replay from ``to_json`` output.
+
+        Raises:
+            ValueError: If the data is not a valid replay.
+        """
+        if not isinstance(data, dict):
+            msg = "a replay file holds a JSON object"
+            raise ValueError(msg)
+        created = data.get("created")
+        state_hash = data.get("state_hash")
+        numbers = (data.get("score"), data.get("level"), data.get("start_high_score", 0))
+        if not isinstance(created, str) or not isinstance(state_hash, str):
+            msg = "replay needs created and state_hash strings"
+            raise ValueError(msg)
+        score, level, high = (_checked_int(number) for number in numbers)
+        recording = Recording.from_json(data)
+        return cls(recording, datetime.fromisoformat(created), score, level, state_hash, high, path)
+
+
+class ReplayStore:
+    """Save, list, load and prune replay files in one folder."""
+
+    def __init__(self, directory: Path | None = None, cap: int = MAX_REPLAYS) -> None:
+        """Use ``directory`` (default: ``REPLAY_DIR`` in the user data folder).
+
+        Args:
+            directory: The replay folder; created on the first save.
+            cap: The most replays kept; older ones are deleted when saving.
+        """
+        self._directory = settings.REPLAY_DIR if directory is None else directory
+        self._cap = cap
+
+    @property
+    def directory(self) -> Path:
+        """Return the replay folder."""
+        return self._directory
+
+    def save(self, replay: SavedReplay) -> Path | None:
+        """Write ``replay`` as a new file and delete the oldest past the cap.
+
+        Returns:
+            The new file, or ``None`` when writing failed (logged).
+        """
+        path = self._directory / (replay.created.strftime(_FILE_TIME_FORMAT) + _SUFFIX)
+        try:
+            self._directory.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(replay.to_json(), separators=(",", ":")), encoding="utf-8")
+        except OSError as exc:
+            _LOG.warning("Cannot save replay %s: %s", path, exc)
+            return None
+        self._prune()
+        return path
+
+    def load(self, path: Path) -> SavedReplay | None:
+        """Read one replay file; a missing or corrupt file is logged and gives ``None``."""
+        try:
+            return SavedReplay.from_json(json.loads(path.read_text(encoding="utf-8")), path)
+        except (OSError, ValueError) as exc:
+            _LOG.warning("Skipping replay %s: %s", path, exc)
+            return None
+
+    def list_all(self) -> tuple[SavedReplay, ...]:
+        """Return the readable replays, newest first; corrupt files are skipped (logged)."""
+        if not self._directory.is_dir():
+            return ()
+        loaded = (self.load(path) for path in self._directory.glob("*" + _SUFFIX))
+        replays = [replay for replay in loaded if replay is not None]
+        return tuple(sorted(replays, key=_sort_key, reverse=True))
+
+    def _prune(self) -> None:
+        for replay in self.list_all()[self._cap :]:
+            if replay.path is None:
+                continue
+            try:
+                replay.path.unlink()
+            except OSError as exc:
+                _LOG.warning("Cannot delete old replay %s: %s", replay.path, exc)
+
+
+def _checked_int(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        msg = f"expected an integer, got {value!r}"
+        raise ValueError(msg)
+    return value
+
+
+def _sort_key(replay: SavedReplay) -> tuple[datetime, str]:
+    return (replay.created, "" if replay.path is None else replay.path.name)

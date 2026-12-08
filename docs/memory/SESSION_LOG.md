@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T715 — replay recording, saving and playback (2026-12-08)
+- PlayScene records ticks and hands games with input to App on game over/Escape; `data/replay_store.py` saves JSON in `~/.pacman-replica/replays/` (cap 50); `ReplayListScene` + `ReplayScene` (hash check). `GameViews` extracted from PlayScene. D-063 (data may import domain).
+- The user's uncommitted WASD-only `DEFAULT_KEY_BINDINGS` edit makes 9 arrow-key tests fail; gate passes with the committed bindings.
+
 ## T714 — settings screen and starting lives (2026-12-08)
 - `scenes/settings_scene.py` (slider, lives icons, choosers, key rebinding, reset, back); `Settings.starting_lives` injected into ScoreKeeper/GameFlow/Recording; App applies and saves changed fields at once. D-062. Menu test now expects SettingsScene behind Settings.
 
@@ -46,10 +50,8 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Leading `-` before names; English rows use spaces and start the nickname under the header's N (quote one tile left); original rows keep closing quote under M. Legend unshifted: cols 10..17 centre it on 224 px.
 - Pitfall: `rindex("N")` hit the second N of NICKNAME; use the last word's start (`rfind(" ") + 1`).
 
-## T710 feedback 3 — list moved right (2026-12-08)
-- Header, sprites, names, dashes and legend shifted right by 3 as one block: the A of NICKNAME is in the P column of 2UP (col 24; header starts col 7, M col 25). `TWO_UP_COL` is now public in hud_view and shared by the title. Shots `user_data/screenshots/t710_title_{original,placeholder}.png`.
-
 ## Archive
+- T710 feedback 3 — list moved right (2026-12-08): header, sprites, names and legend shifted right by 3; `TWO_UP_COL` public in hud_view.
 - T710 feedback 2 — 00, legend (2026-12-08): Title shows `00` under 1UP (HIGH SCORE blank at 0); header row 7, ghost rows 10/13/16/19; pellet legend (rows 24/26: theme `PelletView` sprites, `DOT_POINTS`....
 - T710 feedback — line layout (2026-12-08): Header row 6 (was 5).
 - T710 — title introduction and 2UP (2026-12-08): Optional manifest `attract` (D-057) read by `TitleScene` (sprite, name, nickname per ghost, language 1 then 2, then PRESS ENTER; `ATTRACT_*` est.

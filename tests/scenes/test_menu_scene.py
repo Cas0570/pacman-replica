@@ -12,6 +12,7 @@ from pacman.scenes.menu_scene import (
     Button,
     MenuScene,
 )
+from pacman.scenes.replay_list_scene import ReplayListScene
 from pacman.scenes.scene import Scene
 from pacman.scenes.settings_scene import SettingsScene
 from pacman.scenes.title_scene import TitleScene
@@ -76,7 +77,7 @@ def test_selected_button_uses_the_accent_colour() -> None:
 def test_settings_and_replay_open_their_screens_and_escape_returns() -> None:
     app = App()
     scenes = app._scenes
-    for index, kind in ((1, SettingsScene), (2, ComingSoonScene)):
+    for index, kind in ((1, SettingsScene), (2, ReplayListScene)):
         scenes.switch(app._menu_scene(app._theme))  # type: ignore[arg-type]
         for _ in range(index):
             scenes.handle_event(_key(pygame.K_DOWN))
@@ -87,7 +88,7 @@ def test_settings_and_replay_open_their_screens_and_escape_returns() -> None:
         assert isinstance(scenes.active_scene, MenuScene)
 
 
-def test_screen_factory_replaces_the_interim_screen() -> None:
+def test_screen_factory_replaces_the_default_screen() -> None:
     app = App()
     marker: list[Scene] = []
 

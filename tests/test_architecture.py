@@ -16,13 +16,13 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[1] / "src" / "pacman"
 ALLOWED_INTERNAL: dict[str, set[str]] = {
     "core": set(),
     "config": {"core"},
-    "data": set(),
+    "data": {"core", "config", "domain"},
     "domain": {"core", "config"},
     "controls": {"core", "config"},
     "resources": {"core", "config"},
     "rendering": {"core", "config", "domain", "resources"},
     "audio": {"core", "config", "domain", "resources"},
-    "scenes": {"core", "config", "domain", "resources", "rendering", "audio", "controls"},
+    "scenes": {"core", "config", "domain", "resources", "rendering", "audio", "controls", "data"},
     "assets": set(),
 }
 

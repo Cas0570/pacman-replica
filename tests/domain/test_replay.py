@@ -7,7 +7,10 @@ change when gameplay changes on purpose. To update it, run
 ``GOLDEN_HASH`` and name the gameplay change in the task summary.
 """
 
+import json
 from random import Random
+
+import pytest
 
 from pacman.config.constants import RNG_SEED, STARTING_LIVES
 from pacman.core.direction import Direction
@@ -16,6 +19,7 @@ from pacman.core.rng import GameRng
 from pacman.domain.game_flow import GameFlow
 from pacman.domain.maze import Maze
 from pacman.domain.replay import InputRecorder, InputReplayer, Recording, world_state_hash
+from pacman.domain.scoring import ScoreKeeper
 
 GOLDEN_TICKS = 3000
 GOLDEN_HASH = "fefe8ea37cf1920179a01737301b14c00b9dceb3724a0345fa685977388b9490"
@@ -99,6 +103,63 @@ def test_recording_carries_the_starting_lives() -> None:
     recording = recorder.recording()
     assert recording == Recording(RNG_SEED, (NO_INTENT,), 5)
     assert InputReplayer(recording).replay(Maze.classic()).world.scores.lives == 5
+
+
+def test_json_round_trip_keeps_gameplay_fields_and_run_length_codes() -> None:
+    """T715: the saved form survives JSON and replays to the same state."""
+    intents = (
+        NO_INTENT,
+        NO_INTENT,
+        Intent(direction=Direction.LEFT, debug_toggle=True, mute_toggle=True),
+        Intent(direction=Direction.LEFT),
+        Intent(invincible_toggle=True),
+        *scripted_intents(400),
+    )
+    recording = Recording(42, intents, 2)
+    data = json.loads(json.dumps(recording.to_json()))
+    assert data["intents"][:3] == [["", 2], ["L", 2], ["!", 1]]
+    loaded = Recording.from_json(data)
+    assert loaded.seed == 42
+    assert loaded.starting_lives == 2
+    assert loaded.intents[2] == Intent(direction=Direction.LEFT)  # debug/mute dropped
+    first = InputReplayer(recording).replay(Maze.classic())
+    second = InputReplayer(loaded).replay(Maze.classic())
+    assert world_state_hash(second) == world_state_hash(first)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"intents": []},
+        {"seed": "1", "intents": []},
+        {"seed": 1, "intents": "U"},
+        {"seed": 1, "intents": [["X", 1]]},
+        {"seed": 1, "intents": [["U", 0]]},
+        {"seed": 1, "intents": [["U", True]]},
+        {"seed": 1, "intents": [["U"]]},
+    ],
+)
+def test_from_json_rejects_malformed_data(data: dict[str, object]) -> None:
+    with pytest.raises(ValueError, match=r"."):
+        Recording.from_json(data)
+
+
+def test_has_player_input_needs_a_direction() -> None:
+    assert not Recording(1, (NO_INTENT, Intent(invincible_toggle=True))).has_player_input
+    assert Recording(1, (NO_INTENT, Intent(direction=Direction.UP))).has_player_input
+
+
+def test_replayer_applies_the_invincibility_toggle_before_the_tick() -> None:
+    """T706/T715: F2 changes the game, so a replay repeats it like PlayScene does."""
+    recording = Recording(RNG_SEED, (Intent(invincible_toggle=True), NO_INTENT))
+    assert InputReplayer(recording).replay(Maze.classic()).world.invincible
+
+
+def test_replay_keeps_the_given_score_keepers_high_score() -> None:
+    recording = Recording(RNG_SEED, scripted_intents(50), 4)
+    flow = InputReplayer(recording).replay(Maze.classic(), ScoreKeeper(high_score=9990))
+    assert flow.world.scores.high_score == 9990
+    assert flow.world.scores.lives == 4
 
 
 def test_golden_scripted_run_matches_stored_hash() -> None:

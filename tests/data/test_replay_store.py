@@ -1,0 +1,138 @@
+"""Saved replay files (T715)."""
+
+import json
+import logging
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from pacman.config import settings
+from pacman.config.constants import RNG_SEED
+from pacman.core.direction import Direction
+from pacman.core.intent import NO_INTENT, Intent
+from pacman.data.replay_store import MAX_REPLAYS, ReplayStore, SavedReplay
+from pacman.domain.maze import Maze
+from pacman.domain.replay import InputReplayer, Recording, world_state_hash
+from pacman.domain.scoring import ScoreKeeper
+from tests.domain.test_replay import scripted_intents
+
+_START = datetime(2026, 12, 8, 14, 3, 0)
+
+
+def _replay(minutes: int = 0, score: int = 100) -> SavedReplay:
+    recording = Recording(RNG_SEED, (NO_INTENT, Intent(direction=Direction.LEFT)), 2)
+    return SavedReplay(recording, _START + timedelta(minutes=minutes), score, 1, "abc")
+
+
+def test_default_folder_is_the_user_data_replay_folder() -> None:
+    assert ReplayStore().directory == settings.REPLAY_DIR
+
+
+def test_missing_folder_lists_nothing(tmp_path: Path) -> None:
+    assert ReplayStore(tmp_path / "none").list_all() == ()
+
+
+def test_save_and_load_round_trip(tmp_path: Path) -> None:
+    store = ReplayStore(tmp_path)
+    replay = _replay()
+    path = store.save(replay)
+    assert path is not None
+    assert path.parent == tmp_path
+    loaded = store.load(path)
+    assert loaded is not None
+    assert loaded == SavedReplay(
+        replay.recording, replay.created, replay.score, replay.level, replay.state_hash, 0, path
+    )
+
+
+def test_loaded_replay_reproduces_the_saved_hash(tmp_path: Path) -> None:
+    """ARCHITECTURE 7: a saved game replays to the hash stored with it."""
+    recording = Recording(RNG_SEED, scripted_intents(1200), 4)
+    played = InputReplayer(recording).replay(Maze.classic(), ScoreKeeper(high_score=5000))
+    store = ReplayStore(tmp_path)
+    store.save(
+        SavedReplay(
+            recording,
+            _START,
+            played.world.scores.score,
+            played.world.level_number,
+            world_state_hash(played),
+            5000,
+        )
+    )
+    (loaded,) = store.list_all()
+    replayed = InputReplayer(loaded.recording).replay(
+        Maze.classic(), ScoreKeeper(high_score=loaded.start_high_score)
+    )
+    assert loaded.recording.starting_lives == 4
+    assert world_state_hash(replayed) == loaded.state_hash
+
+
+def test_list_is_newest_first(tmp_path: Path) -> None:
+    store = ReplayStore(tmp_path)
+    for minutes in (5, 1, 9):
+        store.save(_replay(minutes, score=minutes))
+    assert [replay.score for replay in store.list_all()] == [9, 5, 1]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "not json",
+        "[]",
+        json.dumps({"created": "2026-12-08T10:00:00", "score": 1, "level": 1}),
+        json.dumps(
+            {
+                "created": "yesterday",
+                "score": 1,
+                "level": 1,
+                "state_hash": "x",
+                "seed": 1,
+                "intents": [],
+            }
+        ),
+        json.dumps(
+            {
+                "created": "2026-12-08T10:00:00",
+                "score": "1",
+                "level": 1,
+                "state_hash": "x",
+                "seed": 1,
+                "intents": [],
+            }
+        ),
+    ],
+)
+def test_corrupt_files_are_skipped_and_logged(
+    tmp_path: Path, content: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = ReplayStore(tmp_path)
+    store.save(_replay())
+    (tmp_path / "broken.json").write_text(content, encoding="utf-8")
+    with caplog.at_level(logging.WARNING):
+        replays = store.list_all()
+    assert len(replays) == 1
+    assert "broken.json" in caplog.text
+
+
+def test_saving_past_the_cap_deletes_the_oldest(tmp_path: Path) -> None:
+    store = ReplayStore(tmp_path, cap=3)
+    for minutes in range(5):
+        store.save(_replay(minutes, score=minutes))
+    assert [replay.score for replay in store.list_all()] == [4, 3, 2]
+    assert len(list(tmp_path.glob("*.json"))) == 3
+
+
+def test_default_cap_is_a_named_constant() -> None:
+    assert MAX_REPLAYS == 50
+
+
+def test_write_failure_is_logged_not_raised(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_text("", encoding="utf-8")
+    with caplog.at_level(logging.WARNING):
+        assert ReplayStore(blocker / "replays").save(_replay()) is None
+    assert "Cannot save replay" in caplog.text
