@@ -16,9 +16,9 @@
 **Files:** `domain/scoring.py` (`ScoreKeeper`), world wiring.
 
 **Done when:**
-- [ ] Points for dots, energizers, ghosts (combo 200 → 1600, reset per energizer) and bonus items.
-- [ ] 3 lives; one `ExtraLifeAwarded` the first time the score reaches 10 000; session high score.
-- [ ] Tests for the combo across two energizers and the one-time extra life.
+- [x] Points for dots, energizers, ghosts (combo 200 → 1600, reset per energizer) and bonus items.
+- [x] 3 lives; one `ExtraLifeAwarded` the first time the score reaches 10 000; session high score.
+- [x] Tests for the combo across two energizers and the one-time extra life.
 
 ### T503 — Bonus item
 **Needs:** T502 · **Spec:** MECHANICS 11.3, 3.2

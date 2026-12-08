@@ -28,6 +28,7 @@ from pacman.domain.levels import LevelSpec, level_spec
 from pacman.domain.maze import Maze
 from pacman.domain.mode_controller import ModeController
 from pacman.domain.pellets import PelletField
+from pacman.domain.scoring import ScoreKeeper
 
 # MECHANICS 11.1 and 4.5
 _POINTS = MappingProxyType({PelletKind.DOT: DOT_POINTS, PelletKind.ENERGIZER: ENERGIZER_POINTS})
@@ -39,7 +40,13 @@ _PAUSE_TICKS = MappingProxyType(
 class World:
     """Aggregate the maze, pellets, player and ghosts and run one PLAYING tick at a time."""
 
-    def __init__(self, maze: Maze, level: int = 1, rng: GameRng | None = None) -> None:
+    def __init__(
+        self,
+        maze: Maze,
+        level: int = 1,
+        rng: GameRng | None = None,
+        scores: ScoreKeeper | None = None,
+    ) -> None:
         """Fill the maze's pellets and place the player and ghosts at their start poses.
 
         Args:
@@ -47,6 +54,8 @@ class World:
             level: The 1-based level number.
             rng: The game RNG; a ``GameRng(RNG_SEED)`` when omitted. It is
                 re-seeded here, at the start of the level (MECHANICS 8.2).
+            scores: The game's score and lives, carried across levels; a new
+                ``ScoreKeeper`` when omitted.
         """
         self.__maze = maze
         self.__level = level_spec(level)
@@ -59,7 +68,7 @@ class World:
         self.__ghosts = create_ghosts()
         self.__house = GhostHouse(level)
         self.__collisions = CollisionResolver()
-        self.__score = 0
+        self.__scores = scores if scores is not None else ScoreKeeper()
 
     @property
     def maze(self) -> Maze:
@@ -106,7 +115,12 @@ class World:
     @property
     def score(self) -> int:
         """Return the running score."""
-        return self.__score
+        return self.__scores.score
+
+    @property
+    def scores(self) -> ScoreKeeper:
+        """Return the game's score, lives and high score (MECHANICS 11)."""
+        return self.__scores
 
     def step(self, intent: Intent) -> list[DomainEvent]:
         """Run one PLAYING tick in the order of MECHANICS 2.1 and return its events."""
@@ -134,6 +148,9 @@ class World:
         events.extend(
             self.__collisions.resolve(self.__player, player_before, self.__ghosts, ghosts_before)
         )
+        # Points from pellets and eaten ghosts; reaching 10,000 awards the extra
+        # life (MECHANICS 11.1, 11.2).
+        events.extend(self.__scores.award(events))
         # Step 8: emit the tick's events.
         return events
 
@@ -205,7 +222,6 @@ class World:
         if kind is None:
             return []
         points = _POINTS[kind]
-        self.__score += points
         self.__player.start_eating_pause(_PAUSE_TICKS[kind])
         position = self.__player.position
         events: list[DomainEvent] = [PelletEaten(kind, points, position)]

@@ -11,6 +11,11 @@ from pacman.domain.enums import BonusKind, GhostId, GhostMode, PelletKind
 class DomainEvent(ABC):  # noqa: B024 - Marker base for event values.
     """An immutable notification returned by the simulation."""
 
+    @property
+    def awarded_points(self) -> int:
+        """Return the points this event adds to the score (MECHANICS 11.1); 0 by default."""
+        return 0
+
 
 @dataclass(frozen=True, slots=True)
 class PelletEaten(DomainEvent):
@@ -19,6 +24,11 @@ class PelletEaten(DomainEvent):
     kind: PelletKind
     points: int
     position: PixelPos
+
+    @property
+    def awarded_points(self) -> int:
+        """Return this event's points."""
+        return self.points
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +62,11 @@ class GhostEaten(DomainEvent):
     ghost: GhostId
     points: int
     position: PixelPos
+
+    @property
+    def awarded_points(self) -> int:
+        """Return this event's points."""
+        return self.points
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +113,11 @@ class BonusEaten(DomainEvent):
     kind: BonusKind
     points: int
     position: PixelPos
+
+    @property
+    def awarded_points(self) -> int:
+        """Return this event's points."""
+        return self.points
 
 
 @dataclass(frozen=True, slots=True)

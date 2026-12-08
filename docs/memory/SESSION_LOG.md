@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T502 (review)
+- Marked T501 done. `ScoreKeeper` (`domain/scoring.py`): score from events' `awarded_points`, 3 lives, one `ExtraLifeAwarded` at 10,000 per game, session high score kept by `new_game()` (D-042).
+- World takes an optional `scores` and awards every tick's events after collisions; pellet points no longer added directly. Gate passed with 560 tests.
+
 ## 2026-12-08 — T501 feedback (review)
 - User saw eaten ghosts drawn with their normal sprite. Added `GhostState.is_eyes`/`Ghost.is_eyes` (Eyes, EnteringHouse) and the `ghost.eyes.<dir>` clip in GhostView (D-041, pulled from T506).
 - Quick re-release after revival is per MECHANICS 9.1/9.6 (chaser at once; others' personal counters are already at their limits). Gate passed with 548 tests.

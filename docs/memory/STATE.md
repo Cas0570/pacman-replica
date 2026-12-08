@@ -3,8 +3,8 @@
 ## Now
 - Phase: P5 — Rules and game flow
 - Active task: none
-- Next task: run `tools/doc.py next` (T502 scoring, lives and extra life)
-- Waiting for review: T501 (feedback fixed: eaten ghosts draw as eyes)
+- Next task: run `tools/doc.py next` (T503 bonus item)
+- Waiting for review: T502
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -32,5 +32,6 @@
 - T407 adds `FrightController` (`world.fright`; D-037), state hooks `on_energizer(frightens)`/`on_fright_end()`, `ghost.is_frightened`, `TickContext.rng`, `World(maze, level, rng=None)` (re-seeds on construction). `fright.reset(level)` and RNG re-seed after a life lost wait for P5 GameFlow.
 - T408 adds `ghost.eat()` (frightened only, else ValueError) → Eyes → EnteringHouse → `revive()` → WaitingInHouse at `ghost.house_slot` (factory arg). World step 5 passes newly waiting ghosts to `house.admit` (chaser returned at once; D-038). The GHOST_EATEN freeze is still open (T504). Views do not draw eyes yet (T506).
 - T409 adds Elroy hooks on `Ghost` (`elroy_level(ctx)`, `suspend_elroy()`, `resume_elroy()`, `roaming_speed_pct(ctx)`), overridden by `ChaserGhost` (D-039). `World.suspend_elroy()` exists but nothing calls it yet: T503/T504 call it on life lost and must clear it on a new level (MECHANICS 2.2).
-- T501 adds `domain/collision.py` (`touches`, `CollisionResolver`; D-040): world step 6 emits `GhostEaten` (combo points already set, reset per energizer) and `PlayerDied`. T502: add `GhostEaten.points` to the score. World keeps stepping after `PlayerDied` until GameFlow (T504) stops it.
+- T501 adds `domain/collision.py` (`touches`, `CollisionResolver`; D-040): world step 6 emits `GhostEaten` (combo points already set, reset per energizer) and `PlayerDied`. World keeps stepping after `PlayerDied` until GameFlow (T504) stops it.
 - T501 feedback: `ghost.is_eyes` (Eyes, EnteringHouse) and GhostView draws `ghost.eyes.<dir>` (D-041); T506 keeps death/level-clear visuals.
+- T502 adds `domain/scoring.py` `ScoreKeeper` (D-042): `award(events)` sums `event.awarded_points` (PelletEaten, GhostEaten, BonusEaten) and returns `ExtraLifeAwarded` once per game; `lives` (3, incl. the one in play), `lose_life()`, `new_game()` keeps `high_score`. `World(..., scores=None)` / `world.scores`; World awards at the end of each tick. T503: emit `BonusEaten` and it scores itself. T504: carry one ScoreKeeper across levels, call `lose_life()`.

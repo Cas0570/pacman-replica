@@ -7,6 +7,7 @@ from pacman.config.constants import (
     ENERGIZER_COUNT,
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
+    EXTRA_LIFE_SCORE,
     FRIGHT_FLASH_TICKS_PER_FLASH,
     GHOST_POINTS,
     HOUSE_EXIT,
@@ -15,6 +16,7 @@ from pacman.config.constants import (
     HOUSE_SLOT_RIGHT,
     PLAYER_START,
     SCREEN_WIDTH,
+    STARTING_LIVES,
     TICK_RATE,
     TILE_SIZE,
     TUNNEL_HIDDEN_TILES,
@@ -35,6 +37,7 @@ from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import (
     DomainEvent,
     EnergizerEaten,
+    ExtraLifeAwarded,
     FrightEnded,
     FrightFlashing,
     FrightStarted,
@@ -45,6 +48,7 @@ from pacman.domain.events import (
 )
 from pacman.domain.levels import RELEASE_ORDER, house_dot_limit
 from pacman.domain.maze import Maze
+from pacman.domain.scoring import ScoreKeeper
 from pacman.domain.world import World
 
 # The player starts on tile (13, 26) facing left (MECHANICS 1.2).
@@ -171,16 +175,19 @@ def test_player_can_clear_every_pellet_of_the_classic_maze() -> None:
     # MECHANICS 1.1, 4.5, 11.1: steering reaches and eats every pellet once.
     world = World(Maze.classic())
     eaten = 0
+    ghost_points = 0
     for _ in range(_TICK_LIMIT):
         if world.pellets.is_cleared:
             break
         direction = _first_step(world, world.pellets.has_pellet)
         events = world.step(Intent(direction=direction))
         eaten += sum(isinstance(event, PelletEaten) for event in events)
+        ghost_points += sum(event.points for event in events if isinstance(event, GhostEaten))
 
     assert world.pellets.is_cleared
     assert eaten == DOT_COUNT + ENERGIZER_COUNT
-    assert world.score == DOT_COUNT * DOT_POINTS + ENERGIZER_COUNT * ENERGIZER_POINTS
+    pellet_points = DOT_COUNT * DOT_POINTS + ENERGIZER_COUNT * ENERGIZER_POINTS
+    assert world.score == pellet_points + ghost_points
 
 
 def test_player_can_be_steered_through_the_tunnel() -> None:
@@ -617,3 +624,39 @@ def test_the_player_eats_a_frightened_ghost_that_reaches_him() -> None:
     assert eaten
     assert eaten[0].points == GHOST_POINTS[0]
     assert isinstance(world.ghosts[eaten[0].ghost].state, Eyes)
+
+
+# -------------------------------------------------------------------- scoring
+
+
+def test_eaten_ghost_points_are_added_to_the_score() -> None:
+    # MECHANICS 11.1, 8.4: ghost points count towards the score.
+    world = World(Maze.classic())
+    _eat_first_energizer(world)
+    before = world.score
+
+    eaten: list[GhostEaten] = []
+    for _ in range(_FRIGHT_TICKS_L1):
+        events = world.step(NO_INTENT)
+        eaten = [event for event in events if isinstance(event, GhostEaten)]
+        if eaten:
+            break
+
+    assert world.score == before + sum(event.points for event in eaten)
+
+
+def test_the_world_reports_the_extra_life_once() -> None:
+    # MECHANICS 11.2: the score is carried in an injected ScoreKeeper.
+    scores = ScoreKeeper()
+    scores.award([PelletEaten(PelletKind.DOT, EXTRA_LIFE_SCORE - DOT_POINTS, PLAYER_START)])
+    maze = Maze.from_rows((_ROW_ABOVE, _DOT_ROW, _ROW_ABOVE), row_offset=25)
+    world = World(maze, scores=scores)
+
+    awarded: list[DomainEvent] = []
+    for _ in range(_TICK_LIMIT):
+        awarded += [e for e in world.step(NO_INTENT) if isinstance(e, ExtraLifeAwarded)]
+        if world.score >= EXTRA_LIFE_SCORE + 3 * DOT_POINTS:
+            break
+
+    assert world.scores is scores
+    assert awarded == [ExtraLifeAwarded(lives=STARTING_LIVES + 1)]
