@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T701 feedback (review)
+- Sounds overlapped across scenes (shared theme Sound objects kept playing). Added `Scene.close()`, called by `SceneManager.switch`; PlayScene.close stops all sounds (`SoundPlayer.stop_all`). 669 tests pass.
+
 ## 2026-12-08 — T701 (review)
 - `TitleScene`, `Scene.escape_quits`, PlayScene P pause + ESC/GAME_OVER `on_exit` to the title, App wires Title/Play with a shared ScoreKeeper. 668 tests pass.
 

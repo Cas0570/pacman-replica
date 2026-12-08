@@ -14,3 +14,4 @@ Format:
 - **L-004 (T006)** — A requested startup window can exceed the usable desktop by the height of its decorations or panels. Use the actual surface size to fit the startup scale.
 - **L-005 (T202, T203, ×2)** — Ruff rejected a stale named suppression while lint preview was disabled. Remove obsolete suppressions flagged by RUF102.
 - **L-006 (T402)** — A task asked for a tile-distance test at squared distance 63, which no pair of integer tiles reaches (63 is not a sum of two squares). Check that boundary values are reachable on the tile grid; test the largest reachable value below the threshold and say so.
+- **L-003 (T701)** — Theme `Sound` objects are shared, so a discarded scene's sounds kept playing over the next scene's. Scenes that start sounds must stop them in `Scene.close()`.

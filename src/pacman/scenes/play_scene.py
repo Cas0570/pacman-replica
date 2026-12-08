@@ -107,6 +107,10 @@ class PlayScene(Scene):
         """Return the bus that receives each tick's domain events."""
         return self._bus
 
+    def close(self) -> None:
+        """Stop all sounds so they do not overlap the next scene's."""
+        self._sounds.stop_all()
+
     def handle_event(self, event: pygame.event.Event) -> None:
         """Pass keyboard events to the controller."""
         self._controls.handle_event(event)

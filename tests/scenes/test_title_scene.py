@@ -6,6 +6,7 @@ from pacman.domain.scoring import ScoreKeeper
 from pacman.rendering.screen import VirtualScreen
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 from pacman.scenes.play_scene import PlayScene
+from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.title_scene import TitleScene
 from tests.audio.test_sound_manager import FakePlayer
 
@@ -100,3 +101,11 @@ def test_pause_stops_the_loop_sound() -> None:
     scene.update()
     assert ("stop", "") in player.calls
     assert not player.loops()
+
+
+def test_switching_away_from_play_stops_all_sounds() -> None:
+    player = FakePlayer()
+    play = PlayScene(ThemeLoader.load(DEFAULT_THEME), player=player)
+    scenes = SceneManager(play)
+    scenes.switch(TitleScene(ThemeLoader.load(DEFAULT_THEME), ScoreKeeper(), lambda: None))
+    assert ("stop_all", "") in player.calls

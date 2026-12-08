@@ -32,6 +32,9 @@ class FakePlayer:
     def stop_loop(self) -> None:
         self.calls.append(("stop", ""))
 
+    def stop_all(self) -> None:
+        self.calls.append(("stop_all", ""))
+
     def set_volume(self, volume: float) -> None:
         self.calls.append(("volume", volume))
 

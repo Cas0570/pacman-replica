@@ -27,6 +27,10 @@ class SoundPlayer(Protocol):
         """Set the output volume from 0.0 (silent) to 1.0 (full)."""
         ...
 
+    def stop_all(self) -> None:
+        """Stop every playing sound, one-shots and the loop."""
+        ...
+
 
 class PygameSoundPlayer:
     """Play decoded pygame sounds; every call is a no-op for sounds that were not loaded.
@@ -61,6 +65,12 @@ class PygameSoundPlayer:
         if self._loop_key is not None:
             self._sounds[self._loop_key].stop()
             self._loop_key = None
+
+    def stop_all(self) -> None:
+        """Stop every playing sound; sounds are shared, so this also ends older scenes' sounds."""
+        for sound in self._sounds.values():
+            sound.stop()
+        self._loop_key = None
 
     def set_volume(self, volume: float) -> None:
         """Apply the volume to every loaded sound."""

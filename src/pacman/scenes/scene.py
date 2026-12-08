@@ -11,6 +11,10 @@ class Scene(ABC):
         """Return whether ESC closes the application (False when the scene handles ESC)."""
         return True
 
+    def close(self) -> None:
+        """Release what the scene started (sounds); called when another scene replaces it."""
+        return None
+
     @abstractmethod
     def handle_event(self, event: pygame.event.Event) -> None:
         """Handle one pygame event."""

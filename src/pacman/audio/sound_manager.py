@@ -77,6 +77,10 @@ class SoundManager:
         """Stop the background loop (while paused); the next ``update`` restarts it."""
         self._player.stop_loop()
 
+    def stop_all(self) -> None:
+        """Stop every sound, e.g. when the scene is left."""
+        self._player.stop_all()
+
     def update(self) -> None:
         """Start the game-start jingle on a new game and pick the background loop.
 

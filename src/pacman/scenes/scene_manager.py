@@ -16,6 +16,8 @@ class SceneManager:
 
     def switch(self, scene: Scene) -> None:
         """Use the supplied scene for all subsequent calls."""
+        if scene is not self._active_scene:
+            self._active_scene.close()
         self._active_scene = scene
 
     def handle_event(self, event: pygame.event.Event) -> None:
