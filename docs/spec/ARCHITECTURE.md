@@ -48,6 +48,7 @@ src/pacman/
 │   ├── timer.py                 TickTimer, seconds_to_ticks                        T003
 │   ├── rng.py                   GameRng (seedable, re-seedable)                    T003
 │   ├── fixed_step.py            FixedStepper (accumulator for the main loop)      T003
+│   ├── intent.py                Intent (one tick of player input)                  T303
 │   └── events.py                EventBus (typed publish/subscribe)                 T004
 ├── config/
 │   ├── constants.py             screen, tiles, tick rate, (est.) constants         T005

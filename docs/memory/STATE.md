@@ -3,8 +3,8 @@
 ## Now
 - Phase: P3 — Player
 - Active task: none
-- Next task: T303
-- Waiting for review: T302
+- Next task: run `tools/doc.py next` (P4 ghosts)
+- Waiting for review: T303
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -21,3 +21,5 @@
 - T204 adds cached normal and flashing maze surfaces and a live PelletView. Call MazeView.update once per simulation tick while flashing.
 - T301 adds Actor and TickContext. Actor construction and reset take a PixelPos. Subclasses check passability before using the one-pixel movement helper.
 - T302 adds Player. Pass input through Player.set_desired and start eating pauses after consuming pellets in the world tick.
+- T303 adds World.step(Intent) (player move, pellets, score), core.intent.Intent, KeyboardController, PlayerView, PlayScene (default scene; test pattern via --test-pattern).
+- World's TickContext uses placeholder SCATTER / no fright / chaser tile = house exit until P4 adds ghosts.

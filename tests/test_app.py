@@ -52,6 +52,7 @@ def test_cli_captures_seeded_pattern_after_exact_ticks(tmp_path: Path) -> None:
                 "2",
                 "--seed",
                 "0",
+                "--test-pattern",
                 "--screenshot",
                 str(screenshot),
                 "--ticks",

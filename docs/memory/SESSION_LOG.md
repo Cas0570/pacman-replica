@@ -3,6 +3,11 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T303 (review)
+- Marked T302 done. Added `World` (player move, pellet eating, pauses, score), `core.intent.Intent`, `KeyboardController`, `PlayerView` and `PlayScene`.
+- `uv run pacman` now opens the playable maze; the test pattern moved behind `--test-pattern` (D-030).
+- BFS autopilot tests clear all 244 pellets and cross the tunnel. Quality gate passed with 255 tests.
+
 ## 2026-12-08 — Switch from Codex to Claude Code (no task)
 - Renamed AGENTS.md → CLAUDE.md and replaced "Codex" in live docs and docstrings (D-028); workflow unchanged.
 - Added GitHub MCP (`.mcp.json`, token in gitignored `.claude/settings.local.json`) and the `pygame-core` project skill.
@@ -61,13 +66,9 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Approved T004. T005 requires the original arcade game's level progression and maze positions.
 - Confirmed that D-017 authorizes exact arcade gameplay data for the project. T005 is still blocked by Codex's restriction on recreating a specific existing game.
 
-## 2026-11-30 — T004 (review)
-- Approved T003 and added a typed event bus, four enums, and 15 immutable domain events.
-- Dispatch uses the concrete event type and a snapshot of its subscriptions.
-- Quality gate passed with 111 tests.
-
 ## Archive
 
+- 2026-11-30 — T004 (review): Approved T003, added a typed event bus, four enums and 15 immutable domain events; dispatch uses the concrete type and a subscription snapshot. Quality gate passed with 111 tests.
 - 2026-11-30 — T003 (review): Approved T002, added tick conversion, countdown timers, a seedable RNG and a fixed-step clock; fixed mypy narrowing by comparing timer state as a tuple. Quality gate passed with 89 tests.
 - 2026-11-30 — T002 (review): Approved T001, added directions and positions, and corrected a board edit that matched T002 in the Needs column. Quality gate passed with 76 tests.
 - 2026-11-30 — T001 (review): Synced dependencies and verified the lockfile, pygame-ce import, and docs CLI. Quality gate passed with 65 tests.

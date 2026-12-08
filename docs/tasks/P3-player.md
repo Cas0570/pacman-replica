@@ -30,7 +30,7 @@
 **Files:** `domain/world.py` (first version), `controls/keyboard.py`, `rendering/actor_views.py` (`PlayerView`), `scenes/play_scene.py` (first version).
 
 **Done when:**
-- [ ] `World.step(intent) -> list[DomainEvent]`: moves the player, eats pellets (events + eating pause), keeps a running score.
-- [ ] `KeyboardController` maps arrows and WASD to an `Intent` (direction, pause, quit, debug toggle).
-- [ ] `uv run pacman` starts in the maze: the player can be steered through the whole maze and tunnel and clear every pellet; score drawn top-left with `BitmapFont`.
-- [ ] Tests: world step eats a pellet and emits `PelletEaten`; keyboard mapping with synthetic pygame events.
+- [x] `World.step(intent) -> list[DomainEvent]`: moves the player, eats pellets (events + eating pause), keeps a running score.
+- [x] `KeyboardController` maps arrows and WASD to an `Intent` (direction, pause, quit, debug toggle).
+- [x] `uv run pacman` starts in the maze: the player can be steered through the whole maze and tunnel and clear every pellet; score drawn top-left with `BitmapFont`.
+- [x] Tests: world step eats a pellet and emits `PelletEaten`; keyboard mapping with synthetic pygame events.

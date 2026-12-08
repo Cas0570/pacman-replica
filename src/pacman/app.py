@@ -13,6 +13,7 @@ from pacman.rendering.screen import MAX_SCALE, VirtualScreen
 from pacman.resources.manifest import ThemeError
 from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader, ThemeNotFoundError
 from pacman.scenes.maze_preview_scene import MazePreviewScene
+from pacman.scenes.play_scene import PlayScene
 from pacman.scenes.scene import Scene
 from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.test_pattern_scene import TestPatternScene
@@ -32,6 +33,7 @@ class App:
         theme: str = DEFAULT_THEME,
         *,
         maze_preview: bool = False,
+        test_pattern: bool = False,
     ) -> None:
         self._theme: Theme | None = None
         try:
@@ -43,10 +45,12 @@ class App:
         self._scale = min(scale, MAX_SCALE)
         self._screen = VirtualScreen()
         scene: Scene
-        if maze_preview and self._theme is not None:
+        if test_pattern or self._theme is None:
+            scene = TestPatternScene(GameRng(seed))
+        elif maze_preview:
             scene = MazePreviewScene(self._theme)
         else:
-            scene = TestPatternScene(GameRng(seed))
+            scene = PlayScene(self._theme)
         self._scenes = SceneManager(scene)
 
     @property
@@ -118,6 +122,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="show the maze renderer (Space flashes the walls)",
     )
+    parser.add_argument(
+        "--test-pattern", action="store_true", help="show the seeded display test pattern"
+    )
     parser.add_argument("--screenshot", type=Path, help="save a native-resolution PNG to this path")
     parser.add_argument("--ticks", type=int, help="simulation ticks before capturing")
     args = parser.parse_args(argv)
@@ -130,7 +137,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         app = App(
-            scale=args.scale, seed=args.seed, theme=args.theme, maze_preview=args.maze_preview
+            scale=args.scale,
+            seed=args.seed,
+            theme=args.theme,
+            maze_preview=args.maze_preview,
+            test_pattern=args.test_pattern,
         )
     except ThemeError as exc:
         parser.error(str(exc))

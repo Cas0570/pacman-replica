@@ -1,0 +1,91 @@
+import pygame
+import pytest
+
+from pacman.controls.keyboard import KeyboardController
+from pacman.core.direction import Direction
+from pacman.core.intent import NO_INTENT, Intent
+
+
+def _down(key: int) -> pygame.event.Event:
+    return pygame.event.Event(pygame.KEYDOWN, key=key)
+
+
+def _up(key: int) -> pygame.event.Event:
+    return pygame.event.Event(pygame.KEYUP, key=key)
+
+
+@pytest.mark.parametrize(
+    ("key", "direction"),
+    [
+        (pygame.K_UP, Direction.UP),
+        (pygame.K_LEFT, Direction.LEFT),
+        (pygame.K_DOWN, Direction.DOWN),
+        (pygame.K_RIGHT, Direction.RIGHT),
+        (pygame.K_w, Direction.UP),
+        (pygame.K_a, Direction.LEFT),
+        (pygame.K_s, Direction.DOWN),
+        (pygame.K_d, Direction.RIGHT),
+    ],
+)
+def test_arrows_and_wasd_map_to_directions(key: int, direction: Direction) -> None:
+    controller = KeyboardController()
+
+    controller.handle_event(_down(key))
+
+    assert controller.intent() == Intent(direction=direction)
+
+
+def test_held_key_repeats_until_released() -> None:
+    controller = KeyboardController()
+    controller.handle_event(_down(pygame.K_LEFT))
+
+    held = (controller.intent(), controller.intent())
+    controller.handle_event(_up(pygame.K_LEFT))
+
+    assert held == (Intent(direction=Direction.LEFT),) * 2
+    assert controller.intent() == NO_INTENT
+
+
+def test_latest_held_key_wins_and_older_one_resumes() -> None:
+    controller = KeyboardController()
+    controller.handle_event(_down(pygame.K_LEFT))
+    controller.handle_event(_down(pygame.K_UP))
+
+    latest = controller.intent()
+    controller.handle_event(_up(pygame.K_UP))
+
+    assert (latest.direction, controller.intent().direction) == (Direction.UP, Direction.LEFT)
+
+
+def test_tap_between_ticks_still_reaches_the_next_intent() -> None:
+    controller = KeyboardController()
+    controller.handle_event(_down(pygame.K_DOWN))
+    controller.handle_event(_up(pygame.K_DOWN))
+
+    assert (controller.intent(), controller.intent()) == (
+        Intent(direction=Direction.DOWN),
+        NO_INTENT,
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        (pygame.K_p, Intent(pause=True)),
+        (pygame.K_ESCAPE, Intent(quit=True)),
+        (pygame.K_F1, Intent(debug_toggle=True)),
+    ],
+)
+def test_command_keys_fire_once_per_press(key: int, expected: Intent) -> None:
+    controller = KeyboardController()
+    controller.handle_event(_down(key))
+
+    assert (controller.intent(), controller.intent()) == (expected, NO_INTENT)
+
+
+def test_unrelated_events_are_ignored() -> None:
+    controller = KeyboardController()
+    controller.handle_event(_down(pygame.K_SPACE))
+    controller.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1))
+
+    assert controller.intent() == NO_INTENT

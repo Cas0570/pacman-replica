@@ -119,3 +119,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-029 — Model and effort per task (2026-12-08)
 - **Decision:** The main session (Sonnet, medium; `.claude/settings.json`) only routes. Each task runs in `task-light` (Sonnet · medium), `task-standard` (Opus · medium) or `task-heavy` (Opus · high) per the table in CLAUDE.md "Model and effort per task". The session protocol, review summary and rules are unchanged.
 - **Why:** A session cannot change its own model or effort, but a subagent's are fixed in its definition. A fresh subagent per task also matches the one-task-per-chat model (D-002).
+
+## D-030 — Intent in core, default play scene (2026-12-08)
+- **Decision:** `Intent` lives in `core/intent.py` (added to the ARCHITECTURE package map) because `controls` produces it and `domain` consumes it, and neither may import the other. `KeyboardController` reports the most recently pressed held direction key every tick (joystick-like), keeps a key tapped between two ticks for the next intent, and reports P / Escape / F1 once per press. `uv run pacman` opens `PlayScene`; the diagnostic pattern moved behind `--test-pattern`. Until ghosts exist, `World` builds its `TickContext` with SCATTER mode, no fright and the house exit as the chaser tile.
+- **Why:** Respects the layering table without new import permissions; held-key semantics match the arcade joystick while the player's own buffer (T302) handles early turns.
