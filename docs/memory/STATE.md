@@ -3,8 +3,8 @@
 ## Now
 - Phase: P5 — Rules and game flow
 - Active task: none
-- Next task: run `tools/doc.py next` (T506)
-- Waiting for review: T505
+- Next task: run `tools/doc.py next`
+- Waiting for review: T506
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -39,3 +39,4 @@
 - T504 adds `GameFlow(maze, rng, scores)` (`tick(intent)`, `phase`, `world`, `is_over`, `new_game()`) and `domain/game_phases.py` (D-044). Views read `phase.player_visible`, `ghosts_visible`, `moves_actors`, `is_player_dying`, `is_maze_flashing`, `eaten_ghosts` (GhostEaten with points/position for T505), `kind` (GamePhaseKind: READY/GAME_OVER text for T505). PlayScene exposes `flow`; T506 draws the death animation and `MazeView.set_flashing` from these flags. T701 replaces PlayScene's auto `new_game()` after GAME_OVER with the title.
 - T706 adds `Intent.invincible_toggle` (F2), `world.invincible` (settable; PlayScene toggles it, `GameFlow.new_game` clears it) and `CollisionResolver.resolve(..., invincible=)`; the debug overlay appends " INVINCIBLE" to the mode name.
 - T505 adds `rendering/hud_view.py` `HudView(flow, theme, font)` (drawn last-but-debug in PlayScene): 1UP/HIGH SCORE, reserve lives (lives-1) and last 7 level icons bottom strip, READY!/GAME OVER row 20, ghost points during GHOST_EATEN. Death/level-clear visuals stay in T506. 1UP blinks via `draw(surface, tick)`, `ONE_UP_BLINK_TICKS` 16 (est.).
+- T506: `PlayerView.update_death(dying)` each tick (PlayScene); PlayScene calls `maze_view.set_flashing(phase.is_maze_flashing)` and `update()` every tick. Death clip (40 ticks) holds its last frame for the rest of the 90-tick DYING animation.

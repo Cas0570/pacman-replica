@@ -54,6 +54,6 @@
 **Needs:** T505, T407 · **Spec:** MECHANICS 2.2, 8.3 · ASSETS 3.1
 
 **Done when:**
-- [ ] Player death animation in DYING with ghosts hidden after the freeze.
-- [ ] Maze flash in LEVEL_CLEAR via `MazeView.set_flashing`.
-- [ ] Frightened and flashing ghost looks synced with `FrightController`; eyes animation for eaten ghosts (eyes look already added in T501 feedback, D-041).
+- [x] Player death animation in DYING with ghosts hidden after the freeze.
+- [x] Maze flash in LEVEL_CLEAR via `MazeView.set_flashing`.
+- [x] Frightened and flashing ghost looks synced with `FrightController`; eyes animation for eaten ghosts (eyes look already added in T501 feedback, D-041).

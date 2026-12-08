@@ -1,6 +1,11 @@
 import pygame
 
-from pacman.config.constants import PLAYER_START, READY_NEW_GAME_TICKS, TILE_SIZE
+from pacman.config.constants import (
+    DEATH_FREEZE_TICKS,
+    PLAYER_START,
+    READY_NEW_GAME_TICKS,
+    TILE_SIZE,
+)
 from pacman.core.direction import Direction
 from pacman.domain.enums import GamePhaseKind, GhostId
 from pacman.domain.events import PelletEaten
@@ -87,3 +92,29 @@ def test_f2_toggles_invincibility_and_a_new_game_clears_it() -> None:
     scene.flow.new_game()
 
     assert (start, on, scene.flow.world.invincible) == (False, True, False)
+
+
+def test_death_animation_changes_the_player_image_after_the_freeze() -> None:
+    # MECHANICS 2.2: DYING freezes, then the death animation plays.
+    scene = PlayScene(ThemeLoader.load(DEFAULT_THEME))
+    for _ in range(20_000):
+        if scene.flow.phase.kind is GamePhaseKind.DYING:
+            break
+        scene.update()
+    assert scene.flow.phase.kind is GamePhaseKind.DYING
+
+    def _player_pixels() -> bytes:
+        surface = VirtualScreen().surface
+        scene.draw(surface)
+        position = scene.world.player.position
+        area = pygame.Rect(position.x - 8, position.y - 8, 16, 16)
+        return pygame.image.tobytes(surface.subsurface(area), "RGB")
+
+    for _ in range(DEATH_FREEZE_TICKS + 1):
+        scene.update()
+    early = _player_pixels()
+    for _ in range(15):
+        scene.update()
+
+    assert scene.flow.phase.is_player_dying
+    assert _player_pixels() != early

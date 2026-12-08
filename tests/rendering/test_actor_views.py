@@ -185,3 +185,22 @@ def test_ghost_view_shows_the_eyes_clip_for_an_eaten_ghost() -> None:
 
     eyes_key = f"ghost.eyes.{ghost.direction.name.lower()}"
     assert (ghost.is_eyes, drawn == _first_frame_of(theme, eyes_key, ghost)) == (True, True)
+
+
+def test_player_view_plays_the_death_clip_while_dying_and_restarts_it() -> None:
+    # MECHANICS 2.2 DYING; ASSETS 3.1 player.death
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    view = PlayerView(_world(_WALLS).player, theme)
+    alive = _drawn(view).get_view("1").raw
+
+    view.update_death(True)
+    first = _drawn(view).get_view("1").raw
+    for _ in range(_ANIMATION_TICKS):
+        view.update_death(True)
+    later = _drawn(view).get_view("1").raw
+    view.update_death(False)
+    restored = _drawn(view).get_view("1").raw
+
+    assert first != alive
+    assert later != first
+    assert restored == alive

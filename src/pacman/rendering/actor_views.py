@@ -46,10 +46,27 @@ def _blit_anchored(surface: pygame.Surface, clip: Animation, actor: Actor) -> No
 
 
 class PlayerView:
-    """Draw the player's movement clip for his facing direction."""
+    """Draw the player's movement clip for his facing direction, or the death clip."""
 
     def __init__(self, player: Player, theme: Theme) -> None:
+        self._player = player
         self._clips = _MovementClips(player, theme, "player.move")
+        sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
+        self._death = Animation(sheet, theme.manifest.animations["player.death"])
+        self._dying = False
+
+    def update_death(self, dying: bool) -> None:
+        """Advance the ``player.death`` clip one tick while dying; restart it otherwise.
+
+        Args:
+            dying: Whether the game phase plays the death animation this tick.
+        """
+        if dying:
+            if self._dying:
+                self._death.tick()
+        else:
+            self._death.reset()
+        self._dying = dying
 
     def update(self) -> None:
         """Advance the clip once per tick, only while the player actually moves."""
@@ -57,7 +74,10 @@ class PlayerView:
 
     def draw(self, surface: pygame.Surface) -> None:
         """Blit the current frame anchored on the player's center point (ASSETS 3.2)."""
-        self._clips.draw(surface)
+        if self._dying:
+            _blit_anchored(surface, self._death, self._player)
+        else:
+            self._clips.draw(surface)
 
 
 class GhostView:
