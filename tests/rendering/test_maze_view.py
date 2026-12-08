@@ -19,7 +19,7 @@ from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 def test_maze_view_draws_wall_edges_and_door_with_four_flashes() -> None:
     # ASSETS 3.2 and MECHANICS 2.2
     maze = Maze.from_rows(("#####", "#. .#", "##-##", "##H##"), row_offset=0)
-    theme = ThemeLoader.load(DEFAULT_THEME)
+    theme = dataclasses.replace(ThemeLoader.load(DEFAULT_THEME), maze_image=None)
     view = MazeView(maze, theme)
     surface = VirtualScreen().surface
     edge = (12, 6)
@@ -49,7 +49,7 @@ def test_pellet_view_blinks_and_draws_the_live_field() -> None:
     # ASSETS 3.2
     maze = Maze.from_rows((".o",), row_offset=1)
     pellets = PelletField.from_maze(maze)
-    theme = ThemeLoader.load(DEFAULT_THEME)
+    theme = dataclasses.replace(ThemeLoader.load(DEFAULT_THEME), maze_image=None)
     view = PelletView(pellets, theme)
     surface = VirtualScreen().surface
     pellet = theme.colors["pellet"]
@@ -78,7 +78,7 @@ def test_pellet_view_blinks_and_draws_the_live_field() -> None:
 def test_dots_are_centered_in_the_drawn_corridor() -> None:
     # ASSETS 3.2: measure rendered pixels, free space between wall lines.
     maze = Maze.from_rows(("###", "#.#", "###"), row_offset=0)
-    theme = ThemeLoader.load(DEFAULT_THEME)
+    theme = dataclasses.replace(ThemeLoader.load(DEFAULT_THEME), maze_image=None)
     surface = VirtualScreen().surface
     MazeView(maze, theme).draw(surface)
     wall, y = theme.colors["wall"], 12
@@ -95,7 +95,7 @@ def test_wall_outline_is_inset_and_corners_are_bevelled() -> None:
     # ASSETS 3.2: lines sit _WALL_INSET (1) px inside the wall tile, so the 8 px tile shows a
     # 10 px corridor; right-angle turns lose their corner pixel.
     maze = Maze.from_rows(("###", "#.#", "###"), row_offset=0)
-    theme = ThemeLoader.load(DEFAULT_THEME)
+    theme = dataclasses.replace(ThemeLoader.load(DEFAULT_THEME), maze_image=None)
     surface = VirtualScreen().surface
     MazeView(maze, theme).draw(surface)
     wall = theme.colors["wall"]
@@ -124,3 +124,14 @@ def test_theme_maze_image_replaces_generated_walls_and_flashes() -> None:
     view.set_flashing(True)
     view.draw(surface)
     assert tuple(surface.get_at((3, 3)))[:3] == base.colors["wall_flash"]
+
+
+def test_placeholder_maze_png_renders_like_the_generated_walls() -> None:
+    # D-051: maze.png and the code fallback draw identical classic-maze walls.
+    maze = Maze.classic()
+    packaged = ThemeLoader.load(DEFAULT_THEME)
+    generated = dataclasses.replace(packaged, maze_image=None)
+    from_png, from_code = VirtualScreen().surface, VirtualScreen().surface
+    MazeView(maze, packaged).draw(from_png)
+    MazeView(maze, generated).draw(from_code)
+    assert pygame.image.tobytes(from_png, "RGB") == pygame.image.tobytes(from_code, "RGB")

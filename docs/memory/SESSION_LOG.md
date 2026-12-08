@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T707 feedback (review)
+- Placeholder theme gets a generated `maze.png` (D-051, `render_wall_art`); local theme moved to `assets/themes/maze_art/` (gitignored, not in wheel), `local_root` removed.
+
 ## 2026-12-08 — T707 (review)
 - Local theme folder `local_themes/<name>` (gitignored, D-050) found first by `ThemeLoader`; optional `maze.png` = `Theme.maze_image` drawn by MazeView; missing theme falls back with a warning. Build: `uv run python -m tools.make_local_maze_theme <reference.png>` then `--theme maze_art`.
 

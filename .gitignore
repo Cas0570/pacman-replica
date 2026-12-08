@@ -29,4 +29,4 @@ Thumbs.db
 .claude/settings.local.json
 
 # Local maze-art theme built from a user screenshot (T707, D-050): never commit or package
-/local_themes/
+/src/pacman/assets/themes/original/

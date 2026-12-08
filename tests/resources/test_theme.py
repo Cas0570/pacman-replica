@@ -12,6 +12,8 @@ import pytest
 from pacman.app import App, main
 from pacman.core.direction import Direction
 from pacman.domain.enums import BonusKind, GhostId
+from pacman.domain.maze import Maze
+from pacman.rendering.maze_view import render_wall_art
 from pacman.resources.manifest import ThemeError, ThemeManifest
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 
@@ -170,14 +172,23 @@ def test_cli_reports_a_missing_theme(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     assert error.value.code == 2
 
 
-def test_local_theme_wins_and_supplies_optional_maze_image(tmp_path: Path) -> None:
-    # T707 / D-050: a local theme folder is found first; its maze.png is optional.
+def test_theme_maze_image_is_optional(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # T707 / D-050: maze.png in a theme folder is optional.
     shutil.copytree(str(files("pacman.assets.themes").joinpath(DEFAULT_THEME)), tmp_path / "mine")
-    assert ThemeLoader.load("mine", tmp_path).maze_image is None
+    (tmp_path / "mine" / "maze.png").unlink()
+    monkeypatch.setattr("pacman.resources.theme.files", lambda package: tmp_path)
+    assert ThemeLoader.load("mine").maze_image is None
     image = pygame.Surface((224, 288), pygame.SRCALPHA)
     pygame.image.save(image, str(tmp_path / "mine" / "maze.png"))
-    assert ThemeLoader.load("mine", tmp_path).maze_image is not None
-    assert ThemeLoader.load(DEFAULT_THEME, tmp_path).maze_image is None
+    assert ThemeLoader.load("mine").maze_image is not None
+
+
+def test_placeholder_maze_png_matches_the_generator() -> None:
+    # D-051: the packaged maze.png is the generated wall style, byte for pixel.
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    assert theme.maze_image is not None
+    expected = render_wall_art(Maze.classic(), theme.colors["wall"])
+    assert pygame.image.tobytes(theme.maze_image, "RGBA") == pygame.image.tobytes(expected, "RGBA")
 
 
 def test_missing_theme_falls_back_to_default_with_warning(

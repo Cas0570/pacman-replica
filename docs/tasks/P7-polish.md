@@ -65,7 +65,7 @@
 
 **Done when:**
 - [x] DECISIONS entry records the exception and its limits: local theme only, gitignored, never committed, never packaged, never in screenshots under `docs/`.
-- [x] A local theme folder (e.g. `local_themes/`, in `.gitignore`) is found by the theme loader and selectable with `--theme NAME` and in settings; a missing local theme falls back to the default with a logged warning.
+- [x] A local theme folder (e.g. `src/pacman/assets/themes/maze_art/`, in `.gitignore`) is found by the theme loader and selectable with `--theme NAME` and in settings; a missing local theme falls back to the default with a logged warning.
 - [x] The local theme's maze image reproduces the reference screenshot's wall artwork on our maze layout (same tile grid; compare against the reference), including the pellet and energizer positions as they look in the reference.
 - [x] Nothing derived from the reference image is tracked by git, included in the wheel (`uv build`) or needed by the tests; the packaged placeholder theme and its rendering are unchanged and the full test suite passes without the local theme.
 - [x] Screenshots of the result stay outside `docs/` (not committed).

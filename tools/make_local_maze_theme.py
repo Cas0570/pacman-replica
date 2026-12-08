@@ -2,9 +2,10 @@
 
 The output folder holds a copy of the placeholder theme plus ``maze.png``, a
 transparent image that keeps only the wall pixels of the reference. Nothing
-produced here may be committed or packaged: ``local_themes/`` is gitignored.
+produced here may be committed or packaged: the output folder is gitignored.
 
-Usage: ``uv run python -m tools.make_local_maze_theme REFERENCE.png [local_themes/maze_art]``
+Usage: ``uv run python -m tools.make_local_maze_theme REFERENCE.png [OUT_DIR]``
+OUT_DIR defaults to ``src/pacman/assets/themes/original`` (gitignored).
 """
 
 import shutil
@@ -17,7 +18,7 @@ import pygame
 
 _WALL_RGB = (33, 33, 255)
 _MIN_COMPONENT = 40  # drops ghost pupils and other small blue specks
-_DEFAULT_OUT = Path("local_themes") / "maze_art"
+_DEFAULT_OUT = Path(__file__).resolve().parents[1] / "src/pacman/assets/themes/original"
 
 
 def extract_walls(reference: pygame.Surface) -> pygame.Surface:

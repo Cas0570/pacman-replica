@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib.resources import files
 from importlib.resources.abc import Traversable
-from pathlib import Path, PurePosixPath, PureWindowsPath
+from pathlib import PurePosixPath, PureWindowsPath
 from types import MappingProxyType
 
 import pygame
@@ -12,8 +12,6 @@ from pacman.resources.manifest import ThemeError, ThemeManifest
 
 DEFAULT_THEME = "placeholder"
 _THEME_PACKAGE = "pacman.assets.themes"
-# T707 (D-050): optional gitignored themes next to the working directory.
-LOCAL_THEMES_DIR = "local_themes"
 _MAZE_IMAGE = "maze.png"
 
 
@@ -38,12 +36,12 @@ class ThemeLoader:
     """Load themes from resources in the installed package."""
 
     @staticmethod
-    def load(name: str, local_root: Path | None = None) -> Theme:
+    def load(name: str) -> Theme:
         """Load a theme, decoding sounds only when the mixer is ready.
 
-        A folder ``<local_root>/<name>`` (default ``./local_themes``) wins over a
-        packaged theme of the same name. It may add an optional ``maze.png`` with
-        transparent wall artwork that replaces the generated maze walls.
+        A theme folder may hold an optional ``maze.png`` with transparent wall
+        artwork that replaces the generated maze walls. Gitignored local themes
+        (D-050) live in the same themes folder.
         """
         if (
             not name
@@ -53,8 +51,7 @@ class ThemeLoader:
             or "\0" in name
         ):
             raise ThemeError([f"theme name must be a single folder name: {name!r}"])
-        local = (local_root if local_root is not None else Path(LOCAL_THEMES_DIR)) / name
-        folder: Traversable = local if local.is_dir() else files(_THEME_PACKAGE).joinpath(name)
+        folder: Traversable = files(_THEME_PACKAGE).joinpath(name)
         if not folder.is_dir():
             raise ThemeNotFoundError([f"theme folder {name!r} was not found"])
 

@@ -10,6 +10,8 @@ import pygame
 
 from pacman.core.direction import Direction
 from pacman.domain.enums import BonusKind, GhostId
+from pacman.domain.maze import Maze
+from pacman.rendering.maze_view import render_wall_art
 from pacman.resources.manifest import AnimationManifest, ThemeManifest
 from tools.make_placeholder_sounds import SOUND_KEYS, write_sounds
 
@@ -113,6 +115,11 @@ class _Clip:
     frames: tuple[pygame.Surface, ...]
     ticks_per_frame: int = 1
     loop: bool = True
+
+
+def _rgb(value: str) -> tuple[int, int, int]:
+    color = pygame.Color(value)
+    return color.r, color.g, color.b
 
 
 def _frame() -> pygame.Surface:
@@ -256,6 +263,12 @@ def _write_sprites(folder: Path, clips: Sequence[_Clip]) -> dict[str, AnimationM
     return animations
 
 
+def write_original_art(folder: Path) -> None:
+    """Write ``maze.png``: the generated wall outlines of the classic maze (D-051)."""
+    art = render_wall_art(Maze.classic(), _rgb(_COLORS["wall"]))
+    pygame.image.save(art, folder / "maze.png")
+
+
 def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     animations = _write_sprites(folder, clips)
@@ -265,6 +278,7 @@ def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
     pygame.image.save(font, folder / "font.png")
 
     write_sounds(folder)
+    write_original_art(folder)
 
     data = {
         "name": "Placeholder",

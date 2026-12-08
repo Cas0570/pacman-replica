@@ -91,6 +91,26 @@ def _round_corners(outline: set[tuple[int, int]]) -> set[tuple[int, int]]:
     return rounded
 
 
+def render_wall_art(maze: Maze, color: tuple[int, int, int]) -> pygame.Surface:
+    """Render the generated wall outlines on a transparent maze-sized surface.
+
+    This is the single source of the original wall style: ``MazeView`` falls back
+    to it when a theme has no ``maze.png``, and ``tools/make_placeholder_theme.py``
+    writes its result as the packaged placeholder's ``maze.png`` (D-051).
+    """
+    art = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+    outline: set[tuple[int, int]] = set()
+    for row in range(SCREEN_ROWS):
+        for col in range(SCREEN_COLS):
+            tile = TilePos(col, row)
+            if maze.tile_type(tile) is not TileType.WALL:
+                outline |= _tile_outline(maze, tile)
+    for x, y in _round_corners(outline):
+        if 0 <= x < SCREEN_WIDTH and 0 <= y < SCREEN_HEIGHT:
+            art.set_at((x, y), (*color, 255))
+    return art
+
+
 class MazeView:
     """Draw the fixed maze in either of its cached wall palettes."""
 
@@ -101,39 +121,16 @@ class MazeView:
         self._flash_tick = 0
 
         colors = theme.colors
-        layers = ((self._normal, colors["wall"]), (self._bright, colors["wall_flash"]))
-        for layer, _ in layers:
+        for layer in (self._normal, self._bright):
             layer.fill(colors["background"])
 
-        if theme.maze_image is not None:
-            self._draw_artwork(theme.maze_image, maze, theme)
-            return
-
-        outline: set[tuple[int, int]] = set()
-        for row in range(SCREEN_ROWS):
-            for col in range(SCREEN_COLS):
-                tile = TilePos(col, row)
-                tile_type = maze.tile_type(tile)
-                if tile_type is TileType.WALL:
-                    continue
-
-                left = col * TILE_SIZE
-                outline |= _tile_outline(maze, tile)
-
-                if tile_type is TileType.DOOR:
-                    for layer, _ in layers:
-                        layer.fill(
-                            colors["door"],
-                            (left, tile.center.y - _DOOR_HEIGHT // 2, TILE_SIZE, _DOOR_HEIGHT),
-                        )
-
-        for x, y in _round_corners(outline):
-            if 0 <= x < SCREEN_WIDTH and 0 <= y < SCREEN_HEIGHT:
-                for layer, wall_color in layers:
-                    layer.set_at((x, y), wall_color)
+        artwork = theme.maze_image
+        if artwork is None:
+            artwork = render_wall_art(maze, colors["wall"])
+        self._draw_artwork(artwork, maze, theme)
 
     def _draw_artwork(self, image: pygame.Surface, maze: Maze, theme: Theme) -> None:
-        """Use a theme's wall artwork (local themes, D-050) instead of generated outlines."""
+        """Draw wall artwork (a theme's maze.png or the generated outlines) and the door."""
         colors = theme.colors
         flash = pygame.mask.from_surface(image).to_surface(
             setcolor=colors["wall_flash"], unsetcolor=(0, 0, 0, 0)
