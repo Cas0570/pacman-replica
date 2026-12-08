@@ -16,6 +16,7 @@ from pacman.config.settings import DEFAULT_THEME_NAME, Settings, load_settings, 
 from pacman.core.fixed_step import FixedStepper
 from pacman.core.rng import GameRng
 from pacman.core.timer import TICKS_PER_SECOND
+from pacman.data.high_score_store import HighScoreStore
 from pacman.data.replay_store import ReplayStore, SavedReplay
 from pacman.domain.game_flow import GameFlow
 from pacman.domain.replay import Recording, world_state_hash
@@ -73,6 +74,7 @@ class App:
         settings: Settings | None = None,
         settings_path: Path | None = None,
         replay_store: ReplayStore | None = None,
+        high_score_store: HighScoreStore | None = None,
         fullscreen: bool | None = None,
         maze_preview: bool = False,
         test_pattern: bool = False,
@@ -98,7 +100,10 @@ class App:
             # The test pattern needs no theme; everything else reports how to create one.
             if not test_pattern:
                 raise
-        self._scores = ScoreKeeper()
+        # The saved high score seeds the session (T717); it is written back only when beaten.
+        self._high_scores = HighScoreStore() if high_score_store is None else high_score_store
+        self._stored_high_score = self._high_scores.load()
+        self._scores = ScoreKeeper(high_score=self._stored_high_score)
         # --seed seeds the test pattern and the games (whose replays record it).
         self._game_seed = RNG_SEED if seed is None else seed
         self._replays = ReplayStore() if replay_store is None else replay_store
@@ -242,7 +247,7 @@ class App:
                 theme,
                 volume=self._run_settings.volume,
                 scores=self._scores,
-                on_exit=lambda: self._show_title(theme),
+                on_exit=lambda: self._leave_game(theme),
                 key_bindings=self._run_settings.key_bindings,
                 seed=self._game_seed,
                 on_game_end=lambda recording, flow: self._save_replay(
@@ -250,6 +255,16 @@ class App:
                 ),
             )
         )
+
+    def _leave_game(self, theme: Theme) -> None:
+        """After game over or Escape: save a beaten high score, then show the title."""
+        self._save_high_score()
+        self._show_title(theme)
+
+    def _save_high_score(self) -> None:
+        high_score = self._scores.high_score
+        if high_score > self._stored_high_score and self._high_scores.save(high_score):
+            self._stored_high_score = high_score
 
     def _save_replay(self, recording: Recording, flow: GameFlow, start_high_score: int) -> None:
         world = flow.world

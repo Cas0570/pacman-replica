@@ -16,6 +16,7 @@ _LOG = logging.getLogger(__name__)
 DATA_DIR: Final = Path.home() / ".pacman-replica"  # the user data folder
 SETTINGS_PATH: Final = DATA_DIR / "settings.json"
 REPLAY_DIR: Final = DATA_DIR / "replays"  # T715: one JSON file per saved game
+HIGH_SCORE_PATH: Final = DATA_DIR / "high_score.dat"  # T717: obfuscated, integrity-checked
 DEFAULT_SCALE: Final = 3
 MAX_SCALE: Final = 5
 DEFAULT_THEME_NAME: Final = "original"

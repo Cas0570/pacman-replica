@@ -91,3 +91,4 @@ Next ready task: `uv run python tools/doc.py next`.
 | T714 | Settings screen and starting lives | done | T713 |
 | T715 | Replay recording, saving and playback screen | review | T714 |
 | T716 | Theme creator from one zip; remove the placeholder theme | review | T715 |
+| T717 | Persistent high score that cannot be edited by hand | review | T716 |

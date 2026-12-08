@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T717 — persistent high score, hand-edit proof (2026-12-08)
+- `data/high_score_store.py` `HighScoreStore` (`load`/`save`), file `~/.pacman-replica/high_score.dat` (`settings.HIGH_SCORE_PATH`, redirected in conftest): version + salt + masked score + HMAC-SHA256, written as letters a-p. D-065.
+- App seeds `ScoreKeeper(high_score=load())` and saves in `_leave_game` (game over / Escape) only when beaten; replays never touch it. Bad files -> 0, warning, moved to `.bad`.
+
 ## T716 — theme creator from one zip; placeholder removed (2026-12-08)
 - `tools/make_theme.py` (zip -> local theme, `build` options in the manifest, `--template`), `docs/theme_template/`; placeholder theme and the four old tools deleted; all theme folders gitignored. D-064.
 - Tests build `tests/support/synthetic_theme.py` per session (`ThemeLoader.use_root`); App exits with "No theme found ..." when none exists. Verified: user sources rebuild `original` identically (energizer now silence).
@@ -46,10 +50,8 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 ## T710 feedback 8 — static 1UP on the title (2026-12-08)
 - Title 1UP no longer blinks (HUD still does); test + D-057 amendment 8. Shots `T710c_*`.
 
-## T710 feedback 7 — intro block one tile up (2026-12-08)
-- T710 feedback 7: intro block (header 6, ghost rows 8/11/14/17, legend 23/25) one tile up; gap is 4 rows; prompt row 30 unchanged. Shots `T710_gap_*.png`.
-
 ## Archive
+- T710 feedback 7 — intro block one tile up (2026-12-08): header 6, ghost rows 8/11/14/17, legend 23/25; gap 4 rows; prompt row 30 unchanged.
 - T710 feedback 6 — top rows, no 2UP in play, Enter waits (2026-12-08): Title header rows = HUD rows 0/1 (shared constants); HUD no longer draws 2UP; Enter ignored until PRESS ENTER shows. Tests and D-057 amendment 6 updated; hea...
 - T710 feedback 5 — name column under H (2026-12-08): Every name starts under the header's H (col 8); original rows have no dash, English rows a `-` under the C (col 7). Sprites one tile left (cols 4-5), ghost b...
 - T710 feedback 4 — dash, English layout, centred legend (2026-12-08): Leading `-` before names; English rows use spaces and start the nickname under the header's N (quote one tile left); original rows keep closing quote under M...

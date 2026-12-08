@@ -55,6 +55,7 @@ def themes_root() -> Iterator[Callable[[Traversable | None], None]]:
 
 @pytest.fixture(autouse=True)
 def _isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep tests away from the real ~/.pacman-replica/settings.json and replays."""
+    """Keep tests away from the real ~/.pacman-replica settings, replays and high score."""
     monkeypatch.setattr(settings, "SETTINGS_PATH", tmp_path / "default-settings.json")
     monkeypatch.setattr(settings, "REPLAY_DIR", tmp_path / "default-replays")
+    monkeypatch.setattr(settings, "HIGH_SCORE_PATH", tmp_path / "default-high_score.dat")

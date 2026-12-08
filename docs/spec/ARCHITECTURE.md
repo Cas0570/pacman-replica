@@ -197,6 +197,9 @@ scatter/chase mode lives in `ModeController`, not in each ghost.
   `InputRecorder`; the App saves finished or abandoned games through
   `data/replay_store.py` (`ReplayStore`, D-063), and `ReplayListScene` /
   `ReplayScene` play them back with `InputReplayer`.
+- The App loads and saves the persistent high score through
+  `data/high_score_store.py` (`HighScoreStore`, D-065): it seeds the shared
+  `ScoreKeeper` at start and is written only when a game ends with a beaten high score.
 
 ## 5 Main loop
 
