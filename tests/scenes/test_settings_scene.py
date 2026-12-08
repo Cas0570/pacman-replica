@@ -78,7 +78,7 @@ def _scene(
         Settings() if settings is None else settings,
         recorder.change,
         recorder.back,
-        themes=("original", "placeholder"),
+        themes=("original", "mytheme"),
         preview=preview,
     )
     return scene, recorder
@@ -189,7 +189,7 @@ def test_choosers_for_scale_fullscreen_and_theme() -> None:
     assert (on.fullscreen, scene.settings.fullscreen) == (True, False)
     scene.handle_event(_key(pygame.K_DOWN))
     scene.handle_event(_key(pygame.K_LEFT))
-    assert scene.settings.theme == "original"
+    assert scene.settings.theme == "mytheme"  # the default "original" steps to the other one
 
 
 def test_rebinding_sets_the_first_key_and_keeps_the_others() -> None:

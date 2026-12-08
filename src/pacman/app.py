@@ -22,7 +22,13 @@ from pacman.domain.replay import Recording, world_state_hash
 from pacman.domain.scoring import ScoreKeeper
 from pacman.rendering.screen import MAX_SCALE, VirtualScreen
 from pacman.resources.manifest import ThemeError
-from pacman.resources.theme import Theme, ThemeLoader, ThemeNotFoundError
+from pacman.resources.theme import (
+    NO_THEME_MESSAGE,
+    NoThemeError,
+    Theme,
+    ThemeLoader,
+    ThemeNotFoundError,
+)
 from pacman.scenes.maze_preview_scene import MazePreviewScene
 from pacman.scenes.menu_scene import (
     BUTTON_LEAVE,
@@ -87,14 +93,10 @@ class App:
                 pygame.mixer.init()
         self._theme: Theme | None = None
         try:
-            self._theme = ThemeLoader.load(theme)
-        except ThemeNotFoundError:
-            # T202 supplies the default assets. The diagnostic scene works before then.
-            if theme != DEFAULT_THEME_NAME:
-                # D-050: a missing (e.g. local gitignored) theme falls back to the default.
-                _LOG.warning("Theme %r was not found; using %r", theme, DEFAULT_THEME_NAME)
-                self._theme = ThemeLoader.load(DEFAULT_THEME_NAME)
-            elif maze_preview:
+            self._theme = self._first_theme(theme)
+        except NoThemeError:
+            # The test pattern needs no theme; everything else reports how to create one.
+            if not test_pattern:
                 raise
         self._scores = ScoreKeeper()
         # --seed seeds the test pattern and the games (whose replays record it).
@@ -194,6 +196,24 @@ class App:
             # Redraw the screen with the new theme's font and colours.
             selected = 0 if self._settings_scene is None else self._settings_scene.selected
             self._scenes.switch(self._open_settings(self._theme, selected))
+
+    @staticmethod
+    def _first_theme(name: str) -> Theme:
+        """Load ``name``, else the default theme, else the first local theme (D-050, T716).
+
+        Raises:
+            NoThemeError: No theme folder exists (a fresh clone ships none).
+        """
+        candidates = [name, DEFAULT_THEME_NAME, *ThemeLoader.available()]
+        for candidate in dict.fromkeys(candidates):
+            try:
+                theme = ThemeLoader.load(candidate)
+            except ThemeNotFoundError:
+                continue
+            if candidate != name:
+                _LOG.warning("Theme %r was not found; using %r", name, candidate)
+            return theme
+        raise NoThemeError
 
     @staticmethod
     def _load_theme(name: str) -> Theme | None:
@@ -362,7 +382,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--seed", type=int, help=f"random seed (default: {_DEFAULT_SEED} pattern, {RNG_SEED} game)"
     )
-    parser.add_argument("--theme", help="packaged presentation theme; default: saved setting")
+    parser.add_argument("--theme", help="local presentation theme folder; default: saved setting")
     parser.add_argument(
         "--fullscreen",
         action=argparse.BooleanOptionalAction,
@@ -396,6 +416,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             test_pattern=args.test_pattern,
             audio=args.screenshot is None,
         )
+    except NoThemeError:
+        parser.exit(1, f"{NO_THEME_MESSAGE}\n")
     except ThemeError as exc:
         parser.error(str(exc))
     if args.screenshot is None:

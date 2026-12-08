@@ -1,4 +1,3 @@
-import contextlib
 import itertools
 from dataclasses import dataclass, replace
 from typing import cast
@@ -25,8 +24,8 @@ from pacman.domain.world import World
 from pacman.rendering.hud_view import TWO_UP_COL, HudView
 from pacman.rendering.maze_view import MazeView
 from pacman.rendering.text import BitmapFont
-from pacman.resources.manifest import ThemeError
 from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader
+from tests.support.local_themes import load_local_theme
 
 _THEME = ThemeLoader.load(DEFAULT_THEME)
 _TEXT = _THEME.colors["text"]
@@ -34,7 +33,7 @@ _ACCENT = _THEME.colors["text_accent"]
 _RED = _THEME.colors["text_red"]
 _MIN_WALL_MARGIN = 4  # px of free corridor between a wall and the text
 _MIN_GAME_OVER_MARGIN = (
-    1  # px: two blank tiles leave 2/3 px (placeholder) and 5/4 px (original), D-058
+    1  # px: two blank tiles leave 2/3 px (synthetic test theme) and 5/4 px (original), D-058
 )
 _MIN_WORD_GAP = 8  # px between GAME and OVER: at least one blank tile
 
@@ -170,8 +169,9 @@ def _ink_and_walls(theme: Theme, flow: GameFlow) -> tuple[list[int], int, int]:
 
 def _themes() -> list[Theme]:
     themes = [_THEME]
-    with contextlib.suppress(ThemeError):
-        themes.append(ThemeLoader.load("original"))  # local, gitignored (D-052)
+    local = load_local_theme("original")  # the user's local theme, if present (D-052)
+    if local is not None:
+        themes.append(local)
     return themes
 
 

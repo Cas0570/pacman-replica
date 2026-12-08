@@ -127,7 +127,7 @@ def test_theme_maze_image_replaces_generated_walls_and_flashes() -> None:
     assert tuple(surface.get_at((3, 3)))[:3] == base.colors["wall_flash"]
 
 
-def test_placeholder_maze_png_renders_like_the_generated_walls() -> None:
+def test_maze_png_of_generated_walls_renders_like_the_code_fallback() -> None:
     # D-051: maze.png and the code fallback draw identical classic-maze walls.
     maze = Maze.classic()
     packaged = ThemeLoader.load(DEFAULT_THEME)
@@ -165,7 +165,7 @@ def _open_run(surface: pygame.Surface, start: tuple[int, int], step: tuple[int, 
     return count
 
 
-def test_placeholder_pellets_are_centred_between_the_generated_wall_lines() -> None:
+def test_default_pellets_are_centred_between_the_generated_wall_lines() -> None:
     # D-054: measured against the wall pixels, not the tile edges; one-tile-wide corridors.
     maze = Maze.from_rows(
         ("#########", "#.o.....#", "#######.#", "#######.#", "#######.#", "#########"),
@@ -230,7 +230,7 @@ def test_pellet_view_applies_the_manifest_pellet_style() -> None:
 
 
 def test_pellet_sprites_draw_the_same_pixels_as_the_numeric_fallback() -> None:
-    # D-054: the placeholder's sheet pictures equal what the code defaults draw.
+    # D-054: the synthetic theme's sheet pictures equal what the code defaults draw.
     maze = Maze.from_rows((".o.",), row_offset=1)
     theme = dataclasses.replace(ThemeLoader.load(DEFAULT_THEME), maze_image=None)
     assert theme.manifest.pellet_sprites.dot is not None

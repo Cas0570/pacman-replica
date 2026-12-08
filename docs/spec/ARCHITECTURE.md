@@ -98,7 +98,7 @@ src/pacman/
 │   ├── scene_manager.py         SceneManager                                       T006
 │   ├── title_scene.py           TitleScene                                         T701
 │   └── play_scene.py            PlayScene                                          T303+
-└── assets/themes/placeholder/   generated original theme                           T202, T601
+└── assets/themes/<name>/        local, gitignored themes (none tracked; tools/make_theme) T716
 ```
 
 ## 4 Class design

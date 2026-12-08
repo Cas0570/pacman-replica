@@ -1,7 +1,16 @@
-"""Generate the packaged geometric theme without starting a display or mixer."""
+"""Build a small synthetic theme folder for tests (T716).
 
-import argparse
+The art is our own geometric shapes, drawn in code (formerly the packaged
+placeholder theme): 16 x 16 sprite cells on an 8-column sheet, score popups and
+pellet pictures below the frames, an 8 x 8 bitmap font, the generated wall art
+as ``maze.png`` and short synthesized tones as sounds. Nothing here comes from a
+user's theme.
+"""
+
 import json
+import math
+import wave
+from array import array
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -13,13 +22,31 @@ from pacman.domain.enums import BonusKind, GhostId
 from pacman.domain.maze import Maze
 from pacman.rendering.maze_view import render_wall_art
 from pacman.resources.manifest import AnimationManifest, ThemeManifest
-from tools.make_placeholder_sounds import SOUND_KEYS, write_sounds
 
-_THEME_DIR = Path(__file__).resolve().parents[1] / "src/pacman/assets/themes/placeholder"
+SYNTHETIC_THEME_TITLE = "Synthetic"
+SOUND_KEYS = (
+    "munch_a",
+    "munch_b",
+    "energizer",
+    "fright_loop",
+    "eyes_loop",
+    "siren_1",
+    "siren_2",
+    "siren_3",
+    "siren_4",
+    "siren_5",
+    "ghost_eaten",
+    "bonus_eaten",
+    "extra_life",
+    "death",
+    "game_start",
+)
+_SAMPLE_RATE = 22_050
+_PEAK = 12_000
+
 _FRAME = 16
 _GLYPH = 8
 _SHEET_COLUMNS = 8
-_PREVIEW_SCALE = 4
 _WHITE = "#F5FAFF"
 _LIME = "#A6E541"
 _INK = "#142035"
@@ -227,7 +254,7 @@ def _gem(kind: BonusKind) -> pygame.Surface:
     return frame
 
 
-def _clips() -> list[_Clip]:
+def clips() -> list[_Clip]:
     return [
         *(
             _Clip(
@@ -298,7 +325,7 @@ def draw_pellets(sheet: pygame.Surface, top: int) -> None:
     pygame.draw.circle(sheet, color, (8 + 4, top + 4), 4)
 
 
-def _write_sprites(
+def write_sprites(
     folder: Path, clips: Sequence[_Clip]
 ) -> tuple[dict[str, AnimationManifest], dict[str, tuple[int, int, int, int]], int]:
     frame_count = sum(len(clip.frames) for clip in clips)
@@ -326,25 +353,34 @@ def _write_sprites(
     return animations, points, pellet_top
 
 
-def write_original_art(folder: Path) -> None:
+def write_wall_art(folder: Path) -> None:
     """Write ``maze.png``: the generated wall outlines of the classic maze (D-051)."""
     art = render_wall_art(Maze.classic(), _rgb(_COLORS["wall"]))
     pygame.image.save(art, folder / "maze.png")
 
 
-def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    animations, points, pellet_top = _write_sprites(folder, clips)
-    font = pygame.Surface((_GLYPH * len(_GLYPHS), _GLYPH), pygame.SRCALPHA)
-    for index, char in enumerate(_GLYPHS):
-        _draw_glyph(font, char, (index * _GLYPH + 1, 0), _WHITE)
-    pygame.image.save(font, folder / "font.png")
+def write_sounds(folder: Path) -> None:
+    """Write one short whole-cycle tone per sound key as 16-bit mono ``<key>.wav``."""
+    for index, key in enumerate(SOUND_KEYS):
+        frames = round(0.05 * _SAMPLE_RATE)
+        cycles = 4 + index  # a whole number of cycles: loops join without a click
+        samples = array(
+            "h",
+            (round(_PEAK * math.sin(2 * math.pi * cycles * i / frames)) for i in range(frames)),
+        )
+        with wave.open(str(folder / f"{key}.wav"), "wb") as sound:
+            sound.setparams((1, 2, _SAMPLE_RATE, 0, "NONE", "not compressed"))
+            sound.writeframes(samples.tobytes())
 
-    write_sounds(folder)
-    write_original_art(folder)
 
-    data = {
-        "name": "Placeholder",
+def synthetic_manifest(
+    pellet_top: int,
+    animations: dict[str, AnimationManifest],
+    points: dict[str, tuple[int, int, int, int]],
+) -> dict[str, object]:
+    """Return the manifest dictionary of the synthetic theme."""
+    return {
+        "name": SYNTHETIC_THEME_TITLE,
         "version": 1,
         "sprite_sheet": {"file": "sprites.png", "frame_size": [_FRAME, _FRAME]},
         "animations": {key: asdict(animation) for key, animation in animations.items()},
@@ -365,41 +401,19 @@ def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
         "colors": _COLORS,
         "sounds": {key: f"{key}.wav" for key in SOUND_KEYS},
     }
-    manifest = json.dumps(data, indent=2) + "\n"
+
+
+def build_synthetic_theme(folder: Path) -> Path:
+    """Write a complete, valid theme into ``folder`` (created if needed) and return it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    animations, points, pellet_top = write_sprites(folder, clips())
+    font = pygame.Surface((_GLYPH * len(_GLYPHS), _GLYPH), pygame.SRCALPHA)
+    for index, char in enumerate(_GLYPHS):
+        _draw_glyph(font, char, (index * _GLYPH + 1, 0), _WHITE)
+    pygame.image.save(font, folder / "font.png")
+    write_sounds(folder)
+    write_wall_art(folder)
+    manifest = json.dumps(synthetic_manifest(pellet_top, animations, points), indent=2) + "\n"
     ThemeManifest.from_dict(json.loads(manifest), folder)
     (folder / "manifest.json").write_text(manifest, encoding="utf-8", newline="\n")
-
-
-def _preview(path: Path, clips: Sequence[_Clip]) -> None:
-    label_width = max(len(clip.key) for clip in clips) * _GLYPH
-    row_height = _FRAME + 3
-    frame_stride = _FRAME + 2
-    frames_width = label_width + max(len(clip.frames) for clip in clips) * frame_stride
-    width = max(frames_width, len(_GLYPHS) * _GLYPH) + 8
-    sheet = pygame.Surface((width, (len(clips) + 1) * row_height))
-    sheet.fill(_COLORS["background"])
-    for index, clip in enumerate(clips):
-        y = index * row_height
-        pygame.draw.rect(sheet, "#182437", (2, y + 1, width - 4, _FRAME))
-        for col, char in enumerate(clip.key.upper()):
-            _draw_glyph(sheet, char, (5 + col * _GLYPH, y + 6), _WHITE)
-        for col, frame in enumerate(clip.frames):
-            sheet.blit(frame, (label_width + 6 + col * frame_stride, y + 1))
-    for col, char in enumerate(_GLYPHS):
-        _draw_glyph(sheet, char, (5 + col * _GLYPH, len(clips) * row_height + 6), _WHITE)
-    size = (sheet.get_width() * _PREVIEW_SCALE, sheet.get_height() * _PREVIEW_SCALE)
-    pygame.image.save(pygame.transform.scale(sheet, size), path)
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--preview", type=Path, help="save a 4x contact sheet")
-    args = parser.parse_args()
-    clips = _clips()
-    _write_theme(_THEME_DIR, clips)
-    if args.preview is not None:
-        _preview(args.preview, clips)
-
-
-if __name__ == "__main__":
-    main()
+    return folder

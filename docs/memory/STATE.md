@@ -2,8 +2,8 @@
 
 ## Now
 - Phase: P7 — Polish
-- Active task: none (T715 in review)
-- Waiting for review: T505 feedback 3 (GAME  OVER two spaces, D-058 am. 1), T715 (replay recording, store, list and playback screens, D-063)
+- Active task: none (T716 in review)
+- Waiting for review: T505 feedback 3 (GAME  OVER two spaces, D-058 am. 1), T715 (replay recording, store, list and playback screens, D-063), T716 (theme creator from one zip, placeholder removed, D-064)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -12,10 +12,11 @@
 
 ## Open questions for the user
 - (T704: CLAUDE.md hard rule 4 should cite D-003/D-004 instead of D-015, and the Map should list FIDELITY_AUDIT.md; the user applies these edits.)
+- (T716: CLAUDE.md Map should list `docs/theme_template/` and `tools/make_theme.py`; hard rule 4 could add "the repo ships no theme; arcade-derived files only in gitignored local themes (D-050, D-064)". T705: the wheel ships no theme, so installed users need a theme location outside the package.)
 
 ## Notes for the next session
 - Views can iterate over PelletField for remaining (TilePos, PelletKind) pairs.
-- The packaged placeholder theme is available. Frightened and flashing clips use the shared manifest keys.
+- T716 (D-064): no theme is tracked; build one with `uv run python -m tools.make_theme ZIP [--name N]` (template: `docs/theme_template/`, `--template DIR`). Tests use `tests/support/synthetic_theme.py` via `ThemeLoader.use_root` (conftest; fixture `themes_root`); `load_local_theme` reads a user theme if present. App: selected -> `original` -> first present, else `NoThemeError` (exit 1, `NO_THEME_MESSAGE`).
 - Rendering helpers consume the loaded theme surfaces and manifest. BitmapFont.width returns native pixels.
 - T204 adds cached normal and flashing maze surfaces and a live PelletView. Call MazeView.update once per simulation tick while flashing.
 - T301 adds Actor and TickContext. Actor construction and reset take a PixelPos. Subclasses check passability before using the one-pixel movement helper.
@@ -39,21 +40,21 @@
 - T706 adds `Intent.invincible_toggle` (F2), `world.invincible` (settable; PlayScene toggles it, `GameFlow.new_game` clears it) and `CollisionResolver.resolve(..., invincible=)`; the debug overlay appends " INVINCIBLE" to the mode name.
 - T505 adds `rendering/hud_view.py` `HudView(flow, theme, font)` (drawn last-but-debug in PlayScene): 1UP/HIGH SCORE, reserve lives (lives-1) and last 7 level icons bottom strip, READY!/GAME OVER row 20, ghost points during GHOST_EATEN. Death/level-clear visuals stay in T506. 1UP blinks via `draw(surface, tick)`, `ONE_UP_BLINK_TICKS` 16 (est.).
 - T506: `PlayerView.update_death(dying)` each tick (PlayScene); PlayScene calls `maze_view.set_flashing(phase.is_maze_flashing)` and `update()` every tick. Death clip (40 ticks) holds its last frame for the rest of the 90-tick DYING animation.
-- T601 adds `tools/make_placeholder_sounds.py` (`python -m tools.make_placeholder_sounds`; the theme generator calls it too, run with `-m`). WAVs are flat in the theme folder (`<key>.wav`), as the manifest already says; loops are whole-cycle.
+- WAVs are flat in the theme folder (`<key>.wav`); loops are whole clips.
 - T602 adds `audio/` `SoundManager(player, bus, flow, volume)` (D-045): `update()` once per tick after publishing events; `toggle_mute()`; `SoundPlayer` Protocol. PlayScene(theme, bus, player, volume) exposes `sounds`. T702 passes the saved volume; the mixer is initialised in `App(audio=True)` only.
 - T701 adds `scenes/title_scene.py` `TitleScene(theme, scores, on_start)`; `Scene.escape_quits` (False in PlayScene: ESC calls `on_exit`); `PlayScene(..., *, scores, on_exit)` with P pause (`is_paused`, `SoundManager.silence_loop`). App owns the shared `ScoreKeeper` and switches Title/Play; `PROMPT_BLINK_TICKS` 30 (est.).
 - T702 adds `config/settings.py` (`Settings`, `load_settings`, `save_settings`; `~/.pacman-replica/settings.json`), `KeyboardController(bindings)`, `PlayScene(key_bindings=)`, `App(settings=, settings_path=, fullscreen=)`; F11 toggles and saves fullscreen; CLI flags (`--scale/--theme/--fullscreen/--no-fullscreen`) override for one run and are not saved. tests/conftest.py redirects the default settings path.
 - T703/T715: `domain/replay.py` `InputRecorder`/`Recording` (`to_json`/`from_json`, `has_player_input`)/`InputReplayer` (`new_game`, `step`, `replay(maze, scores)`)/`world_state_hash`; golden hash in tests/domain/test_replay.py (ARCHITECTURE 7). T715 (D-063): `PlayScene(seed=, on_game_end=)`, App saves via `data/replay_store.py` `ReplayStore` (`REPLAY_DIR`, cap 50); `ReplayListScene`, `ReplayScene`; `rendering/game_views.py` `GameViews` shared by play/replay.
 - T704 adds `docs/memory/FIDELITY_AUDIT.md` (section -> tests map, (est.) review table, deviations). Tests now parse MECHANICS 3.1, 3.2 and 14 tables and compare them with levels.py/constants.py; MECHANICS 14's second table (presentation-only est. values) is checked against sound_manager/title_scene (D-049).
-- T707 (D-050, D-051): `Theme.maze_image` (optional `maze.png`) is the wall art; the placeholder ships a generated one (`render_wall_art`, regenerate via `tools/make_placeholder_theme.py`). Local theme `src/pacman/assets/themes/original/` is gitignored; build with `uv run python -m tools.make_original_theme SOURCE.png` (D-052: maze walls, door offset via manifest `door_offset_y`, sprites on the source grid). Tests that need generated walls pass `maze_image=None`.
+- T707 (D-050, D-051): `Theme.maze_image` (optional `maze.png`) is the wall art; the synthetic test theme ships a generated one (`render_wall_art`). Local themes are gitignored (D-052, D-064: door offset via manifest `door_offset_y`). Tests that need generated walls pass `maze_image=None`.
 - T708 feedback (D-053): optional manifest keys `points` (popup rects, `rendering/points_popup.py` `PointsPopup`, font fallback) and `player.round`; `PlayerView.update_ready(ready)` is called by PlayScene each tick.
-- T708 feedback 2 (D-054): optional manifest key `pellets` (`PelletStyle`: `dot_size`, `dot_offset`, `energizer_rows`); `PelletView` reads it, defaults equal the placeholder. `tools/make_original_theme.py` measures the values from the source maze. Feedback 3: optional manifest key `pellet_sprites` (`dot`/`energizer`: `rect` on the sheet + tile `offset`); `PelletView` prefers it over `pellets`. Placeholder sheet has an extra bottom row (generator `draw_pellets`); the original build adds a 16 px row (`cut_pellets`). Blink rate stays the code constant.
-- T708 feedback 5 (D-055): the original build blanks every sheet pixel outside manifest rects (`used_rects`, `blank_unused`); positions unchanged.
-- T709 (D-056): optional `font.blocks` (colour to glyph row; exact colour draws that block untinted). Build the local theme with `uv run python -m tools.make_original_theme SOURCE.zip` (zip holds sprites.png + font.png).
-- T710 (D-057): optional `attract` manifest section (`AttractManifest`); `TitleScene.stage`; the title draws a static `2UP` (col 22; not the HUD). Rebuild the original theme to get the arcade strings.
+- T708 feedback 2 (D-054): optional manifest key `pellets` (`PelletStyle`: `dot_size`, `dot_offset`, `energizer_rows`); `PelletView` reads it, defaults equal the synthetic test theme. Feedback 3: optional manifest key `pellet_sprites` (`dot`/`energizer`: `rect` on the sheet + tile `offset`); `PelletView` prefers it over `pellets`. `make_theme` `build.maze.pellet_color` cuts them onto a new 16 px sheet row. Blink rate stays the code constant.
+- T708 feedback 5 (D-055): `build.sprites.blank_unused` blanks every sheet pixel outside manifest rects; positions unchanged.
+- T709 (D-056): optional `font.blocks` (colour to glyph row; exact colour draws that block untinted). `make_theme` measures them with `build.font.block_rows`.
+- T710 (D-057): optional `attract` manifest section (`AttractManifest`); `TitleScene.stage`; the title draws a static `2UP` (col 22; not the HUD). Strings live only in the theme manifest.
 - T710 feedback (D-057 amended): the scene lays out `NAME---"NICKNAME"` (closing quote under the header's last M, col 22); manifest names are plain; `"` is a required font charset character. Feedback 4 (am. 4): leading `-` on names; language 0 dashes to the M, other languages spaces with the nickname's first letter under the header's N; legend unshifted and centred (cols 10/12/15).
 - T710 feedback 6 (D-057 amendment 6): title labels/scores on the HUD rows 0-1 (shared public constants in hud_view); no 2UP in play; Enter works at any moment again (D-059 am. 3).
 - T711 (D-059, feedback 2): `AttractChase(theme, font)` (`update()`, `draw(surface)`, `finished`, `reset()`) on row 20 between the ghost list and the legend. TitleScene runs `TitleStage`s: names L1, legend, chase, names L2 (legend hidden), legend, chase, PROMPT; Enter at any stage (feedback 4); feedback 3: second-language rows switch one by one (`ATTRACT_REPLACE_STEP_TICKS` 90), header row 5, ghost rows 7/10/13/16 (D-057 am. 10) (`scene.stage`; `prompt_tick`/`legend_tick` are gone). (est.) constants in FIDELITY_AUDIT.
-- T712 (D-060): `uv run python -m tools.make_original_sounds SOURCE_DIR` (needs ffmpeg; run after make_original_theme) writes the user's sounds into the local original theme. Missing: `energizer` (placeholder kept). Unused files: 01 credit, 04 corner munch, 16 coffee break.
+- T712 (D-060): the user's sounds feed the local original theme (now via `make_theme` `build.sounds`, ffmpeg). Missing: `energizer`. Unused files: 01 credit, 04 corner munch, 16 coffee break.
 - T713 (D-061): `MenuScene(theme, buttons)` + `Button(label, on_press)` is the new start scene; Start -> TitleScene(on_back -> menu) -> PlayScene(on_exit -> title). `Scene.escape_quits` is gone; only Leave game / window close quit (`App._quit_requested`). Settings/Replay open `ComingSoonScene` via `App.set_screen_factory(MenuScreen.SETTINGS|REPLAY, factory(theme) -> Scene)`: T714/T715 register theirs (Escape callback: `app.show_menu(theme)`, public since T714). App converts mouse event `pos` to logical pixels.
 - T714 (D-062): `SettingsScene` is the Settings screen; `Settings.starting_lives` -> `ScoreKeeper(starting_lives=)` / `scores.new_game(lives)` / `GameFlow(starting_lives=)`; `Recording.starting_lives` (default 3) for T715; `App.apply_settings`, `App.settings`; `ThemeLoader.available()`.

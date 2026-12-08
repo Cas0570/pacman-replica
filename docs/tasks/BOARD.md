@@ -90,3 +90,4 @@ Next ready task: `uv run python tools/doc.py next`.
 | T713 | Main menu and Escape flow | done | T712 |
 | T714 | Settings screen and starting lives | done | T713 |
 | T715 | Replay recording, saving and playback screen | review | T714 |
+| T716 | Theme creator from one zip; remove the placeholder theme | review | T715 |

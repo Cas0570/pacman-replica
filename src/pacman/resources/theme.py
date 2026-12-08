@@ -5,18 +5,27 @@ from importlib.resources import files
 from importlib.resources.abc import Traversable
 from pathlib import PurePosixPath, PureWindowsPath
 from types import MappingProxyType
+from typing import ClassVar
 
 import pygame
 
 from pacman.resources.manifest import ThemeError, ThemeManifest
 
-DEFAULT_THEME = "placeholder"
+DEFAULT_THEME = "original"
 _THEME_PACKAGE = "pacman.assets.themes"
 _MAZE_IMAGE = "maze.png"
+NO_THEME_MESSAGE = "No theme found: create one with `uv run python -m tools.make_theme your.zip`"
 
 
 class ThemeNotFoundError(ThemeError):
     """Report that the requested packaged theme folder does not exist."""
+
+
+class NoThemeError(ThemeNotFoundError):
+    """Report that no theme folder exists at all (a fresh clone ships none, T716)."""
+
+    def __init__(self) -> None:
+        super().__init__([NO_THEME_MESSAGE])
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,15 +42,35 @@ class Theme:
 
 
 class ThemeLoader:
-    """Load themes from resources in the installed package."""
+    """Load themes from resources in the installed package.
 
-    @staticmethod
-    def available() -> tuple[str, ...]:
+    Theme folders are local and gitignored (D-050, T716); the repository ships none.
+    """
+
+    _root: ClassVar[Traversable | None] = None
+
+    @classmethod
+    def use_root(cls, root: Traversable | None) -> None:
+        """Read theme folders from ``root`` instead of the package (``None`` restores it).
+
+        Tests point the loader at a synthetic theme folder with this.
+        """
+        cls._root = root
+
+    @classmethod
+    def root(cls) -> Traversable:
+        """Return the folder that holds the theme folders."""
+        return files(_THEME_PACKAGE) if cls._root is None else cls._root
+
+    @classmethod
+    def available(cls) -> tuple[str, ...]:
         """Return the names of the theme folders that hold a manifest, sorted.
 
         Local gitignored themes (D-050) are listed only when present.
         """
-        root: Traversable = files(_THEME_PACKAGE)
+        root = cls.root()
+        if not root.is_dir():
+            return ()
         return tuple(
             sorted(
                 entry.name
@@ -50,8 +79,8 @@ class ThemeLoader:
             )
         )
 
-    @staticmethod
-    def load(name: str) -> Theme:
+    @classmethod
+    def load(cls, name: str) -> Theme:
         """Load a theme, decoding sounds only when the mixer is ready.
 
         A theme folder may hold an optional ``maze.png`` with transparent wall
@@ -66,7 +95,7 @@ class ThemeLoader:
             or "\0" in name
         ):
             raise ThemeError([f"theme name must be a single folder name: {name!r}"])
-        folder: Traversable = files(_THEME_PACKAGE).joinpath(name)
+        folder = cls.root().joinpath(name)
         if not folder.is_dir():
             raise ThemeNotFoundError([f"theme folder {name!r} was not found"])
 

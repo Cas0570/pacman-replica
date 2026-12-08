@@ -1,0 +1,169 @@
+{
+  "_help": "Fill in and put this file in your theme zip as manifest.json. Keys starting with _ are comments. See README.md.",
+  "name": "My theme",
+  "version": 1,
+  "sprite_sheet": {
+    "_help": "16 x 16 cells; sprites.png is 192 x 160 px (12 columns, 10 rows) in this layout.",
+    "file": "sprites.png",
+    "frame_size": [16, 16]
+  },
+  "animations": {
+    "_help": "Each clip: frames = [column, row] cells of the 16 x 16 grid on sprites.png, ticks_per_frame (60 ticks = 1 s), loop. Layout: see README.md.",
+    "player.move.up": {"frames": [[0, 0], [1, 0], [2, 0]], "ticks_per_frame": 4, "loop": true},
+    "player.move.left": {"frames": [[3, 0], [4, 0], [5, 0]], "ticks_per_frame": 4, "loop": true},
+    "player.move.down": {"frames": [[6, 0], [7, 0], [8, 0]], "ticks_per_frame": 4, "loop": true},
+    "player.move.right": {"frames": [[9, 0], [10, 0], [11, 0]], "ticks_per_frame": 4, "loop": true},
+    "player.round": {"frames": [[0, 1]], "ticks_per_frame": 1, "loop": true},
+    "player.death": {
+      "frames": [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1]],
+      "ticks_per_frame": 4,
+      "loop": false
+    },
+    "ghost.chaser.move.up": {"frames": [[0, 2], [1, 2]], "ticks_per_frame": 8, "loop": true},
+    "ghost.chaser.move.left": {"frames": [[2, 2], [3, 2]], "ticks_per_frame": 8, "loop": true},
+    "ghost.chaser.move.down": {"frames": [[4, 2], [5, 2]], "ticks_per_frame": 8, "loop": true},
+    "ghost.chaser.move.right": {"frames": [[6, 2], [7, 2]], "ticks_per_frame": 8, "loop": true},
+    "ghost.ambusher.move.up": {"frames": [[0, 3], [1, 3]], "ticks_per_frame": 8, "loop": true},
+    "ghost.ambusher.move.left": {"frames": [[2, 3], [3, 3]], "ticks_per_frame": 8, "loop": true},
+    "ghost.ambusher.move.down": {"frames": [[4, 3], [5, 3]], "ticks_per_frame": 8, "loop": true},
+    "ghost.ambusher.move.right": {"frames": [[6, 3], [7, 3]], "ticks_per_frame": 8, "loop": true},
+    "ghost.flanker.move.up": {"frames": [[0, 4], [1, 4]], "ticks_per_frame": 8, "loop": true},
+    "ghost.flanker.move.left": {"frames": [[2, 4], [3, 4]], "ticks_per_frame": 8, "loop": true},
+    "ghost.flanker.move.down": {"frames": [[4, 4], [5, 4]], "ticks_per_frame": 8, "loop": true},
+    "ghost.flanker.move.right": {"frames": [[6, 4], [7, 4]], "ticks_per_frame": 8, "loop": true},
+    "ghost.shy.move.up": {"frames": [[0, 5], [1, 5]], "ticks_per_frame": 8, "loop": true},
+    "ghost.shy.move.left": {"frames": [[2, 5], [3, 5]], "ticks_per_frame": 8, "loop": true},
+    "ghost.shy.move.down": {"frames": [[4, 5], [5, 5]], "ticks_per_frame": 8, "loop": true},
+    "ghost.shy.move.right": {"frames": [[6, 5], [7, 5]], "ticks_per_frame": 8, "loop": true},
+    "ghost.frightened": {"frames": [[0, 6], [1, 6]], "ticks_per_frame": 6, "loop": true},
+    "ghost.flashing": {"frames": [[2, 6], [3, 6]], "ticks_per_frame": 6, "loop": true},
+    "ghost.eyes.up": {"frames": [[4, 6]], "ticks_per_frame": 1, "loop": true},
+    "ghost.eyes.left": {"frames": [[5, 6]], "ticks_per_frame": 1, "loop": true},
+    "ghost.eyes.down": {"frames": [[6, 6]], "ticks_per_frame": 1, "loop": true},
+    "ghost.eyes.right": {"frames": [[7, 6]], "ticks_per_frame": 1, "loop": true},
+    "bonus.cherry": {"frames": [[0, 7]], "ticks_per_frame": 1, "loop": true},
+    "bonus.strawberry": {"frames": [[1, 7]], "ticks_per_frame": 1, "loop": true},
+    "bonus.peach": {"frames": [[2, 7]], "ticks_per_frame": 1, "loop": true},
+    "bonus.apple": {"frames": [[3, 7]], "ticks_per_frame": 1, "loop": true},
+    "bonus.grapes": {"frames": [[4, 7]], "ticks_per_frame": 1, "loop": true},
+    "bonus.starship": {"frames": [[5, 7]], "ticks_per_frame": 1, "loop": true},
+    "bonus.bell": {"frames": [[6, 7]], "ticks_per_frame": 1, "loop": true},
+    "bonus.key": {"frames": [[7, 7]], "ticks_per_frame": 1, "loop": true}
+  },
+  "font": {
+    "_help": "8 x 8 glyphs in charset order, left to right, 16 per row: font.png is 128 x 24 px. Draw them white on transparent; the game tints them.",
+    "file": "font.png",
+    "glyph_size": [8, 8],
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./:\" "
+  },
+  "colors": {
+    "_help": "#RRGGBB. text_red (GAME OVER) is optional. '@font.block.N' uses the N-th measured font colour block.",
+    "background": "#0D1421",
+    "wall": "#537AD0",
+    "door": "#F3A6CC",
+    "pellet": "#FFE9AC",
+    "text": "#F5FAFF",
+    "text_accent": "#A6E541",
+    "text_red": "#F0504B",
+    "wall_flash": "#E1EEFF"
+  },
+  "points": {
+    "_help": "Optional score pop-ups: [x, y, width, height] on sprites.png. A missing value is written with the font.",
+    "200": [0, 128, 24, 8],
+    "400": [24, 128, 24, 8],
+    "800": [48, 128, 24, 8],
+    "1600": [72, 128, 24, 8],
+    "100": [96, 128, 24, 8],
+    "300": [120, 128, 24, 8],
+    "500": [144, 128, 24, 8],
+    "700": [168, 128, 24, 8],
+    "1000": [0, 136, 24, 8],
+    "2000": [24, 136, 24, 8],
+    "3000": [48, 136, 24, 8],
+    "5000": [72, 136, 24, 8]
+  },
+  "pellet_sprites": {
+    "_help": "Optional dot and energizer pictures: rect on sprites.png (up to 8 x 8) and offset inside the 8 x 8 tile.",
+    "dot": {"rect": [0, 144, 8, 8], "offset": [0, 0]},
+    "energizer": {"rect": [8, 144, 8, 8], "offset": [0, 0]}
+  },
+  "door_offset_y": 0,
+  "attract": {
+    "_help": "Optional title introduction: header (needs an M), then per ghost its right-facing clip, text colour and [name, nickname] per language (same count for every ghost). Plain font characters only.",
+    "header": "CHARACTER / NICKNAME",
+    "ghosts": [
+      {
+        "animation": "ghost.chaser.move.right",
+        "color": "#F26875",
+        "lines": [["CHASER", "HUNTER"]]
+      },
+      {
+        "animation": "ghost.ambusher.move.right",
+        "color": "#B390F4",
+        "lines": [["AMBUSHER", "TRAPPER"]]
+      },
+      {
+        "animation": "ghost.flanker.move.right",
+        "color": "#48CDBB",
+        "lines": [["FLANKER", "CIRCLER"]]
+      },
+      {"animation": "ghost.shy.move.right", "color": "#F8B956", "lines": [["SHY", "TIMID"]]}
+    ]
+  },
+  "sounds": {
+    "_help": "Written by the tool as <key>.wav; list kept for reference.",
+    "munch_a": "munch_a.wav",
+    "munch_b": "munch_b.wav",
+    "energizer": "energizer.wav",
+    "fright_loop": "fright_loop.wav",
+    "eyes_loop": "eyes_loop.wav",
+    "siren_1": "siren_1.wav",
+    "siren_2": "siren_2.wav",
+    "siren_3": "siren_3.wav",
+    "siren_4": "siren_4.wav",
+    "siren_5": "siren_5.wav",
+    "ghost_eaten": "ghost_eaten.wav",
+    "bonus_eaten": "bonus_eaten.wav",
+    "extra_life": "extra_life.wav",
+    "death": "death.wav",
+    "game_start": "game_start.wav"
+  },
+  "build": {
+    "_help": "How make_theme cuts your files. Every entry is optional; the values below are the defaults or examples. See README.md.",
+    "sprites": {
+      "_help": "region [x, y, w, h] of sprites.png to use (default: all); transparent: a colour made clear; blank_unused: clear pixels no clip uses.",
+      "transparent": null,
+      "blank_unused": false
+    },
+    "maze": {
+      "_help": "source picture (default maze.png when present); region; top (screen y of the region; default 24 unless 288 px tall); wall_color keeps only those pixels (min_component drops specks); door_color measures door_offset_y; pellet_color cuts the dot and energizer to a new sheet row."
+    },
+    "font": {
+      "_help": "transparent colour; keep: only these characters' cells; block_rows: the charset repeats every N glyph rows in another colour (measured into font.blocks).",
+      "transparent": null
+    },
+    "audio": {
+      "_help": "WAV output: sample rate and peak level (of 32767) every sound is scaled to.",
+      "sample_rate": 44100,
+      "peak": 12000
+    },
+    "sounds": {
+      "_help": "Per sound key: a file name pattern (* and ? allowed) or {file, blip (which audible part, from 0), trim, normalize}. Default: <key>.* . A key without a file becomes silence.",
+      "munch_a": "munch_a.*",
+      "munch_b": "munch_b.*",
+      "energizer": "energizer.*",
+      "fright_loop": "fright_loop.*",
+      "eyes_loop": "eyes_loop.*",
+      "siren_1": "siren_1.*",
+      "siren_2": "siren_2.*",
+      "siren_3": "siren_3.*",
+      "siren_4": "siren_4.*",
+      "siren_5": "siren_5.*",
+      "ghost_eaten": "ghost_eaten.*",
+      "bonus_eaten": "bonus_eaten.*",
+      "extra_life": "extra_life.*",
+      "death": "death.*",
+      "game_start": "game_start.*"
+    }
+  }
+}

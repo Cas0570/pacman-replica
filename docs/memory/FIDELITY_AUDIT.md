@@ -136,7 +136,8 @@ Not implemented (MECHANICS 13): attract/demo mode, intermissions, coin/credit
 screen, 2-player mode, cabinet settings, saving the high score to disk.
 
 Presentation is original by design (D-003, D-004, CLAUDE.md hard rule 4):
-sprites, maze artwork, sounds and font are placeholders, not arcade assets.
+the repository ships no art, font or sound; tests use a synthetic theme drawn in
+code, and themes are built locally by the user with `tools/make_theme.py` (D-064).
 
 ## 5 Detail: tests per section
 

@@ -1,6 +1,5 @@
 import json
 from dataclasses import replace
-from importlib.resources import files
 
 import pygame
 import pytest
@@ -291,7 +290,7 @@ def test_two_up_label_is_drawn_on_the_title_only() -> None:
 
 def test_manifest_rejects_unknown_attract_animation_or_font_characters() -> None:
     theme = ThemeLoader.load(DEFAULT_THEME)
-    folder = files("pacman.assets.themes").joinpath(DEFAULT_THEME)
+    folder = ThemeLoader.root().joinpath(DEFAULT_THEME)
     data = json.loads(folder.joinpath("manifest.json").read_text(encoding="utf-8"))
     data["attract"] = {
         "header": "h~",

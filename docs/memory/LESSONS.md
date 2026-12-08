@@ -20,3 +20,4 @@ Format:
 - **L-009 (T710)** — `str.rindex("N")` on `CHARACTER / NICKNAME` found the second N of NICKNAME, and a test written with the same expression passed. Anchor on the word start, and check a screenshot, not only a test that shares the formula.
 
 - **L-010 (T711)** — A failing test loops over several themes; the failure message does not say which. Print per-theme measurements before blaming the local gitignored theme. Here the placeholder failed because the GAME OVER string gained a second space, contradicting D-058.
+- **L-011 (T716)** — A CLI test that expects `SystemExit` (`main([...])` without `--screenshot`) runs `App.run()` forever once the error stops happening (here: a missing theme began to fall back). Run changed suites under `timeout`, and pass `--screenshot/--ticks` in CLI tests where possible.

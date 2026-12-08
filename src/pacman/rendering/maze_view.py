@@ -95,8 +95,8 @@ def render_wall_art(maze: Maze, color: tuple[int, int, int]) -> pygame.Surface:
     """Render the generated wall outlines on a transparent maze-sized surface.
 
     This is the single source of the original wall style: ``MazeView`` falls back
-    to it when a theme has no ``maze.png``, and ``tools/make_placeholder_theme.py``
-    writes its result as the packaged placeholder's ``maze.png`` (D-051).
+    to it when a theme has no ``maze.png``; the synthetic test theme saves its
+    result as its ``maze.png`` (D-051, D-064).
     """
     art = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
     outline: set[tuple[int, int]] = set()

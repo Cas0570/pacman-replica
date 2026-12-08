@@ -108,7 +108,7 @@ class FontManifest:
 class PelletStyle:
     """Describe where and how a theme draws dots and energizers inside a tile.
 
-    The defaults match the generated placeholder look: a 2 px dot at offset (3, 3)
+    The defaults are a 2 px dot at offset (3, 3)
     and a circle energizer (``energizer_rows`` is ``None``). ``energizer_rows``
     lists the pixel width of each row, top to bottom; every row is centred
     horizontally and the block is centred vertically in the tile.

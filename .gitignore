@@ -28,5 +28,6 @@ Thumbs.db
 # Claude Code: per-project secrets (GITHUB_PAT lives here)
 .claude/settings.local.json
 
-# Local maze-art theme built from a user screenshot (T707, D-050): never commit or package
-/src/pacman/assets/themes/original/
+# Themes are local (D-050, T716): every theme folder, including the user's `original`
+# built from their own source files, stays out of git and out of the wheel.
+/src/pacman/assets/themes/*/

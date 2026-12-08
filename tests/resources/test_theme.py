@@ -1,7 +1,8 @@
 import json
 import shutil
 import wave
-from importlib.resources import files
+from collections.abc import Callable
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from zipfile import Path as ZipPath
 from zipfile import ZipFile
@@ -21,8 +22,8 @@ from pacman.resources.manifest import (
     ThemeError,
     ThemeManifest,
 )
-from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
-from tools.make_placeholder_theme import _clips, _write_sprites, pellet_sprites
+from pacman.resources.theme import DEFAULT_THEME, NO_THEME_MESSAGE, ThemeLoader
+from tests.conftest import SYNTHETIC_ROOT
 
 # ASSETS 3.1
 _DIRECTIONS = tuple(direction.name.lower() for direction in Direction)
@@ -149,10 +150,13 @@ def test_manifest_rejects_a_font_without_room_for_its_charset(theme_folder: Path
         ThemeManifest.from_dict(data, theme_folder)
 
 
+type _UseRoot = Callable[[Traversable | None], None]
+
+
 def test_loader_reads_theme_with_and_without_mixer(
-    theme_folder: Path, monkeypatch: pytest.MonkeyPatch
+    theme_folder: Path, themes_root: _UseRoot
 ) -> None:
-    monkeypatch.setattr("pacman.resources.theme.files", lambda package: theme_folder.parent)
+    themes_root(theme_folder.parent)
     pygame.mixer.quit()
     theme = ThemeLoader.load("sample")
     assert theme.sprite_sheet.get_size() == (16, 16)
@@ -171,31 +175,35 @@ def test_loader_reads_theme_with_and_without_mixer(
         pygame.mixer.quit()
 
 
-def test_loader_handles_zipped_resources(
-    theme_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_loader_handles_zipped_resources(theme_folder: Path, themes_root: _UseRoot) -> None:
     archive_path = theme_folder.parent / "themes.zip"
     with ZipFile(archive_path, "w") as archive:
         for asset in theme_folder.iterdir():
             archive.write(asset, asset.relative_to(theme_folder.parent))
 
     with ZipFile(archive_path) as archive:
-        monkeypatch.setattr("pacman.resources.theme.files", lambda package: ZipPath(archive))
+        themes_root(ZipPath(archive))
         theme = ThemeLoader.load("sample")
         assert theme.sprite_sheet.get_size() == (16, 16)
         assert theme.sound_paths["death"].read_bytes().startswith(b"RIFF")
 
 
-def test_loads_every_packaged_theme() -> None:
-    for folder in files("pacman.assets.themes").iterdir():
-        if folder.is_dir() and folder.joinpath("manifest.json").is_file():
-            assert ThemeLoader.load(folder.name).manifest.name
+def test_loads_every_local_theme(themes_root: _UseRoot) -> None:
+    # ASSETS 5: every theme folder present in the package loads (none in a fresh clone).
+    themes_root(None)
+    for name in ThemeLoader.available():
+        assert ThemeLoader.load(name).manifest.name
+
+
+def test_loads_the_synthetic_test_theme_as_the_default() -> None:
+    assert ThemeLoader.available() == (DEFAULT_THEME,)
+    assert ThemeLoader.load(DEFAULT_THEME).manifest.name == "Synthetic"
 
 
 def test_cli_loads_selected_theme(
-    theme_folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    theme_folder: Path, tmp_path: Path, themes_root: _UseRoot
 ) -> None:
-    monkeypatch.setattr("pacman.resources.theme.files", lambda package: theme_folder.parent)
+    themes_root(theme_folder.parent)
     screenshot = tmp_path / "capture.png"
     args = ["--theme", "sample", "--screenshot", str(screenshot), "--ticks", "0"]
     assert main(args) == 0
@@ -207,26 +215,50 @@ def test_cli_loads_selected_theme(
     assert error.value.code == 2
 
 
-def test_cli_reports_a_missing_theme(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("pacman.resources.theme.files", lambda package: tmp_path)
-    with pytest.raises(SystemExit) as error:
-        main(["--theme", "missing"])
-    assert error.value.code == 2
+def test_cli_explains_how_to_create_a_theme_when_there_is_none(
+    tmp_path: Path, themes_root: _UseRoot, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # T716: a fresh clone ships no theme.
+    themes_root(tmp_path)
+    shot = ["--screenshot", str(tmp_path / "x.png"), "--ticks", "0"]  # never opens a window
+    for args in (["--theme", "missing", *shot], shot):
+        with pytest.raises(SystemExit) as error:
+            main(args)
+        assert error.value.code == 1
+        assert NO_THEME_MESSAGE in capsys.readouterr().err
+    assert "tools.make_theme" in NO_THEME_MESSAGE
 
 
-def test_theme_maze_image_is_optional(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_test_pattern_runs_without_any_theme(tmp_path: Path, themes_root: _UseRoot) -> None:
+    themes_root(tmp_path)
+    shot = tmp_path / "pattern.png"
+    assert main(["--test-pattern", "--screenshot", str(shot), "--ticks", "0"]) == 0
+    assert shot.is_file()
+
+
+def test_a_missing_default_falls_back_to_another_local_theme(
+    tmp_path: Path, themes_root: _UseRoot, caplog: pytest.LogCaptureFixture
+) -> None:
+    shutil.copytree(SYNTHETIC_ROOT / DEFAULT_THEME, tmp_path / "mine")
+    themes_root(tmp_path)
+    app = App()
+    assert app.theme is not None
+    assert "'mine'" in caplog.text
+
+
+def test_theme_maze_image_is_optional(themes_root: _UseRoot, tmp_path: Path) -> None:
     # T707 / D-050: maze.png in a theme folder is optional.
-    shutil.copytree(str(files("pacman.assets.themes").joinpath(DEFAULT_THEME)), tmp_path / "mine")
+    shutil.copytree(SYNTHETIC_ROOT / DEFAULT_THEME, tmp_path / "mine")
     (tmp_path / "mine" / "maze.png").unlink()
-    monkeypatch.setattr("pacman.resources.theme.files", lambda package: tmp_path)
+    themes_root(tmp_path)
     assert ThemeLoader.load("mine").maze_image is None
     image = pygame.Surface((224, 288), pygame.SRCALPHA)
     pygame.image.save(image, str(tmp_path / "mine" / "maze.png"))
     assert ThemeLoader.load("mine").maze_image is not None
 
 
-def test_placeholder_maze_png_matches_the_generator() -> None:
-    # D-051: the packaged maze.png is the generated wall style, byte for pixel.
+def test_synthetic_maze_png_is_the_generated_wall_art() -> None:
+    # D-051: the test theme's maze.png is the generated wall style, byte for pixel.
     theme = ThemeLoader.load(DEFAULT_THEME)
     assert theme.maze_image is not None
     expected = render_wall_art(Maze.classic(), theme.colors["wall"])
@@ -244,22 +276,11 @@ def test_manifest_points_are_optional_and_validated(theme_folder: Path) -> None:
             ThemeManifest.from_dict(data, theme_folder)
 
 
-def test_placeholder_sprite_sheet_matches_the_generator(tmp_path: Path) -> None:
-    # D-053: the packaged score popups and round frame are our own generated art.
+def test_synthetic_sheet_holds_popups_round_frame_and_pellet_cells() -> None:
+    # D-053 / D-054: score popups, the round frame and pellet pictures are on the sheet.
     theme = ThemeLoader.load(DEFAULT_THEME)
-    animations, points, pellet_top = _write_sprites(tmp_path, _clips())
-
-    generated = pygame.image.load(tmp_path / "sprites.png")
-    assert pygame.image.tobytes(generated, "RGBA") == pygame.image.tobytes(
-        theme.sprite_sheet, "RGBA"
-    )
-    assert theme.manifest.points == points
-    # D-054: the pellet pictures are on the sheet where the manifest says.
-    entries = pellet_sprites(pellet_top)
     sprites = theme.manifest.pellet_sprites
     assert sprites.dot is not None and sprites.energizer is not None
-    assert list(sprites.dot.rect) == entries["dot"]["rect"]
-    assert list(sprites.energizer.rect) == entries["energizer"]["rect"]
     # Both pellets are whole 8 x 8 tile cells drawn at the tile's origin; the dot is
     # the 2 x 2 block in the middle of its cell and the cells do not overlap.
     assert tuple(sprites.dot.rect[2:]) == (8, 8) and tuple(sprites.dot.offset) == (0, 0)
@@ -268,8 +289,12 @@ def test_placeholder_sprite_sheet_matches_the_generator(tmp_path: Path) -> None:
     cell = theme.sprite_sheet.subsurface(sprites.dot.rect)
     lit = {(x, y) for x in range(8) for y in range(8) if cell.get_at((x, y)).a}
     assert lit == {(x, y) for x in (3, 4) for y in (3, 4)}
-    assert theme.manifest.animations["player.round"] == animations["player.round"]
-    assert set(points) == {"200", "400", "800", "1600", "100", "300", "500", "700"} | {
+    assert "player.round" in theme.manifest.animations
+    for rect in theme.manifest.points.values():
+        popup = theme.sprite_sheet.subsurface(rect)
+        assert any(popup.get_at((x, y)).a for x in range(rect[2]) for y in range(rect[3]))
+    assert set(theme.manifest.points) == {"200", "400", "800", "1600", "100", "300", "500"} | {
+        "700",
         "1000",
         "2000",
         "3000",
