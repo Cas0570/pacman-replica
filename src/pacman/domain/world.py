@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Final
 
 from pacman.config.constants import (
     DOT_PAUSE_TICKS,
@@ -10,7 +9,6 @@ from pacman.config.constants import (
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
     PLAYER_START,
-    TICK_RATE,
 )
 from pacman.core.direction import Direction
 from pacman.core.geometry import TilePos
@@ -21,6 +19,7 @@ from pacman.domain.actors.player import Player
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import DomainEvent, EnergizerEaten, PelletEaten
+from pacman.domain.ghost_house import GhostHouse
 from pacman.domain.levels import LevelSpec, level_spec
 from pacman.domain.maze import Maze
 from pacman.domain.mode_controller import ModeController
@@ -31,8 +30,6 @@ _POINTS = MappingProxyType({PelletKind.DOT: DOT_POINTS, PelletKind.ENERGIZER: EN
 _PAUSE_TICKS = MappingProxyType(
     {PelletKind.DOT: DOT_PAUSE_TICKS, PelletKind.ENERGIZER: ENERGIZER_PAUSE_TICKS}
 )
-# Temporary until the ghost-house rules (T406): release one waiting ghost every 4 s.
-_TEMP_RELEASE_INTERVAL_TICKS: Final = 4 * TICK_RATE
 
 
 class World:
@@ -51,7 +48,7 @@ class World:
         self.__player = Player(PLAYER_START, Direction.LEFT)
         self.__modes = ModeController(level)
         self.__ghosts = create_ghosts()
-        self.__release_ticks = 0  # temporary until T406
+        self.__house = GhostHouse(level)
         self.__score = 0
 
     @property
@@ -112,9 +109,13 @@ class World:
         # Step 3: move the player (Player skips movement during eating pauses)
         # and eat the pellet on his tile.
         self.__player.tick(self.__context())
-        events.extend(self.__eat_pellet())
-        # Step 4: ghost-house release logic.
-        self.__release_temporarily()
+        pellet_events = self.__eat_pellet()
+        events.extend(pellet_events)
+        # Step 4: ghost-house release logic; the idle timer counts pellet-free ticks
+        # (MECHANICS 9.3-9.5).
+        released = self.__house.on_pellet_eaten() if pellet_events else self.__house.tick()
+        for ghost_id in released:
+            self.__ghosts[ghost_id].release()
         # Step 5: move each ghost in personality order; each sees the moves before it.
         for ghost in self.__ghosts.values():
             ghost.tick(self.__context())
@@ -134,16 +135,6 @@ class World:
         if kind is PelletKind.ENERGIZER:
             events.append(EnergizerEaten(position))
         return events
-
-    def __release_temporarily(self) -> None:
-        """Release the first waiting ghost every 4 s; T406 replaces this rule."""
-        self.__release_ticks += 1
-        if self.__release_ticks < _TEMP_RELEASE_INTERVAL_TICKS:
-            return
-        self.__release_ticks = 0
-        waiting = next((ghost for ghost in self.__ghosts.values() if ghost.is_waiting), None)
-        if waiting is not None:
-            waiting.release()
 
     def __context(self) -> TickContext:
         """Build the read-only view the actors see this tick."""

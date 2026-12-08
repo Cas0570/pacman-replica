@@ -47,8 +47,8 @@ Next ready task: `uv run python tools/doc.py next`.
 | T402 | The four personalities | done | T401 |
 | T403 | Scatter/chase mode controller | done | T005 |
 | T404 | Ghosts in the world, ghost views and debug overlay | done | T402, T403, T303 |
-| T405 | Ghost state machine | review | T404 |
-| T406 | Ghost-house release rules | todo | T405 |
+| T405 | Ghost state machine | done | T404 |
+| T406 | Ghost-house release rules | review | T405 |
 | T407 | Frightened mode | todo | T405 |
 | T408 | Eaten ghosts: eyes and revival | todo | T407, T406 |
 | T409 | Elroy | todo | T406 |

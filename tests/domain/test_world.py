@@ -23,6 +23,7 @@ from pacman.core.intent import NO_INTENT, Intent
 from pacman.domain.actors.ghosts.states import Roaming
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import DomainEvent, EnergizerEaten, ModeChanged, PelletEaten
+from pacman.domain.levels import RELEASE_ORDER, house_dot_limit
 from pacman.domain.maze import Maze
 from pacman.domain.world import World
 
@@ -182,7 +183,7 @@ def test_player_can_be_steered_through_the_tunnel() -> None:
 
 # T404: ghosts roam the world under the mode controller.
 _SCATTER_TICKS_L1 = 7 * 60  # MECHANICS 7: first scatter phase on level 1
-_TEMP_RELEASE_TICKS = 4 * TICK_RATE  # T405 temporary release interval
+_IDLE_RELEASE_TICKS_L1 = 4 * TICK_RATE  # MECHANICS 9.5: idle timer on levels 1-4
 
 
 def test_world_starts_the_ghosts_at_their_start_poses_in_personality_order() -> None:
@@ -217,24 +218,51 @@ def _waiting_ids(world: World) -> list[GhostId]:
     return [ghost_id for ghost_id, ghost in world.ghosts.items() if ghost.is_waiting]
 
 
-def test_temporary_rule_releases_one_ghost_every_four_seconds() -> None:
-    # T405 temporary release rule (replaced by the house rules in T406).
+def test_house_releases_ambusher_at_once_and_the_rest_by_the_idle_timer() -> None:
+    # MECHANICS 9.3: the ambusher's level-1 limit is 0; 9.5: with no pellet eaten
+    # for 4 s the most-preferred waiting ghost is released.
     world = World(Maze.classic())
-    waiting = []
-    for _ in range(3):
-        for _ in range(_TEMP_RELEASE_TICKS):
-            world.step(NO_INTENT)
-        waiting.append(_waiting_ids(world))
+    world.step(NO_INTENT)
+    assert _waiting_ids(world) == [GhostId.FLANKER, GhostId.SHY]
 
-    assert waiting == [[GhostId.FLANKER, GhostId.SHY], [GhostId.SHY], []]
+    since_pellet = 0
+    for _ in range(_TICK_LIMIT):
+        events = world.step(NO_INTENT)
+        since_pellet = 0 if any(isinstance(e, PelletEaten) for e in events) else since_pellet + 1
+        if not world.ghosts[GhostId.FLANKER].is_waiting:
+            break
+
+    assert since_pellet == _IDLE_RELEASE_TICKS_L1
+    assert _waiting_ids(world) == [GhostId.SHY]
+
+
+def test_steady_eating_releases_flanker_and_shy_by_their_personal_counters() -> None:
+    # MECHANICS 9.3: on level 1 the flanker leaves on its 30th pellet; the shy
+    # ghost's counter only starts then, so it leaves 60 pellets later (90 in all).
+    world = World(Maze.classic())
+    eaten = 0
+    released_at: dict[GhostId, int] = {}
+    for _ in range(_TICK_LIMIT):
+        if len(released_at) == len(RELEASE_ORDER):
+            break
+        events = world.step(Intent(direction=_first_step(world, world.pellets.has_pellet)))
+        eaten += sum(isinstance(event, PelletEaten) for event in events)
+        for ghost_id in RELEASE_ORDER:
+            if ghost_id not in released_at and not world.ghosts[ghost_id].is_waiting:
+                released_at[ghost_id] = eaten
+
+    flanker_limit = house_dot_limit(GhostId.FLANKER, 1)
+    assert released_at == {
+        GhostId.AMBUSHER: 0,
+        GhostId.FLANKER: flanker_limit,
+        GhostId.SHY: flanker_limit + house_dot_limit(GhostId.SHY, 1),
+    }
 
 
 def test_released_ghost_leaves_the_house_and_roams() -> None:
     # MECHANICS 9.6: the ambusher is released first and exits facing LEFT.
     world = World(Maze.classic())
     ambusher = world.ghosts[GhostId.AMBUSHER]
-    for _ in range(_TEMP_RELEASE_TICKS):
-        world.step(NO_INTENT)
     for _ in range(_TICK_LIMIT):
         if ambusher.position == HOUSE_EXIT:
             break
@@ -267,23 +295,23 @@ def test_mode_change_is_emitted_and_reverses_every_ghost() -> None:
 
     assert ModeChanged(GhostMode.CHASE) in events
     assert world.mode is GhostMode.CHASE
-    outside = {GhostId.CHASER, GhostId.AMBUSHER}
-    assert _waiting_ids(world) == [GhostId.FLANKER, GhostId.SHY]
+    outside = {GhostId.CHASER, GhostId.AMBUSHER, GhostId.FLANKER}
+    assert _waiting_ids(world) == [GhostId.SHY]
     for ghost_id in outside:
         ghost = world.ghosts[ghost_id]
         assert ghost.reversal_pending or ghost.direction is before[ghost_id].opposite
 
 
 def test_ghost_inside_during_a_mode_change_exits_facing_right() -> None:
-    # MECHANICS 9.6, 5.4: the flanker waits through the 7 s mode change.
+    # MECHANICS 9.6, 5.4: the shy ghost waits through the 7 s mode change.
     world = World(Maze.classic())
-    flanker = world.ghosts[GhostId.FLANKER]
+    shy = world.ghosts[GhostId.SHY]
     for _ in range(_TICK_LIMIT):
-        if not flanker.is_waiting and flanker.position == HOUSE_EXIT:
+        if not shy.is_waiting and shy.position == HOUSE_EXIT:
             break
         world.step(NO_INTENT)
 
-    assert (flanker.position, flanker.direction) == (HOUSE_EXIT, Direction.RIGHT)
+    assert (shy.position, shy.direction) == (HOUSE_EXIT, Direction.RIGHT)
 
 
 def test_chase_targets_follow_the_player() -> None:

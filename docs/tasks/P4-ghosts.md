@@ -60,11 +60,11 @@
 **Files:** `domain/ghost_house.py`, world wiring.
 
 **Done when:**
-- [ ] Personal counters (preferred ghost only, limits per level, kept on life lost, reset per level).
-- [ ] Global counter after life lost: 7 / 17 / 32, switched off at 32 regardless (bug fix).
-- [ ] Idle timer 240 / 180 ticks, reset by every pellet.
-- [ ] `on_pellet_eaten()`, `tick()`, `on_life_lost()`, `restart_level(level)` return the ghosts to release.
-- [ ] Tests for each rule and for the bug-fix scenario (shy ghost already out before 32).
+- [x] Personal counters (preferred ghost only, limits per level, kept on life lost, reset per level).
+- [x] Global counter after life lost: 7 / 17 / 32, switched off at 32 regardless (bug fix).
+- [x] Idle timer 240 / 180 ticks, reset by every pellet.
+- [x] `on_pellet_eaten()`, `tick()`, `on_life_lost()`, `restart_level(level)` return the ghosts to release.
+- [x] Tests for each rule and for the bug-fix scenario (shy ghost already out before 32).
 
 ### T407 — Frightened mode
 **Needs:** T405 · **Spec:** MECHANICS 8.1, 8.2, 8.3, 4.6, 5.4

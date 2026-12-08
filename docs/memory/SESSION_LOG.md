@@ -3,6 +3,14 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T406 (feedback 1)
+- User saw the ambusher leave at once and doubted the flanker's 4 s idle release. Simulated World: ambusher tick 0 (level-1 limit 0), flanker on pellet 30 or 240 ticks after the last pellet, shy on pellet 90 or 240 ticks later. Matches MECHANICS 9.3/9.5; no code change.
+- Added a world test for steady eating (flanker at 30, shy at 30 + 60 pellets). Gate passed with 397 tests.
+
+## 2026-12-08 — T406 (review)
+- Marked T405 done. Added `domain/ghost_house.py` (`GhostHouse`): personal counters, global counter 7/17/32 off at 32 regardless (bug fix 12), idle timer 240/180, `admit()` for T408 (D-036).
+- World uses the house in tick step 4; temporary 4 s release rule removed; world tests now follow the real release ticks. Gate passed with 396 tests.
+
 ## 2026-12-08 — T405 (review)
 - Marked T404 done. Added `ghosts/states.py`: `GhostState` + WaitingInHouse (bounce), LeavingHouse (9.6 path, LEFT/RIGHT memory), Roaming, stubs Frightened/Eyes/EnteringHouse; `Ghost` delegates speed, pixel step, plan, target (D-035).
 - Factory starts ambusher/flanker/shy waiting; World releases one waiting ghost every 4 s (temporary, remove in T406). Gate passed with 369 tests.
@@ -61,11 +69,9 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T101 done and added the pellet field with three domain tests.
 - Quality gate passed with 184 tests.
 
-## 2026-11-30 — T101 (review)
-- Marked T006 done and added the maze model and seven domain tests.
-- Quality gate passed with 181 tests.
-
 ## Archive
+
+- 2026-11-30 — T101 (review): Marked T006 done and added the maze model and seven domain tests. Quality gate passed with 181 tests.
 
 - 2026-11-30 — T006 (review, feedback): Capped the startup scale and resized viewport at 5×. Quality gate passed with 174 tests.
 - 2026-11-30 — T006 (review, feedback): Fit the startup window to a whole scale after the window manager clamps its size. Quality gate passed with 172 tests.
