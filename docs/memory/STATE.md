@@ -4,7 +4,7 @@
 - Phase: P7 — Polish
 - Active task: none
 - Next task: run `tools/doc.py next`
-- Waiting for review: T204 feedback (pellet centring)
+- Waiting for review: T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -46,3 +46,4 @@
 - T702 adds `config/settings.py` (`Settings`, `load_settings`, `save_settings`; `~/.pacman-replica/settings.json`), `KeyboardController(bindings)`, `PlayScene(key_bindings=)`, `App(settings=, settings_path=, fullscreen=)`; F11 toggles and saves fullscreen; CLI flags (`--scale/--theme/--fullscreen/--no-fullscreen`) override for one run and are not saved. tests/conftest.py redirects the default settings path.
 - T703 adds `domain/replay.py`: `InputRecorder(seed)` → `Recording(seed, intents)`, `InputReplayer(recording).replay(maze)` / `.feed(flow, intents)`, `world_state_hash(flow)`. Golden hash in `tests/domain/test_replay.py` (update procedure: ARCHITECTURE 7).
 - T704 adds `docs/memory/FIDELITY_AUDIT.md` (section -> tests map, (est.) review table, deviations). Tests now parse MECHANICS 3.1, 3.2 and 14 tables and compare them with levels.py/constants.py; MECHANICS 14's second table (presentation-only est. values) is checked against sound_manager/title_scene (D-049).
+- T707 (D-050): `ThemeLoader.load(name, local_root=None)` checks `./local_themes/<name>` first; `Theme.maze_image` (optional) replaces generated walls in MazeView. Folder is gitignored; build with `tools/make_local_maze_theme.py`.

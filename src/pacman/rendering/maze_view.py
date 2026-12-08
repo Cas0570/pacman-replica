@@ -19,10 +19,76 @@ from pacman.resources.theme import Theme
 
 _DOOR_HEIGHT = 2
 _DOT_SIZE = 2
+# Presentation only: how many pixels deep inside the neighbouring wall tile the wall
+# outline is drawn. 0 gives an 8 px visible corridor, 1 gives 10 px, 2 gives 12 px.
+_WALL_INSET = 1
 _ENERGIZER_RADIUS = 4
 # MECHANICS 2.2: four full flashes, each with a bright and a normal phase.
 _FLASH_COUNT = 4
 _FLASH_PHASE_TICKS = MAZE_FLASH_TICKS // (_FLASH_COUNT * 2)
+
+
+def _is_wall(maze: Maze, tile: TilePos) -> bool:
+    return maze.tile_type(tile) is TileType.WALL
+
+
+def _line_end(maze: Maze, tile: TilePos, side: Direction, toward: Direction) -> int:
+    """Return how far a wall line reaches past (negative) or stops short of a tile end.
+
+    ``side`` is the wall edge the line follows, ``toward`` the neighbour at one end.
+    A wall there turns the outline outwards to its own line (convex corner), an
+    open tile with open diagonal turns it inwards (concave), else it runs on.
+    """
+    if _is_wall(maze, tile.step(toward)):
+        return -(_WALL_INSET + 1)
+    if not _is_wall(maze, tile.step(toward).step(side)):
+        return _WALL_INSET
+    return 0
+
+
+def _tile_outline(maze: Maze, tile: TilePos) -> set[tuple[int, int]]:
+    """Return the wall-line pixels around one open tile.
+
+    Lines sit ``_WALL_INSET`` pixels deep inside the neighbouring wall tile, so
+    the open tile keeps all 8 pixels free and the visible corridor grows
+    symmetrically, which keeps the 2 px dot centred.
+    """
+    left, top = tile.col * TILE_SIZE, tile.row * TILE_SIZE
+    last = TILE_SIZE - 1
+    near, far = -1 - _WALL_INSET, TILE_SIZE + _WALL_INSET
+    pixels: set[tuple[int, int]] = set()
+    # (side, direction towards the line start, towards the line end, fixed coord, horizontal?)
+    lines = (
+        (Direction.UP, Direction.LEFT, Direction.RIGHT, top + near, True),
+        (Direction.DOWN, Direction.LEFT, Direction.RIGHT, top + far, True),
+        (Direction.LEFT, Direction.UP, Direction.DOWN, left + near, False),
+        (Direction.RIGHT, Direction.UP, Direction.DOWN, left + far, False),
+    )
+    for side, start_dir, end_dir, fixed, horizontal in lines:
+        if not _is_wall(maze, tile.step(side)):
+            continue
+        base = left if horizontal else top
+        start = base + _line_end(maze, tile, side, start_dir)
+        end = base + last - _line_end(maze, tile, side, end_dir)
+        for i in range(start, end + 1):
+            pixels.add((i, fixed) if horizontal else (fixed, i))
+    return pixels
+
+
+def _round_corners(outline: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    """Drop every pixel where the outline turns a right angle, leaving a diagonal step.
+
+    The two remaining neighbours touch diagonally, so each square corner of the
+    maze outline becomes a one pixel bevel that reads as rounded.
+    """
+    rounded = set()
+    for x, y in outline:
+        horizontal = ((x - 1, y) in outline) + ((x + 1, y) in outline)
+        vertical = ((x, y - 1) in outline) + ((x, y + 1) in outline)
+        if horizontal == 1 and vertical == 1:
+            continue
+        rounded.add((x, y))
+    return rounded
 
 
 class MazeView:
@@ -39,6 +105,11 @@ class MazeView:
         for layer, _ in layers:
             layer.fill(colors["background"])
 
+        if theme.maze_image is not None:
+            self._draw_artwork(theme.maze_image, maze, theme)
+            return
+
+        outline: set[tuple[int, int]] = set()
         for row in range(SCREEN_ROWS):
             for col in range(SCREEN_COLS):
                 tile = TilePos(col, row)
@@ -46,27 +117,42 @@ class MazeView:
                 if tile_type is TileType.WALL:
                     continue
 
-                left, top = col * TILE_SIZE, row * TILE_SIZE
-                # Wall lines stay inside the open tile (last pixel row/column), so a
-                # corridor is 6 free pixels wide and an even 2 px dot centres exactly.
-                right = min(left + TILE_SIZE - 1, SCREEN_WIDTH - 1)
-                bottom = min(top + TILE_SIZE - 1, SCREEN_HEIGHT - 1)
-                edges = (
-                    (Direction.UP, (left, top), (right, top)),
-                    (Direction.RIGHT, (right, top), (right, bottom)),
-                    (Direction.DOWN, (left, bottom), (right, bottom)),
-                    (Direction.LEFT, (left, top), (left, bottom)),
-                )
-                for direction, start, end in edges:
-                    if maze.tile_type(tile.step(direction)) is TileType.WALL:
-                        for layer, wall_color in layers:
-                            pygame.draw.line(layer, wall_color, start, end)
+                left = col * TILE_SIZE
+                outline |= _tile_outline(maze, tile)
 
                 if tile_type is TileType.DOOR:
                     for layer, _ in layers:
                         layer.fill(
                             colors["door"],
                             (left, tile.center.y - _DOOR_HEIGHT // 2, TILE_SIZE, _DOOR_HEIGHT),
+                        )
+
+        for x, y in _round_corners(outline):
+            if 0 <= x < SCREEN_WIDTH and 0 <= y < SCREEN_HEIGHT:
+                for layer, wall_color in layers:
+                    layer.set_at((x, y), wall_color)
+
+    def _draw_artwork(self, image: pygame.Surface, maze: Maze, theme: Theme) -> None:
+        """Use a theme's wall artwork (local themes, D-050) instead of generated outlines."""
+        colors = theme.colors
+        flash = pygame.mask.from_surface(image).to_surface(
+            setcolor=colors["wall_flash"], unsetcolor=(0, 0, 0, 0)
+        )
+        self._normal.blit(image, (0, 0))
+        self._bright.blit(flash, (0, 0))
+        for row in range(SCREEN_ROWS):
+            for col in range(SCREEN_COLS):
+                tile = TilePos(col, row)
+                if maze.tile_type(tile) is TileType.DOOR:
+                    for layer in (self._normal, self._bright):
+                        layer.fill(
+                            colors["door"],
+                            (
+                                col * TILE_SIZE,
+                                tile.center.y - _DOOR_HEIGHT // 2,
+                                TILE_SIZE,
+                                _DOOR_HEIGHT,
+                            ),
                         )
 
     def set_flashing(self, enabled: bool) -> None:

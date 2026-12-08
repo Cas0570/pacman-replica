@@ -1,5 +1,6 @@
 import argparse
 import contextlib
+import logging
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
@@ -24,6 +25,8 @@ from pacman.scenes.title_scene import TitleScene
 
 _DEFAULT_SEED = 0
 _MILLISECONDS_PER_SECOND = 1000
+
+_LOG = logging.getLogger(__name__)
 
 
 class App:
@@ -58,7 +61,11 @@ class App:
             self._theme = ThemeLoader.load(theme)
         except ThemeNotFoundError:
             # T202 supplies the default assets. The diagnostic scene works before then.
-            if theme != DEFAULT_THEME_NAME or maze_preview:
+            if theme != DEFAULT_THEME_NAME:
+                # D-050: a missing (e.g. local gitignored) theme falls back to the default.
+                _LOG.warning("Theme %r was not found; using %r", theme, DEFAULT_THEME_NAME)
+                self._theme = ThemeLoader.load(DEFAULT_THEME_NAME)
+            elif maze_preview:
                 raise
         self._scores = ScoreKeeper()
         self._scale = min(run_settings.scale, MAX_SCALE)

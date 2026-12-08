@@ -1,4 +1,5 @@
 import json
+import shutil
 import wave
 from importlib.resources import files
 from pathlib import Path
@@ -8,11 +9,11 @@ from zipfile import ZipFile
 import pygame
 import pytest
 
-from pacman.app import main
+from pacman.app import App, main
 from pacman.core.direction import Direction
 from pacman.domain.enums import BonusKind, GhostId
 from pacman.resources.manifest import ThemeError, ThemeManifest
-from pacman.resources.theme import ThemeLoader
+from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 
 # ASSETS 3.1
 _DIRECTIONS = tuple(direction.name.lower() for direction in Direction)
@@ -167,3 +168,22 @@ def test_cli_reports_a_missing_theme(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     with pytest.raises(SystemExit) as error:
         main(["--theme", "missing"])
     assert error.value.code == 2
+
+
+def test_local_theme_wins_and_supplies_optional_maze_image(tmp_path: Path) -> None:
+    # T707 / D-050: a local theme folder is found first; its maze.png is optional.
+    shutil.copytree(str(files("pacman.assets.themes").joinpath(DEFAULT_THEME)), tmp_path / "mine")
+    assert ThemeLoader.load("mine", tmp_path).maze_image is None
+    image = pygame.Surface((224, 288), pygame.SRCALPHA)
+    pygame.image.save(image, str(tmp_path / "mine" / "maze.png"))
+    assert ThemeLoader.load("mine", tmp_path).maze_image is not None
+    assert ThemeLoader.load(DEFAULT_THEME, tmp_path).maze_image is None
+
+
+def test_missing_theme_falls_back_to_default_with_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    app = App(theme="no_such_local_theme")
+    assert app.theme is not None
+    assert app.theme.manifest.name == ThemeLoader.load(DEFAULT_THEME).manifest.name
+    assert "no_such_local_theme" in caplog.text

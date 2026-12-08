@@ -55,3 +55,17 @@
 - [x] While on, a lethal ghost touch does nothing (no `PlayerDied`); frightened ghosts can still be eaten.
 - [x] The debug overlay shows an "INVINCIBLE" label next to the mode name while it is on.
 - [x] Off by default; resets to off on a new game. Tests: keyboard mapping, collision with the flag on and off.
+
+### T707 — Local maze-art theme (gitignored)
+**Needs:** T204 · **Spec:** ASSETS 1, 2 · ARCHITECTURE 5 · CONVENTIONS 1
+
+**Files:** theme loading (search a local theme folder), `.gitignore`, `pyproject.toml` / build config, a local theme folder (gitignored), tests.
+
+**User decision:** the user explicitly allows a 1:1 recreation of the maze wall artwork from their own reference screenshot (`~/Downloads/Pac-Man_gameplay_(1x_pixel-perfect_recreation).png`) as a **local, gitignored** theme only. This is a scoped exception to hard rule 4 / ASSETS 1 (maze wall artwork only; no sprites, sounds, fonts or logos). Record it in DECISIONS.
+
+**Done when:**
+- [x] DECISIONS entry records the exception and its limits: local theme only, gitignored, never committed, never packaged, never in screenshots under `docs/`.
+- [x] A local theme folder (e.g. `local_themes/`, in `.gitignore`) is found by the theme loader and selectable with `--theme NAME` and in settings; a missing local theme falls back to the default with a logged warning.
+- [x] The local theme's maze image reproduces the reference screenshot's wall artwork on our maze layout (same tile grid; compare against the reference), including the pellet and energizer positions as they look in the reference.
+- [x] Nothing derived from the reference image is tracked by git, included in the wheel (`uv build`) or needed by the tests; the packaged placeholder theme and its rendering are unchanged and the full test suite passes without the local theme.
+- [x] Screenshots of the result stay outside `docs/` (not committed).

@@ -81,3 +81,4 @@ Next ready task: `uv run python tools/doc.py next`.
 | T704 | Fidelity audit | review | T506, T602, T703 |
 | T705 | Performance, packaging and README | todo | T704, T702 |
 | T706 | Invincibility debug key | done | T504 |
+| T707 | Local maze-art theme (gitignored) | review | T204 |

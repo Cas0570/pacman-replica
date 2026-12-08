@@ -1,4 +1,13 @@
-from pacman.config.constants import ENERGIZER_BLINK_TICKS, MAZE_FLASH_TICKS
+import dataclasses
+
+import pygame
+
+from pacman.config.constants import (
+    ENERGIZER_BLINK_TICKS,
+    MAZE_FLASH_TICKS,
+    SCREEN_HEIGHT,
+    SCREEN_WIDTH,
+)
 from pacman.core.geometry import TilePos
 from pacman.domain.maze import Maze
 from pacman.domain.pellets import PelletField
@@ -13,7 +22,7 @@ def test_maze_view_draws_wall_edges_and_door_with_four_flashes() -> None:
     theme = ThemeLoader.load(DEFAULT_THEME)
     view = MazeView(maze, theme)
     surface = VirtualScreen().surface
-    edge = (12, 8)
+    edge = (12, 6)
     door = (20, 20)
     colors = theme.colors
 
@@ -73,10 +82,45 @@ def test_dots_are_centered_in_the_drawn_corridor() -> None:
     surface = VirtualScreen().surface
     MazeView(maze, theme).draw(surface)
     wall, y = theme.colors["wall"], 12
-    free = [x for x in range(8, 16) if surface.get_at((x, y))[:3] != wall]
-    assert (min(free) + max(free)) / 2 == 11.5  # free columns 9..14
+    free = [x for x in range(6, 18) if surface.get_at((x, y))[:3] != wall]
+    assert (min(free), max(free)) == (7, 16)  # 10 free columns, centre 11.5
 
     pellets = PelletField.from_maze(maze)
     PelletView(pellets, theme).draw(surface, 0)
     dot = [x for x in range(8, 16) if surface.get_at((x, y))[:3] == theme.colors["pellet"]]
     assert (min(dot) + max(dot)) / 2 == (min(free) + max(free)) / 2
+
+
+def test_wall_outline_is_inset_and_corners_are_bevelled() -> None:
+    # ASSETS 3.2: lines sit _WALL_INSET (1) px inside the wall tile, so the 8 px tile shows a
+    # 10 px corridor; right-angle turns lose their corner pixel.
+    maze = Maze.from_rows(("###", "#.#", "###"), row_offset=0)
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    surface = VirtualScreen().surface
+    MazeView(maze, theme).draw(surface)
+    wall = theme.colors["wall"]
+
+    def is_wall(x: int, y: int) -> bool:
+        return surface.get_at((x, y))[:3] == wall
+
+    assert not is_wall(6, 6)  # outer top-left corner pixel removed
+    assert is_wall(7, 6) and is_wall(6, 7)  # its neighbours touch diagonally
+    assert is_wall(16, 6) and is_wall(7, 17) and is_wall(17, 16)
+    assert not any(is_wall(x, 12) for x in range(7, 17))
+
+
+def test_theme_maze_image_replaces_generated_walls_and_flashes() -> None:
+    # T707 / D-050: optional wall artwork; flash recolours it.
+    maze = Maze.from_rows(("#####", "#. .#", "##-##", "##H##"), row_offset=0)
+    base = ThemeLoader.load(DEFAULT_THEME)
+    image = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+    image.set_at((3, 3), (1, 2, 3, 255))
+    theme = dataclasses.replace(base, maze_image=image)
+    view = MazeView(maze, theme)
+    surface = VirtualScreen().surface
+    view.draw(surface)
+    assert tuple(surface.get_at((3, 3)))[:3] == (1, 2, 3)
+    assert tuple(surface.get_at((12, 6)))[:3] == base.colors["background"]
+    view.set_flashing(True)
+    view.draw(surface)
+    assert tuple(surface.get_at((3, 3)))[:3] == base.colors["wall_flash"]

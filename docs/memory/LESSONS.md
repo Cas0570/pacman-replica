@@ -16,3 +16,4 @@ Format:
 - **L-006 (T402)** — A task asked for a tile-distance test at squared distance 63, which no pair of integer tiles reaches (63 is not a sum of two squares). Check that boundary values are reachable on the tile grid; test the largest reachable value below the threshold and say so.
 - **L-003 (T701)** — Theme `Sound` objects are shared, so a discarded scene's sounds kept playing over the next scene's. Scenes that start sounds must stop them in `Scene.close()`.
 - **L-007 (T204)** — Centring maths on the tile grid is not proof; measure rendered pixels against the drawn walls. Wall lines on the far tile edge (x = left+8) made an odd 7 px corridor so an even 2 px dot could not centre. Draw wall lines inside the tile (left+7).
+- **L-008 (T204)** — Odd free width (7 px) was the 'nicer' look; both goals (wide look, centred dot) are met by drawing wall lines in the neighbouring wall tile: 8 free px, even.
