@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pygame
 
 from pacman.config.constants import (
@@ -20,8 +22,10 @@ from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader
 _FIRST_SPAWN = 70  # MECHANICS 11.3
 
 
-def _view(bonus: BonusItem) -> tuple[BonusView, Theme]:
+def _view(bonus: BonusItem, *, sprites: bool = False) -> tuple[BonusView, Theme]:
     theme = ThemeLoader.load(DEFAULT_THEME)
+    if not sprites:  # the font fallback path: a theme without score sprites (D-053)
+        theme = replace(theme, manifest=replace(theme.manifest, points={}))
     return BonusView(bonus, theme, BitmapFont(theme.font, theme.manifest.font)), theme
 
 
@@ -87,3 +91,22 @@ def test_removed_item_draws_nothing() -> None:
     bonus.remove()
 
     assert _drawn(view).get_bounding_rect().width == 0
+
+
+def test_eaten_item_shows_the_theme_points_sprite_centred_on_it() -> None:
+    # D-053: the theme's own score sprite replaces the font text.
+    bonus = _spawned()
+    view, theme = _view(bonus, sprites=True)
+    bonus.tick(BONUS_TILE)
+    points = bonus.shown_points
+    assert points is not None
+    x, y, width, height = theme.manifest.points[str(points)]
+
+    surface = _drawn(view)
+
+    left = BONUS_POSITION.x - width // 2
+    top = BONUS_POSITION.y - height // 2
+    assert surface.get_bounding_rect().width > 0
+    assert pygame.image.tobytes(surface.subsurface((left, top, width, height)), "RGBA") == (
+        pygame.image.tobytes(theme.sprite_sheet.subsurface((x, y, width, height)), "RGBA")
+    )

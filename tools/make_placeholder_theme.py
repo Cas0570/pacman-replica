@@ -23,6 +23,12 @@ _PREVIEW_SCALE = 4
 _WHITE = "#F5FAFF"
 _LIME = "#A6E541"
 _INK = "#142035"
+_GHOST_POINTS = ("200", "400", "800", "1600")
+_BONUS_POINTS = (("100", "300", "500", "700"), ("1000", "2000", "3000", "5000"))
+_GHOST_POINTS_COLOR = "#84DBFF"
+_BONUS_POINTS_COLOR = "#F59CC7"
+_POINTS_HEIGHT = 7
+_POINTS_STRIDE = 6  # 5 px glyph plus a 1 px gap
 _COLORS = {
     "background": "#0D1421",
     "wall": "#537AD0",
@@ -149,6 +155,15 @@ def _player(direction: Direction, length: int, width: int) -> pygame.Surface:
     return frame
 
 
+def _player_round() -> pygame.Surface:
+    """Return the full-circle player frame (closed mouth) shown while a round starts."""
+    frame = _frame()
+    body = pygame.Rect((0, 0), (12, 12))
+    body.center = (8, 8)
+    pygame.draw.rect(frame, _LIME, body, border_radius=5)
+    return frame
+
+
 def _death() -> tuple[pygame.Surface, ...]:
     frames = []
     for size in (12, 10, 8, 6):
@@ -216,6 +231,7 @@ def _clips() -> list[_Clip]:
             )
             for direction in Direction
         ),
+        _Clip("player.round", (_player_round(),)),
         _Clip("player.death", _death(), ticks_per_frame=5, loop=False),
         *(
             _Clip(
@@ -243,10 +259,31 @@ def _clips() -> list[_Clip]:
     ]
 
 
-def _write_sprites(folder: Path, clips: Sequence[_Clip]) -> dict[str, AnimationManifest]:
+def _draw_points(
+    sheet: pygame.Surface, y: int, values: Sequence[str], color: str
+) -> dict[str, tuple[int, int, int, int]]:
+    """Draw score popups left to right on one sheet row with the theme's own glyphs."""
+    rects = {}
+    x = 0
+    for value in values:
+        for index, char in enumerate(value):
+            _draw_glyph(sheet, char, (x + index * _POINTS_STRIDE, y), color)
+        width = len(value) * _POINTS_STRIDE - 1
+        rects[value] = (x, y, width, _POINTS_HEIGHT)
+        x += width + 1
+    return rects
+
+
+def _write_sprites(
+    folder: Path, clips: Sequence[_Clip]
+) -> tuple[dict[str, AnimationManifest], dict[str, tuple[int, int, int, int]]]:
     frame_count = sum(len(clip.frames) for clip in clips)
     rows = (frame_count + _SHEET_COLUMNS - 1) // _SHEET_COLUMNS
-    sheet = pygame.Surface((_SHEET_COLUMNS * _FRAME, rows * _FRAME), pygame.SRCALPHA)
+    # Two extra frame rows under the frames hold the score popups (three 8 px lines).
+    sheet = pygame.Surface((_SHEET_COLUMNS * _FRAME, (rows + 2) * _FRAME), pygame.SRCALPHA)
+    points = _draw_points(sheet, rows * _FRAME, _GHOST_POINTS, _GHOST_POINTS_COLOR)
+    for line, values in enumerate(_BONUS_POINTS, start=1):
+        points |= _draw_points(sheet, rows * _FRAME + line * 8, values, _BONUS_POINTS_COLOR)
     animations = {}
     index = 0
     for clip in clips:
@@ -260,7 +297,7 @@ def _write_sprites(folder: Path, clips: Sequence[_Clip]) -> dict[str, AnimationM
             tuple(coordinates), clip.ticks_per_frame, clip.loop
         )
     pygame.image.save(sheet, folder / "sprites.png")
-    return animations
+    return animations, points
 
 
 def write_original_art(folder: Path) -> None:
@@ -271,7 +308,7 @@ def write_original_art(folder: Path) -> None:
 
 def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    animations = _write_sprites(folder, clips)
+    animations, points = _write_sprites(folder, clips)
     font = pygame.Surface((_GLYPH * len(_GLYPHS), _GLYPH), pygame.SRCALPHA)
     for index, char in enumerate(_GLYPHS):
         _draw_glyph(font, char, (index * _GLYPH + 1, 0), _WHITE)
@@ -286,6 +323,7 @@ def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
         "sprite_sheet": {"file": "sprites.png", "frame_size": [_FRAME, _FRAME]},
         "animations": {key: asdict(animation) for key, animation in animations.items()},
         "font": {"file": "font.png", "glyph_size": [_GLYPH, _GLYPH], "charset": "".join(_GLYPHS)},
+        "points": {value: list(rect) for value, rect in points.items()},
         "colors": _COLORS,
         "sounds": {key: f"{key}.wav" for key in SOUND_KEYS},
     }

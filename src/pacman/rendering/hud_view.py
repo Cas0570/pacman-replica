@@ -13,6 +13,7 @@ from pacman.config.constants import (
 from pacman.domain.enums import BonusKind, GamePhaseKind
 from pacman.domain.levels import level_spec
 from pacman.rendering.animation import Animation
+from pacman.rendering.points_popup import PointsPopup
 from pacman.rendering.sprite_sheet import SpriteSheet
 
 if TYPE_CHECKING:
@@ -58,6 +59,7 @@ class HudView:
         self._accent_color = theme.colors["text_accent"]
         sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
         animations = theme.manifest.animations
+        self._popup = PointsPopup(theme, font)
         self._life_icon = Animation(sheet, animations["player.move.left"]).current_frame
         self._level_icons = {
             kind: Animation(sheet, animations[f"bonus.{kind.name.lower()}"]).current_frame
@@ -107,6 +109,4 @@ class HudView:
 
     def _draw_ghost_points(self, surface: pygame.Surface) -> None:
         for event in self._flow.phase.eaten_ghosts:
-            text = str(event.points)
-            col = (event.position.x + 1) // TILE_SIZE - (len(text) + 1) // 2
-            self._font.draw(surface, text, col, event.position.y // TILE_SIZE, self._accent_color)
+            self._popup.draw(surface, event.points, event.position)

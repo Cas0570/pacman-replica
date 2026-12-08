@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pygame
 
 from pacman.config.constants import (
@@ -204,3 +206,44 @@ def test_player_view_plays_the_death_clip_while_dying_and_restarts_it() -> None:
     assert first != alive
     assert later != first
     assert restored == alive
+
+
+def _round_frame(theme: Theme) -> bytes:
+    clip = theme.manifest.animations["player.round"]
+    sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
+    return pygame.image.tobytes(Animation(sheet, clip).current_frame, "RGBA")
+
+
+def _sprite_bytes(view: PlayerView) -> bytes:
+    position = PLAYER_START
+    surface = _drawn(view)
+    rect = (position.x - SPRITE_ANCHOR_X, position.y - SPRITE_ANCHOR_Y, SPRITE_SIZE, SPRITE_SIZE)
+    return pygame.image.tobytes(surface.subsurface(rect), "RGBA")
+
+
+def test_player_view_shows_the_round_frame_in_ready_until_the_first_step() -> None:
+    # The arcade shows the full circle until the first move; the theme names it.
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    world = _world("#" + " " * 26 + "#")
+    view = PlayerView(world.player, theme)
+    view.update_ready(True)
+
+    assert _sprite_bytes(view) == _round_frame(theme)
+
+    world.step(NO_INTENT)
+    view.update()
+    view.update_ready(False)
+
+    assert _sprite_bytes(view) != _round_frame(theme)
+
+
+def test_player_view_without_a_round_key_keeps_the_movement_frame() -> None:
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    animations = {k: v for k, v in theme.manifest.animations.items() if k != "player.round"}
+    bare = replace(theme, manifest=replace(theme.manifest, animations=animations))
+    view = PlayerView(_world(_WALLS).player, bare)
+    before = _sprite_bytes(view)
+
+    view.update_ready(True)
+
+    assert _sprite_bytes(view) == before

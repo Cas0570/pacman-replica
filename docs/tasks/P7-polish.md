@@ -84,3 +84,4 @@
 - [x] The `original` theme's sprite sheet and manifest use the source sprites 1:1 (player, ghosts and their frightened/flashing/eyes looks, bonus items, death animation), cut on the exact source pixel grid with matching frame order and sizes, so anchors and the animation keys in the manifest keep working.
 - [x] The packaged placeholder theme and its tests are unchanged and the full suite passes without the local theme.
 - [x] Screenshots of the result stay outside `docs/`.
+- [x] Feedback: score popups (200..1600, 100..5000) come from theme sprites (`points` manifest key) with the font as fallback; READY draws the full-circle player frame (`player.round`); both themes (D-053).

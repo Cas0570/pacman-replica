@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T708 feedback (review)
+- Optional manifest keys `points` (score popup rects) and `player.round` (D-053): `PointsPopup` draws sprites, font fallback; `PlayerView.update_ready` shows the full circle in READY. Placeholder sheet generates both; `original` takes them from the source sheet.
+
 ## 2026-12-08 — T708 (review)
 - User saved the source sheet; `tools/make_original_theme.py` now builds maze walls (+24 px), sprites (source 16 px grid) and manifest. New optional manifest key `door_offset_y` (original: 2) fixes the door line. Stale theme/tool names fixed.
 

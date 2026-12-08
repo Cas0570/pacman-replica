@@ -46,7 +46,11 @@ def _blit_anchored(surface: pygame.Surface, clip: Animation, actor: Actor) -> No
 
 
 class PlayerView:
-    """Draw the player's movement clip for his facing direction, or the death clip."""
+    """Draw the player's movement clip for his facing direction, or the death clip.
+
+    While a round starts (READY, until the first step) the optional ``player.round``
+    frame shows the full circle; without that key the movement clip is used.
+    """
 
     def __init__(self, player: Player, theme: Theme) -> None:
         self._player = player
@@ -54,6 +58,22 @@ class PlayerView:
         sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
         self._death = Animation(sheet, theme.manifest.animations["player.death"])
         self._dying = False
+        round_clip = theme.manifest.animations.get("player.round")
+        self._round = Animation(sheet, round_clip) if round_clip is not None else None
+        self._start = player.position
+        self._waiting = False
+
+    def update_ready(self, ready: bool) -> None:
+        """Show the full-circle frame while a round starts, until the player first moves.
+
+        Args:
+            ready: Whether the game phase is READY this tick.
+        """
+        if ready:
+            self._start = self._player.position
+            self._waiting = True
+        elif self._player.position != self._start:
+            self._waiting = False
 
     def update_death(self, dying: bool) -> None:
         """Advance the ``player.death`` clip one tick while dying; restart it otherwise.
@@ -76,6 +96,8 @@ class PlayerView:
         """Blit the current frame anchored on the player's center point (ASSETS 3.2)."""
         if self._dying:
             _blit_anchored(surface, self._death, self._player)
+        elif self._waiting and self._round is not None:
+            _blit_anchored(surface, self._round, self._player)
         else:
             self._clips.draw(surface)
 

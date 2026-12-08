@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pacman.config.constants import SPRITE_ANCHOR_X, SPRITE_ANCHOR_Y, TILE_SIZE
+from pacman.config.constants import SPRITE_ANCHOR_X, SPRITE_ANCHOR_Y
 from pacman.domain.enums import BonusKind
 from pacman.rendering.animation import Animation
+from pacman.rendering.points_popup import PointsPopup
 from pacman.rendering.sprite_sheet import SpriteSheet
 
 if TYPE_CHECKING:
@@ -20,8 +21,7 @@ if TYPE_CHECKING:
 class BonusView:
     """Draw the ``bonus.<kind>`` clip while the item is in the maze, then its points.
 
-    The points text is centered on the item's position, on the tile row the
-    item sits in (the bitmap font is tile-aligned).
+    The points sprite (or the bitmap-font fallback) is centred on the item's position.
     """
 
     def __init__(self, bonus: BonusItem, theme: Theme, font: BitmapFont) -> None:
@@ -33,8 +33,7 @@ class BonusView:
             font: The bitmap font for the points text.
         """
         self._bonus = bonus
-        self._font = font
-        self._points_color = theme.colors["text_accent"]
+        self._popup = PointsPopup(theme, font)
         sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
         animations = theme.manifest.animations
         self._clips = {
@@ -56,6 +55,4 @@ class BonusView:
         points = self._bonus.shown_points
         if points is None:
             return
-        text = str(points)
-        col = (position.x + 1) // TILE_SIZE - (len(text) + 1) // 2
-        self._font.draw(surface, text, col, position.y // TILE_SIZE, self._points_color)
+        self._popup.draw(surface, points, position)

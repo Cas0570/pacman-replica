@@ -16,6 +16,7 @@ from pacman.domain.maze import Maze
 from pacman.rendering.maze_view import render_wall_art
 from pacman.resources.manifest import ThemeError, ThemeManifest
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
+from tools.make_placeholder_theme import _clips, _write_sprites
 
 # ASSETS 3.1
 _DIRECTIONS = tuple(direction.name.lower() for direction in Direction)
@@ -199,6 +200,36 @@ def test_placeholder_maze_png_matches_the_generator() -> None:
     assert theme.maze_image is not None
     expected = render_wall_art(Maze.classic(), theme.colors["wall"])
     assert pygame.image.tobytes(theme.maze_image, "RGBA") == pygame.image.tobytes(expected, "RGBA")
+
+
+def test_manifest_points_are_optional_and_validated(theme_folder: Path) -> None:
+    data = json.loads((theme_folder / "manifest.json").read_text(encoding="utf-8"))
+    assert not ThemeManifest.from_dict(data, theme_folder).points
+    data["points"] = {"200": [0, 0, 15, 7]}
+    assert ThemeManifest.from_dict(data, theme_folder).points == {"200": (0, 0, 15, 7)}
+    for bad in ({"201": [0, 0, 1, 1]}, {"200": [0, 0, 17, 7]}, {"200": [0, 0, 1]}):
+        data["points"] = bad
+        with pytest.raises(ThemeError, match="points"):
+            ThemeManifest.from_dict(data, theme_folder)
+
+
+def test_placeholder_sprite_sheet_matches_the_generator(tmp_path: Path) -> None:
+    # D-053: the packaged score popups and round frame are our own generated art.
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    animations, points = _write_sprites(tmp_path, _clips())
+
+    generated = pygame.image.load(tmp_path / "sprites.png")
+    assert pygame.image.tobytes(generated, "RGBA") == pygame.image.tobytes(
+        theme.sprite_sheet, "RGBA"
+    )
+    assert theme.manifest.points == points
+    assert theme.manifest.animations["player.round"] == animations["player.round"]
+    assert set(points) == {"200", "400", "800", "1600", "100", "300", "500", "700"} | {
+        "1000",
+        "2000",
+        "3000",
+        "5000",
+    }
 
 
 def test_missing_theme_falls_back_to_default_with_warning(

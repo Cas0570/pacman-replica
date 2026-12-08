@@ -1,7 +1,7 @@
 import re
 import struct
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.resources.abc import Traversable
 from pathlib import PurePosixPath, PureWindowsPath
 from types import MappingProxyType
@@ -44,6 +44,21 @@ _SOUNDS = (
     "death",
     "game_start",
 )
+_POINT_VALUES = (
+    "200",
+    "400",
+    "800",
+    "1600",
+    "100",
+    "300",
+    "500",
+    "700",
+    "1000",
+    "2000",
+    "3000",
+    "5000",
+)
+_RECT_LENGTH = 4
 _PNG_HEADER = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
 
 
@@ -87,6 +102,10 @@ class ThemeManifest:
 
     ``door_offset_y`` (optional manifest key) moves the ghost-house door bar down
     from the default position (tile centre minus one pixel) to match wall art.
+    ``points`` (optional) maps a score popup value (``"200"`` ... ``"5000"``) to
+    its ``(x, y, width, height)`` pixel rect on the sprite sheet; a missing value
+    is drawn with the bitmap font instead (D-053). An optional ``player.round``
+    animation is the full-circle frame shown while a round starts.
     """
 
     name: str
@@ -97,6 +116,9 @@ class ThemeManifest:
     colors: Mapping[str, str]
     sounds: Mapping[str, str]
     door_offset_y: int = 0
+    points: Mapping[str, tuple[int, int, int, int]] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
     @classmethod
     def from_dict(cls, data: object, base_path: Traversable) -> "ThemeManifest":
@@ -120,6 +142,7 @@ class ThemeManifest:
         if type(door_offset_y) is not int or not 0 <= door_offset_y < _DOOR_OFFSET_LIMIT:
             validator.problems.append("door_offset_y: expected an integer from 0 to 6")
             door_offset_y = 0
+        points = validator.points(root.get("points"), sheet_size)
         sounds = {
             key: validator.asset(value, f"sounds.{key}")
             for key, value in validator.entries(root.get("sounds"), "sounds", _SOUNDS).items()
@@ -137,6 +160,7 @@ class ThemeManifest:
             MappingProxyType(colors),
             MappingProxyType(sounds),
             door_offset_y,
+            MappingProxyType(points),
         )
 
 
@@ -243,6 +267,23 @@ class _Validator:
             coordinates.append(coordinate)
         return AnimationManifest(tuple(coordinates), ticks, loop)
 
+    def points(
+        self, value: object, sheet_size: tuple[int, int] | None
+    ) -> dict[str, tuple[int, int, int, int]]:
+        if value is None:
+            return {}
+        rects: dict[str, tuple[int, int, int, int]] = {}
+        for key, rect in self.table(value, "points").items():
+            label = f"points.{key}"
+            if key not in _POINT_VALUES:
+                self.problems.append(f"{label}: unknown score value")
+            elif not _rect_fits(rect, sheet_size):
+                self.problems.append(f"{label}: expected [x, y, width, height] inside the sheet")
+            else:
+                x, y, width, height = cast("list[int]", rect)
+                rects[key] = (x, y, width, height)
+        return rects
+
     def font(self, value: object) -> FontManifest:
         table = self.table(value, "font")
         file, size = self.image(table.get("file"), "font.file")
@@ -280,3 +321,14 @@ def _frame_fits(frame: tuple[int, int], sheet_size: tuple[int, int] | None) -> b
     if sheet_size is None:
         return True
     return (x + 1) * _FRAME_SIZE[0] <= sheet_size[0] and (y + 1) * _FRAME_SIZE[1] <= sheet_size[1]
+
+
+def _rect_fits(value: object, sheet_size: tuple[int, int] | None) -> bool:
+    if not isinstance(value, list) or len(value) != _RECT_LENGTH:
+        return False
+    if any(type(item) is not int for item in value):
+        return False
+    x, y, width, height = value
+    if x < 0 or y < 0 or width < 1 or height < 1:
+        return False
+    return sheet_size is None or (x + width <= sheet_size[0] and y + height <= sheet_size[1])

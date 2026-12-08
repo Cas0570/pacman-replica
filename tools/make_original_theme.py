@@ -58,6 +58,22 @@ _BONUS_COLS = {
     "key": 10,
 }
 _BONUS_ROW = 3
+# Score popups: (x, y, width, height) of each value's text on the extracted sheet.
+_POINTS_RECTS = {
+    "200": (0, 132, 15, 7),
+    "400": (16, 132, 15, 7),
+    "800": (32, 132, 15, 7),
+    "1600": (48, 132, 16, 7),
+    "100": (2, 148, 13, 7),
+    "300": (16, 148, 15, 7),
+    "500": (32, 148, 15, 7),
+    "700": (48, 148, 15, 7),
+    "1000": (64, 148, 18, 7),
+    "2000": (62, 164, 20, 7),
+    "3000": (62, 180, 20, 7),
+    "5000": (62, 196, 20, 7),
+}
+_ROUND_CELL = (2, 0)  # the full circle of the player rows
 _GHOST_TICKS = 8
 _FRIGHT_TICKS = 6
 _PLAYER_TICKS = 3
@@ -137,6 +153,7 @@ def build_animations() -> dict[str, object]:
             clips[f"ghost.{ghost}.move.{direction}"] = _clip(
                 [(col, row_), (col + 1, row_)], _GHOST_TICKS
             )
+    clips["player.round"] = _clip([_ROUND_CELL], 1)
     clips["player.death"] = _clip([(col, 0) for col in _DEATH_COLS], _DEATH_TICKS, loop=False)
     clips["ghost.frightened"] = _clip([(8, 4), (9, 4)], _FRIGHT_TICKS)
     clips["ghost.flashing"] = _clip([(10, 4), (11, 4)], _FRIGHT_TICKS)
@@ -155,6 +172,7 @@ def build_manifest(base: dict[str, object], offset: int) -> dict[str, object]:
     manifest["name"] = "Original"
     manifest["animations"] = build_animations()
     manifest["door_offset_y"] = offset
+    manifest["points"] = {value: list(rect) for value, rect in _POINTS_RECTS.items()}
     colors = dict(base["colors"])  # type: ignore[call-overload]
     colors.update(
         background="#000000",

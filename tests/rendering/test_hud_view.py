@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
 import pygame
@@ -19,7 +19,7 @@ from pacman.domain.maze import Maze
 from pacman.domain.world import World
 from pacman.rendering.hud_view import HudView
 from pacman.rendering.text import BitmapFont
-from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
+from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader
 
 _THEME = ThemeLoader.load(DEFAULT_THEME)
 _TEXT = _THEME.colors["text"]
@@ -38,8 +38,8 @@ def _flow_at(phase: GamePhase) -> GameFlow:
     return cast("GameFlow", _FlowAt(GameFlow(Maze.classic()).world, phase))
 
 
-def _hud(flow: GameFlow) -> HudView:
-    return HudView(flow, _THEME, BitmapFont(_THEME.font, _THEME.manifest.font))
+def _hud(flow: GameFlow, theme: Theme = _THEME) -> HudView:
+    return HudView(flow, theme, BitmapFont(_THEME.font, _THEME.manifest.font))
 
 
 def _drawn(hud: HudView) -> pygame.Surface:
@@ -115,10 +115,26 @@ def test_game_over_text_is_drawn_on_row_20() -> None:
     assert _ACCENT in _colors(surface, _tiles(9, 20, 9))
 
 
-def test_ghost_points_are_drawn_at_the_eaten_ghost_during_ghost_eaten() -> None:
-    phase = GhostEatenFreeze((GhostEaten(GhostId.CHASER, 200, PixelPos(60, 100)),))
+def test_ghost_points_sprite_is_drawn_centred_on_the_eaten_ghost() -> None:
+    # D-053: the theme's score sprite replaces the font text.
+    phase = GhostEatenFreeze((GhostEaten(GhostId.CHASER, 800, PixelPos(60, 100)),))
+    x, y, width, height = _THEME.manifest.points["800"]
 
     surface = _drawn(_hud(_flow_at(phase)))
+
+    left, top = 60 - width // 2, 100 - height // 2
+    expected = pygame.Surface((width, height))
+    expected.blit(_THEME.sprite_sheet, (0, 0), (x, y, width, height))
+    assert pygame.image.tobytes(surface.subsurface((left, top, width, height)), "RGB") == (
+        pygame.image.tobytes(expected, "RGB")
+    )
+
+
+def test_ghost_points_fall_back_to_font_text_without_sprites() -> None:
+    phase = GhostEatenFreeze((GhostEaten(GhostId.CHASER, 200, PixelPos(60, 100)),))
+    bare = replace(_THEME, manifest=replace(_THEME.manifest, points={}))
+
+    surface = _drawn(_hud(_flow_at(phase), bare))
 
     assert _ACCENT in _colors(surface, _tiles(5, 12, 5))
 

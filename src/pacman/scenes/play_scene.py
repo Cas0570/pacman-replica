@@ -153,6 +153,7 @@ class PlayScene(Scene):
             self._player_view.update()
             for _, ghost_view in self._ghost_views:
                 ghost_view.update()
+        self._player_view.update_ready(self._flow.phase.kind == GamePhaseKind.READY)
         self._player_view.update_death(self._flow.phase.is_player_dying)
         self._maze_view.set_flashing(self._flow.phase.is_maze_flashing)
         self._maze_view.update()
