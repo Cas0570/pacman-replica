@@ -6,9 +6,9 @@
 **Files:** `scenes/title_scene.py`, `PlayScene` pause.
 
 **Done when:**
-- [ ] Title shows the game name, high score and `PRESS ENTER`; Enter starts a game; after GAME_OVER the game returns to the title keeping the high score.
-- [ ] `P` pauses and resumes (everything frozen, `PAUSED` shown); ESC in play returns to the title.
-- [ ] Tests for the scene transitions.
+- [x] Title shows the game name, high score and `PRESS ENTER`; Enter starts a game; after GAME_OVER the game returns to the title keeping the high score.
+- [x] `P` pauses and resumes (everything frozen, `PAUSED` shown); ESC in play returns to the title.
+- [x] Tests for the scene transitions.
 
 ### T702 — Settings and window options
 **Needs:** T701 · **Spec:** ARCHITECTURE 5 · CONVENTIONS 2.5

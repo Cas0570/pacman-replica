@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pygame
 
 from pacman.audio.sound_manager import DEFAULT_VOLUME, SoundManager
 from pacman.audio.sound_player import PygameSoundPlayer, SoundPlayer
+from pacman.config.constants import SCREEN_COLS
 from pacman.controls.keyboard import KeyboardController
 from pacman.core.events import EventBus
 from pacman.domain.game_flow import GameFlow
 from pacman.domain.maze import Maze
+from pacman.domain.scoring import ScoreKeeper
 from pacman.domain.world import World
 from pacman.rendering.actor_views import GhostView, PlayerView
 from pacman.rendering.bonus_view import BonusView
@@ -17,6 +21,9 @@ from pacman.rendering.maze_view import MazeView, PelletView
 from pacman.rendering.text import BitmapFont
 from pacman.resources.theme import Theme
 from pacman.scenes.scene import Scene
+
+_PAUSED_TEXT = "PAUSED"
+_PAUSED_ROW = 20  # the READY! row (MECHANICS 2.2)
 
 
 class PlayScene(Scene):
@@ -28,8 +35,24 @@ class PlayScene(Scene):
         bus: EventBus | None = None,
         player: SoundPlayer | None = None,
         volume: float = DEFAULT_VOLUME,
+        *,
+        scores: ScoreKeeper | None = None,
+        on_exit: Callable[[], None] | None = None,
     ) -> None:
-        self._flow = GameFlow(Maze.classic())
+        """Build the scene.
+
+        Args:
+            theme: The loaded theme.
+            bus: The event bus; a new one when omitted.
+            player: The sound player; a pygame one when omitted.
+            volume: Master volume from 0.0 to 1.0.
+            scores: The session's score keeper (keeps the high score); a new one when omitted.
+            on_exit: Called when ESC is pressed or the game is over; without it a new game
+                starts after GAME_OVER and ESC does nothing.
+        """
+        self._flow = GameFlow(Maze.classic(), scores=scores)
+        self._on_exit = on_exit
+        self._paused = False
         self._world = self._flow.world
         self._bus = bus if bus is not None else EventBus()
         sound_player = player if player is not None else PygameSoundPlayer(theme.sounds)
@@ -46,7 +69,18 @@ class PlayScene(Scene):
         self._font = BitmapFont(theme.font, theme.manifest.font)
         self._bonus_view = BonusView(self._world.bonus, theme, self._font)
         self._hud_view = HudView(self._flow, theme, self._font)
+        self._accent_color = theme.colors["text_accent"]
         self._tick = 0
+
+    @property
+    def is_paused(self) -> bool:
+        """Return whether P froze the game."""
+        return self._paused
+
+    @property
+    def escape_quits(self) -> bool:
+        """Return False: ESC returns to the title instead of closing the window."""
+        return False
 
     @property
     def flow(self) -> GameFlow:
@@ -80,18 +114,31 @@ class PlayScene(Scene):
     def update(self) -> None:
         """Run one game-flow tick, publish its events and toggle the debug overlay on F1.
 
-        After GAME_OVER a new game starts (the title scene comes with T701).
+        P pauses and resumes; while paused nothing advances. ESC and the end of
+        GAME_OVER call ``on_exit`` (back to the title).
         """
         intent = self._controls.intent()
         if intent.debug_toggle:
             self._debug_overlay.toggle()
         if intent.mute_toggle:
             self._sounds.toggle_mute()
+        if intent.quit and self._on_exit is not None:
+            self._on_exit()
+            return
+        if intent.pause:
+            self._paused = not self._paused
+            if self._paused:
+                self._sounds.silence_loop()
+        if self._paused:
+            return
         if intent.invincible_toggle:
             self._flow.world.invincible = not self._flow.world.invincible
         for event in self._flow.tick(intent):
             self._bus.publish(event)
         if self._flow.is_over:
+            if self._on_exit is not None:
+                self._on_exit()
+                return
             self._flow.new_game()
         self._sounds.update()
         if self._flow.phase.moves_actors:
@@ -119,4 +166,7 @@ class PlayScene(Scene):
                 if ghost_id not in eaten:
                     ghost_view.draw(surface)
         self._hud_view.draw(surface, self._tick)
+        if self._paused:
+            col = (SCREEN_COLS - len(_PAUSED_TEXT)) // 2
+            self._font.draw(surface, _PAUSED_TEXT, col, _PAUSED_ROW, self._accent_color)
         self._debug_overlay.draw(surface)

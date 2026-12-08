@@ -73,6 +73,10 @@ class SoundManager:
         self._muted = not self._muted
         self._apply_volume()
 
+    def silence_loop(self) -> None:
+        """Stop the background loop (while paused); the next ``update`` restarts it."""
+        self._player.stop_loop()
+
     def update(self) -> None:
         """Start the game-start jingle on a new game and pick the background loop.
 

@@ -10,6 +10,7 @@ from pacman.config.constants import SCREEN_HEIGHT, SCREEN_WIDTH
 from pacman.core.fixed_step import FixedStepper
 from pacman.core.rng import GameRng
 from pacman.core.timer import TICKS_PER_SECOND
+from pacman.domain.scoring import ScoreKeeper
 from pacman.rendering.screen import MAX_SCALE, VirtualScreen
 from pacman.resources.manifest import ThemeError
 from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader, ThemeNotFoundError
@@ -18,6 +19,7 @@ from pacman.scenes.play_scene import PlayScene
 from pacman.scenes.scene import Scene
 from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.test_pattern_scene import TestPatternScene
+from pacman.scenes.title_scene import TitleScene
 
 _DEFAULT_SCALE = 3
 _DEFAULT_SEED = 0
@@ -48,6 +50,7 @@ class App:
             # T202 supplies the default assets. The diagnostic scene works before then.
             if theme != DEFAULT_THEME or maze_preview:
                 raise
+        self._scores = ScoreKeeper()
         self._scale = min(scale, MAX_SCALE)
         self._screen = VirtualScreen()
         scene: Scene
@@ -56,8 +59,20 @@ class App:
         elif maze_preview:
             scene = MazePreviewScene(self._theme)
         else:
-            scene = PlayScene(self._theme)
+            scene = self._title_scene(self._theme)
         self._scenes = SceneManager(scene)
+
+    def _title_scene(self, theme: Theme) -> TitleScene:
+        return TitleScene(theme, self._scores, lambda: self._start_game(theme))
+
+    def _start_game(self, theme: Theme) -> None:
+        self._scores.new_game()
+        self._scenes.switch(
+            PlayScene(theme, scores=self._scores, on_exit=lambda: self._show_title(theme))
+        )
+
+    def _show_title(self, theme: Theme) -> None:
+        self._scenes.switch(self._title_scene(theme))
 
     @property
     def theme(self) -> Theme | None:
@@ -76,7 +91,9 @@ class App:
             while True:
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT or (
-                        event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
+                        event.type == pygame.KEYDOWN
+                        and event.key == pygame.K_ESCAPE
+                        and self._scenes.active_scene.escape_quits
                     ):
                         return
                     self._scenes.handle_event(event)

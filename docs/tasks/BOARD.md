@@ -69,13 +69,13 @@ Next ready task: `uv run python tools/doc.py next`.
 | ID | Task | Status | Needs |
 |---|---|---|---|
 | T601 | Placeholder sounds | done | T202 |
-| T602 | Sound manager | review | T601, T504 |
+| T602 | Sound manager | done | T601, T504 |
 
 ## P7 — Polish and release — `P7-polish.md`
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T701 | Title scene and pause | todo | T504 |
+| T701 | Title scene and pause | review | T504 |
 | T702 | Settings and window options | todo | T701 |
 | T703 | Determinism and replay test | todo | T504 |
 | T704 | Fidelity audit | todo | T506, T602, T703 |

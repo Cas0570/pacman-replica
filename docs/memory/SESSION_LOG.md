@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T701 (review)
+- `TitleScene`, `Scene.escape_quits`, PlayScene P pause + ESC/GAME_OVER `on_exit` to the title, App wires Title/Play with a shared ScoreKeeper. 668 tests pass.
+
 ## 2026-12-08 — T602 (review)
 - `audio/sound_player.py` (`SoundPlayer` Protocol, `PygameSoundPlayer`) and `audio/sound_manager.py` (`SoundManager`: event one-shots, loop priority eyes > fright > siren 1-5, mute, volume); `Intent.mute_toggle` (M); PlayScene wires it; `App(audio=)` inits the mixer. 661 tests.
 

@@ -4,7 +4,7 @@
 - Phase: P6 — Audio
 - Active task: none
 - Next task: run `tools/doc.py next`
-- Waiting for review: T602
+- Waiting for review: T701
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -42,3 +42,4 @@
 - T506: `PlayerView.update_death(dying)` each tick (PlayScene); PlayScene calls `maze_view.set_flashing(phase.is_maze_flashing)` and `update()` every tick. Death clip (40 ticks) holds its last frame for the rest of the 90-tick DYING animation.
 - T601 adds `tools/make_placeholder_sounds.py` (`python -m tools.make_placeholder_sounds`; the theme generator calls it too, run with `-m`). WAVs are flat in the theme folder (`<key>.wav`), as the manifest already says; loops are whole-cycle.
 - T602 adds `audio/` `SoundManager(player, bus, flow, volume)` (D-045): `update()` once per tick after publishing events; `toggle_mute()`; `SoundPlayer` Protocol. PlayScene(theme, bus, player, volume) exposes `sounds`. T702 passes the saved volume; the mixer is initialised in `App(audio=True)` only.
+- T701 adds `scenes/title_scene.py` `TitleScene(theme, scores, on_start)`; `Scene.escape_quits` (False in PlayScene: ESC calls `on_exit`); `PlayScene(..., *, scores, on_exit)` with P pause (`is_paused`, `SoundManager.silence_loop`). App owns the shared `ScoreKeeper` and switches Title/Play; `PROMPT_BLINK_TICKS` 30 (est.).

@@ -6,6 +6,11 @@ import pygame
 class Scene(ABC):
     """Receive input, advance by one tick, and draw to the virtual screen."""
 
+    @property
+    def escape_quits(self) -> bool:
+        """Return whether ESC closes the application (False when the scene handles ESC)."""
+        return True
+
     @abstractmethod
     def handle_event(self, event: pygame.event.Event) -> None:
         """Handle one pygame event."""
