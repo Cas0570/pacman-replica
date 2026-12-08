@@ -22,6 +22,7 @@ _DIRECTION_KEYS = MappingProxyType(
 PAUSE_KEY = pygame.K_p
 QUIT_KEY = pygame.K_ESCAPE
 DEBUG_KEY = pygame.K_F1
+INVINCIBLE_KEY = pygame.K_F2
 
 
 class KeyboardController:
@@ -30,7 +31,7 @@ class KeyboardController:
     A direction key held down keeps requesting its direction, like an arcade
     joystick; the most recently pressed held key wins. A key tapped and
     released between two ticks still reaches the next intent. Pause, quit and
-    debug toggle are reported once per key press.
+    the debug and invincibility toggles are reported once per key press.
     """
 
     def __init__(self) -> None:
@@ -39,6 +40,7 @@ class KeyboardController:
         self.__pause = False
         self.__quit = False
         self.__debug_toggle = False
+        self.__invincible_toggle = False
 
     def handle_event(self, event: pygame.event.Event) -> None:
         """Record one keyboard event; other events are ignored."""
@@ -52,9 +54,11 @@ class KeyboardController:
         direction = self.__tapped
         if self.__held:
             direction = _DIRECTION_KEYS[self.__held[-1]]
-        intent = Intent(direction, self.__pause, self.__quit, self.__debug_toggle)
+        intent = Intent(
+            direction, self.__pause, self.__quit, self.__debug_toggle, self.__invincible_toggle
+        )
         self.__tapped = None
-        self.__pause = self.__quit = self.__debug_toggle = False
+        self.__pause = self.__quit = self.__debug_toggle = self.__invincible_toggle = False
         return intent
 
     def __key_down(self, key: int) -> None:
@@ -70,3 +74,5 @@ class KeyboardController:
             self.__quit = True
         elif key == DEBUG_KEY:
             self.__debug_toggle = True
+        elif key == INVINCIBLE_KEY:
+            self.__invincible_toggle = True

@@ -4,7 +4,7 @@
 - Phase: P5 — Rules and game flow
 - Active task: none
 - Next task: run `tools/doc.py next` (T505 HUD and on-screen text)
-- Waiting for review: T504
+- Waiting for review: T504, T706
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -37,3 +37,4 @@
 - T502 adds `domain/scoring.py` `ScoreKeeper` (D-042): `award(events)` sums `event.awarded_points` (PelletEaten, GhostEaten, BonusEaten) and returns `ExtraLifeAwarded` once per game; `lives` (3, incl. the one in play), `lose_life()`, `new_game()` keeps `high_score`. `World(..., scores=None)` / `world.scores`; World awards at the end of each tick.
 - T503 adds `domain/bonus.py` `BonusItem` (D-043), `world.bonus` (step 7: `tick(player_tile)`, then spawn check on pellet ticks) and `rendering/bonus_view.py` `BonusView` (drawn in PlayScene).
 - T504 adds `GameFlow(maze, rng, scores)` (`tick(intent)`, `phase`, `world`, `is_over`, `new_game()`) and `domain/game_phases.py` (D-044). Views read `phase.player_visible`, `ghosts_visible`, `moves_actors`, `is_player_dying`, `is_maze_flashing`, `eaten_ghosts` (GhostEaten with points/position for T505), `kind` (GamePhaseKind: READY/GAME_OVER text for T505). PlayScene exposes `flow`; T506 draws the death animation and `MazeView.set_flashing` from these flags. T701 replaces PlayScene's auto `new_game()` after GAME_OVER with the title.
+- T706 adds `Intent.invincible_toggle` (F2), `world.invincible` (settable; PlayScene toggles it, `GameFlow.new_game` clears it) and `CollisionResolver.resolve(..., invincible=)`; the debug overlay appends " INVINCIBLE" to the mode name.

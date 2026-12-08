@@ -73,6 +73,8 @@ class PlayScene(Scene):
         intent = self._controls.intent()
         if intent.debug_toggle:
             self._debug_overlay.toggle()
+        if intent.invincible_toggle:
+            self._flow.world.invincible = not self._flow.world.invincible
         for event in self._flow.tick(intent):
             self._bus.publish(event)
         if self._flow.is_over:

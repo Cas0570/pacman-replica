@@ -75,3 +75,15 @@ def test_actors_appear_for_the_second_half_of_the_new_game_ready() -> None:
     shown = _is_drawn_at_start(scene, background)
 
     assert (hidden, shown) == ((False, False), (True, True))
+
+
+def test_f2_toggles_invincibility_and_a_new_game_clears_it() -> None:
+    scene = PlayScene(ThemeLoader.load(DEFAULT_THEME))
+    start = scene.flow.world.invincible
+
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F2))
+    scene.update()
+    on = scene.flow.world.invincible
+    scene.flow.new_game()
+
+    assert (start, on, scene.flow.world.invincible) == (False, True, False)

@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T706 (review)
+- F2 toggles `world.invincible` via `Intent.invincible_toggle`; `CollisionResolver.resolve(invincible=)` skips lethal touches, frightened ghosts still eaten. Overlay shows " INVINCIBLE"; new game clears it. Gate passed with 616 tests.
+
 ## 2026-12-08 — T504 (review)
 - Marked T503 done. `GameFlow` (`domain/game_flow.py`) runs `GamePhase` states in `domain/game_phases.py`: Ready (240/120), Playing, GhostEatenFreeze (60), Dying (60+90), LevelClear (60+96), GameOver (180) (D-044).
 - World: `level_number`, `restart_life()`, `start_level(n)`, `eaten_ghosts`, `is_player_caught`; last pellet ends the tick, a caught player skips step 7. `factory.reset_ghosts`. PlayScene runs GameFlow (new game after GAME_OVER until T701). Gate passed with 610 tests.

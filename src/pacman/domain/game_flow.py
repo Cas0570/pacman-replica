@@ -64,5 +64,6 @@ class GameFlow:
     def new_game(self) -> None:
         """Start a new game on level 1, keeping the session high score (MECHANICS 11.2)."""
         self.__world.scores.new_game()
+        self.__world.invincible = False
         self.__world.start_level(1)
         self.__phase = Ready.new_game()

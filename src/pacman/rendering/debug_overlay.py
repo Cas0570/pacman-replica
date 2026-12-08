@@ -66,7 +66,10 @@ class DebugOverlay:
             color = _TARGET_COLORS[ghost_id]
             pygame.draw.line(surface, color, (left, top), (right, bottom))
             pygame.draw.line(surface, color, (left, bottom), (right, top))
-        self._font.draw(surface, self._world.mode.name, _MODE_COL, _MODE_ROW, self._text_color)
+        label = self._world.mode.name
+        if self._world.invincible:
+            label += " INVINCIBLE"
+        self._font.draw(surface, label, _MODE_COL, _MODE_ROW, self._text_color)
 
     @staticmethod
     def _build_grid() -> pygame.Surface:

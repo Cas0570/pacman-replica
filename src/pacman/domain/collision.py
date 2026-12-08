@@ -75,6 +75,8 @@ class CollisionResolver:
         player_before: TilePos,
         ghosts: Mapping[GhostId, Ghost],
         ghosts_before: Mapping[GhostId, TilePos],
+        *,
+        invincible: bool = False,
     ) -> list[DomainEvent]:
         """Resolve every ghost touching the player, in personality order (MECHANICS 10).
 
@@ -87,6 +89,7 @@ class CollisionResolver:
             player_before: The player's tile at the start of the tick.
             ghosts: The ghosts by id, in personality order, after this tick's movement.
             ghosts_before: Each ghost's tile at the start of the tick.
+            invincible: Debug flag; a lethal touch then does nothing.
 
         Returns:
             The ``GhostEaten`` events in order, then a ``PlayerDied`` if a ghost
@@ -102,7 +105,7 @@ class CollisionResolver:
             if ghost.state.is_edible:
                 eaten.append(GhostEaten(ghost_id, self.__next_points(), ghost.position))
                 ghost.eat()
-            elif ghost.state.is_lethal:
+            elif ghost.state.is_lethal and not invincible:
                 died.append(PlayerDied(player.position))
                 break
         self.__last_eaten = tuple(eaten)

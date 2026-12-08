@@ -139,3 +139,24 @@ def test_combo_doubles_per_ghost_and_restarts_per_energizer() -> None:
     assert [event.points for event in events if isinstance(event, GhostEaten)] == list(GHOST_POINTS)
     assert after_energizer == [GhostEaten(GhostId.CHASER, GHOST_POINTS[0], HERE.center)]
     assert resolver.eaten_since_energizer == 1
+
+
+def test_invincible_player_survives_a_lethal_touch() -> None:
+    # MECHANICS 10, debug flag (T706)
+    player = _player()
+    ghosts = _ghosts((Roaming(), HERE))
+    resolver = CollisionResolver()
+
+    events = resolver.resolve(player, HERE, ghosts, _unmoved(ghosts), invincible=True)
+
+    assert (events, resolver.caught_player) == ([], False)
+
+
+def test_invincible_player_still_eats_frightened_ghosts() -> None:
+    # MECHANICS 8.4, 10, debug flag (T706)
+    player = _player()
+    ghosts = _ghosts((Frightened(), HERE))
+
+    events = CollisionResolver().resolve(player, HERE, ghosts, _unmoved(ghosts), invincible=True)
+
+    assert events == [GhostEaten(GhostId.CHASER, GHOST_POINTS[0], ghosts[GhostId.CHASER].position)]

@@ -80,3 +80,4 @@ Next ready task: `uv run python tools/doc.py next`.
 | T703 | Determinism and replay test | todo | T504 |
 | T704 | Fidelity audit | todo | T506, T602, T703 |
 | T705 | Performance, packaging and README | todo | T704, T702 |
+| T706 | Invincibility debug key | review | T504 |

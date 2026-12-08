@@ -44,3 +44,14 @@
 - [ ] Steady 60 FPS at scale 4 on the user's machine (profile with `cProfile` if not).
 - [ ] `uv build` produces a wheel that includes maze data and themes; installed game runs.
 - [ ] README: controls, run instructions, theme guide; version 1.0.0.
+
+### T706 — Invincibility debug key
+**Needs:** T504 · **Spec:** MECHANICS 10 · ARCHITECTURE 4.4, 4.5
+
+**Files:** `core/intent.py`, `controls/keyboard.py`, `domain/world.py` (`invincible` flag), `domain/collision.py`, `scenes/play_scene.py`, `rendering/debug_overlay.py`.
+
+**Done when:**
+- [x] F2 toggles invincibility through a new `Intent` flag; the domain stays free of pygame.
+- [x] While on, a lethal ghost touch does nothing (no `PlayerDied`); frightened ghosts can still be eaten.
+- [x] The debug overlay shows an "INVINCIBLE" label next to the mode name while it is on.
+- [x] Off by default; resets to off on a new game. Tests: keyboard mapping, collision with the flag on and off.

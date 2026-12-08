@@ -14,12 +14,14 @@ class Intent:
         pause: Whether pause was pressed since the previous tick.
         quit: Whether quit was pressed since the previous tick.
         debug_toggle: Whether the debug overlay toggle was pressed since the previous tick.
+        invincible_toggle: Whether the invincibility toggle was pressed since the previous tick.
     """
 
     direction: Direction | None = None
     pause: bool = False
     quit: bool = False
     debug_toggle: bool = False
+    invincible_toggle: bool = False
 
 
 NO_INTENT = Intent()

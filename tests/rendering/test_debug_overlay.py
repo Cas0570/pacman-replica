@@ -38,3 +38,17 @@ def test_toggle_shows_the_grid_targets_and_mode() -> None:
     assert surface.get_at((0, SCREEN_HEIGHT // 2)).a > 0
     overlay.toggle()
     assert not overlay.visible
+
+
+def test_invincible_label_shows_next_to_the_mode_only_while_on() -> None:
+    world = World(Maze.classic())
+    overlay = DebugOverlay(world, ThemeLoader.load(DEFAULT_THEME))
+    overlay.toggle()
+
+    plain = pygame.image.tobytes(_drawn(overlay), "RGBA")
+    world.invincible = True
+    labelled = pygame.image.tobytes(_drawn(overlay), "RGBA")
+    world.invincible = False
+    again = pygame.image.tobytes(_drawn(overlay), "RGBA")
+
+    assert (plain != labelled, plain == again) == (True, True)

@@ -74,6 +74,16 @@ class World:
         self.__scores = scores if scores is not None else ScoreKeeper()
         self.__eaten: tuple[GhostEaten, ...] = ()
         self.__player_caught = False
+        self.__invincible = False
+
+    @property
+    def invincible(self) -> bool:
+        """Return whether lethal ghost touches are ignored (debug aid)."""
+        return self.__invincible
+
+    @invincible.setter
+    def invincible(self, value: bool) -> None:
+        self.__invincible = value
 
     @property
     def maze(self) -> Maze:
@@ -175,7 +185,13 @@ class World:
         self.__move_ghosts()
         # Step 6: resolve collisions in personality order (MECHANICS 10).
         events.extend(
-            self.__collisions.resolve(self.__player, player_before, self.__ghosts, ghosts_before)
+            self.__collisions.resolve(
+                self.__player,
+                player_before,
+                self.__ghosts,
+                ghosts_before,
+                invincible=self.__invincible,
+            )
         )
         self.__eaten = self.__collisions.last_eaten
         self.__player_caught = self.__collisions.caught_player

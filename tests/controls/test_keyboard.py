@@ -74,6 +74,7 @@ def test_tap_between_ticks_still_reaches_the_next_intent() -> None:
         (pygame.K_p, Intent(pause=True)),
         (pygame.K_ESCAPE, Intent(quit=True)),
         (pygame.K_F1, Intent(debug_toggle=True)),
+        (pygame.K_F2, Intent(invincible_toggle=True)),
     ],
 )
 def test_command_keys_fire_once_per_press(key: int, expected: Intent) -> None:
