@@ -6,9 +6,9 @@
 **Files:** `tools/make_placeholder_sounds.py` (stdlib `wave`, `math`, `array` only), WAVs in the placeholder theme.
 
 **Done when:**
-- [ ] Every sound key of ASSETS 3 gets an original synthesized sound (simple square/sine tones and sweeps); loops contain whole wave cycles so they loop without clicks.
-- [ ] 16-bit mono 22 050 Hz; one-shots ≤ 2 s, `game_start` ≤ 4 s.
-- [ ] Deterministic output; a test checks the WAV format of every theme sound.
+- [x] Every sound key of ASSETS 3 gets an original synthesized sound (simple square/sine tones and sweeps); loops contain whole wave cycles so they loop without clicks.
+- [x] 16-bit mono 22 050 Hz; one-shots ≤ 2 s, `game_start` ≤ 4 s.
+- [x] Deterministic output; a test checks the WAV format of every theme sound.
 
 ### T602 — Sound manager
 **Needs:** T601, T504 · **Spec:** ARCHITECTURE 4.5, 6 · CONVENTIONS 2.1

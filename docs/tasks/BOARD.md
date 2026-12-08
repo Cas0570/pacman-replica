@@ -62,13 +62,13 @@ Next ready task: `uv run python tools/doc.py next`.
 | T503 | Bonus item | done | T502 |
 | T504 | Game flow phases | done | T503, T409 |
 | T505 | HUD and on-screen text | done | T504 |
-| T506 | Death, level-clear and fright visuals | review | T505, T407 |
+| T506 | Death, level-clear and fright visuals | done | T505, T407 |
 
 ## P6 — Audio — `P6-audio.md`
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T601 | Placeholder sounds | todo | T202 |
+| T601 | Placeholder sounds | review | T202 |
 | T602 | Sound manager | todo | T601, T504 |
 
 ## P7 — Polish and release — `P7-polish.md`

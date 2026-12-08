@@ -1,10 +1,10 @@
 # STATE — read first, every session (keep ≤ 60 lines)
 
 ## Now
-- Phase: P5 — Rules and game flow
+- Phase: P6 — Audio
 - Active task: none
 - Next task: run `tools/doc.py next`
-- Waiting for review: T506
+- Waiting for review: T601
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -40,3 +40,4 @@
 - T706 adds `Intent.invincible_toggle` (F2), `world.invincible` (settable; PlayScene toggles it, `GameFlow.new_game` clears it) and `CollisionResolver.resolve(..., invincible=)`; the debug overlay appends " INVINCIBLE" to the mode name.
 - T505 adds `rendering/hud_view.py` `HudView(flow, theme, font)` (drawn last-but-debug in PlayScene): 1UP/HIGH SCORE, reserve lives (lives-1) and last 7 level icons bottom strip, READY!/GAME OVER row 20, ghost points during GHOST_EATEN. Death/level-clear visuals stay in T506. 1UP blinks via `draw(surface, tick)`, `ONE_UP_BLINK_TICKS` 16 (est.).
 - T506: `PlayerView.update_death(dying)` each tick (PlayScene); PlayScene calls `maze_view.set_flashing(phase.is_maze_flashing)` and `update()` every tick. Death clip (40 ticks) holds its last frame for the rest of the 90-tick DYING animation.
+- T601 adds `tools/make_placeholder_sounds.py` (`python -m tools.make_placeholder_sounds`; the theme generator calls it too, run with `-m`). WAVs are flat in the theme folder (`<key>.wav`), as the manifest already says; loops are whole-cycle.

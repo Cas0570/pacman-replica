@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import wave
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -12,14 +11,13 @@ import pygame
 from pacman.core.direction import Direction
 from pacman.domain.enums import BonusKind, GhostId
 from pacman.resources.manifest import AnimationManifest, ThemeManifest
+from tools.make_placeholder_sounds import SOUND_KEYS, write_sounds
 
 _THEME_DIR = Path(__file__).resolve().parents[1] / "src/pacman/assets/themes/placeholder"
 _FRAME = 16
 _GLYPH = 8
 _SHEET_COLUMNS = 8
 _PREVIEW_SCALE = 4
-_SAMPLE_RATE = 22_050
-_SAMPLE_WIDTH = 2
 _WHITE = "#F5FAFF"
 _LIME = "#A6E541"
 _INK = "#142035"
@@ -32,19 +30,6 @@ _COLORS = {
     "text_accent": _LIME,
     "wall_flash": "#E1EEFF",
 }
-_SOUNDS = (
-    "munch_a",
-    "munch_b",
-    "energizer",
-    "fright_loop",
-    "eyes_loop",
-    *(f"siren_{number}" for number in range(1, 6)),
-    "ghost_eaten",
-    "bonus_eaten",
-    "extra_life",
-    "death",
-    "game_start",
-)
 
 # Original 5 by 7 glyphs within 8 by 8 cells. The high bit is the leftmost pixel.
 _GLYPHS = {
@@ -279,10 +264,7 @@ def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
         _draw_glyph(font, char, (index * _GLYPH + 1, 0), _WHITE)
     pygame.image.save(font, folder / "font.png")
 
-    for key in _SOUNDS:
-        with wave.open(str(folder / f"{key}.wav"), "wb") as sound:
-            sound.setparams((1, _SAMPLE_WIDTH, _SAMPLE_RATE, 0, "NONE", "not compressed"))
-            sound.writeframes(bytes(_SAMPLE_WIDTH * (_SAMPLE_RATE // 10)))
+    write_sounds(folder)
 
     data = {
         "name": "Placeholder",
@@ -291,7 +273,7 @@ def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
         "animations": {key: asdict(animation) for key, animation in animations.items()},
         "font": {"file": "font.png", "glyph_size": [_GLYPH, _GLYPH], "charset": "".join(_GLYPHS)},
         "colors": _COLORS,
-        "sounds": {key: f"{key}.wav" for key in _SOUNDS},
+        "sounds": {key: f"{key}.wav" for key in SOUND_KEYS},
     }
     manifest = json.dumps(data, indent=2) + "\n"
     ThemeManifest.from_dict(json.loads(manifest), folder)

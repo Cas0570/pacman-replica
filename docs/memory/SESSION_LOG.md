@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T601 (review)
+- `tools/make_placeholder_sounds.py` synthesizes all 15 sounds (stdlib only, deterministic, loops whole-cycle); theme generator now delegates to it. `tests/resources/test_placeholder_sounds.py` checks format, lengths, loop joins.
+
 ## 2026-12-08 — T506 (review)
 - `PlayerView.update_death(dying)` plays `player.death` (holds last frame); PlayScene drives it and `MazeView.set_flashing/update` from phase flags. Fright/eyes looks were already done (T407/T501). 626 tests.
 
