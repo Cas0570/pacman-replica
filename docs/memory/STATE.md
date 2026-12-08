@@ -3,8 +3,8 @@
 ## Now
 - Phase: P5 — Rules and game flow
 - Active task: none
-- Next task: run `tools/doc.py next` (T504 game flow phases)
-- Waiting for review: T503
+- Next task: run `tools/doc.py next` (T505 HUD and on-screen text)
+- Waiting for review: T504
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -12,7 +12,7 @@
 - pygame-ce: 2.5.8
 
 ## Open questions for the user
-- none
+- T504: eating the last pellet ends the tick at once (no ghost move or collision), so the level clears even if a ghost would catch the player that tick. Arcade order unverified; OK?
 
 ## Notes for the next session
 - Views can iterate over PelletField for remaining (TilePos, PelletKind) pairs.
@@ -30,9 +30,10 @@
 - T405 adds `ghosts/states.py` (D-035). `Ghost(start, facing, state=None)` delegates speed/step/plan/target to its state; `ghost.release()`, `ghost.on_mode_change()`, `ghost.is_waiting`, `ghost.state` (flags). Factory: chaser Roaming, others WaitingInHouse.
 - T406 adds `GhostHouse(level)` (D-036): world step 4 calls `on_pellet_eaten()` on a pellet tick, else `tick()`, and releases the returned ids. `on_life_lost()`/`restart_level(level)` are not wired yet (no life-lost/level flow in World).
 - T407 adds `FrightController` (`world.fright`; D-037), state hooks `on_energizer(frightens)`/`on_fright_end()`, `ghost.is_frightened`, `TickContext.rng`, `World(maze, level, rng=None)` (re-seeds on construction). `fright.reset(level)` and RNG re-seed after a life lost wait for P5 GameFlow.
-- T408 adds `ghost.eat()` (frightened only, else ValueError) → Eyes → EnteringHouse → `revive()` → WaitingInHouse at `ghost.house_slot` (factory arg). World step 5 passes newly waiting ghosts to `house.admit` (chaser returned at once; D-038). The GHOST_EATEN freeze is still open (T504). Views do not draw eyes yet (T506).
-- T409 adds Elroy hooks on `Ghost` (`elroy_level(ctx)`, `suspend_elroy()`, `resume_elroy()`, `roaming_speed_pct(ctx)`), overridden by `ChaserGhost` (D-039). `World.suspend_elroy()` exists but nothing calls it yet: T503/T504 call it on life lost and must clear it on a new level (MECHANICS 2.2).
-- T501 adds `domain/collision.py` (`touches`, `CollisionResolver`; D-040): world step 6 emits `GhostEaten` (combo points already set, reset per energizer) and `PlayerDied`. World keeps stepping after `PlayerDied` until GameFlow (T504) stops it.
+- T408 adds `ghost.eat()` (frightened only, else ValueError) → Eyes → EnteringHouse → `revive()` → WaitingInHouse at `ghost.house_slot` (factory arg). World step 5 passes newly waiting ghosts to `house.admit` (chaser returned at once; D-038). GHOST_EATEN freeze done in T504. Views do not draw eyes yet (T506).
+- T409 adds Elroy hooks on `Ghost` (`elroy_level(ctx)`, `suspend_elroy()`, `resume_elroy()`, `roaming_speed_pct(ctx)`), overridden by `ChaserGhost` (D-039). `world.restart_life()` suspends it, `world.start_level()` resumes it (T504).
+- T501 adds `domain/collision.py` (`touches`, `CollisionResolver`; D-040): world step 6 emits `GhostEaten` (combo points already set, reset per energizer) and `PlayerDied`. GameFlow stops play on `world.is_player_caught` (T504).
 - T501 feedback: `ghost.is_eyes` (Eyes, EnteringHouse) and GhostView draws `ghost.eyes.<dir>` (D-041); T506 keeps death/level-clear visuals.
-- T502 adds `domain/scoring.py` `ScoreKeeper` (D-042): `award(events)` sums `event.awarded_points` (PelletEaten, GhostEaten, BonusEaten) and returns `ExtraLifeAwarded` once per game; `lives` (3, incl. the one in play), `lose_life()`, `new_game()` keeps `high_score`. `World(..., scores=None)` / `world.scores`; World awards at the end of each tick. T503: emit `BonusEaten` and it scores itself. T504: carry one ScoreKeeper across levels, call `lose_life()`.
-- T503 adds `domain/bonus.py` `BonusItem` (D-043), `world.bonus` (step 7: `tick(player_tile)`, then spawn check on pellet ticks) and `rendering/bonus_view.py` `BonusView` (drawn in PlayScene). T504: call `world.bonus.remove()` on death and level end (`reset(level)` for a new level); a pickup in the same tick as `PlayerDied` is not prevented yet.
+- T502 adds `domain/scoring.py` `ScoreKeeper` (D-042): `award(events)` sums `event.awarded_points` (PelletEaten, GhostEaten, BonusEaten) and returns `ExtraLifeAwarded` once per game; `lives` (3, incl. the one in play), `lose_life()`, `new_game()` keeps `high_score`. `World(..., scores=None)` / `world.scores`; World awards at the end of each tick.
+- T503 adds `domain/bonus.py` `BonusItem` (D-043), `world.bonus` (step 7: `tick(player_tile)`, then spawn check on pellet ticks) and `rendering/bonus_view.py` `BonusView` (drawn in PlayScene).
+- T504 adds `GameFlow(maze, rng, scores)` (`tick(intent)`, `phase`, `world`, `is_over`, `new_game()`) and `domain/game_phases.py` (D-044). Views read `phase.player_visible`, `ghosts_visible`, `moves_actors`, `is_player_dying`, `is_maze_flashing`, `eaten_ghosts` (GhostEaten with points/position for T505), `kind` (GamePhaseKind: READY/GAME_OVER text for T505). PlayScene exposes `flow`; T506 draws the death animation and `MazeView.set_flashing` from these flags. T701 replaces PlayScene's auto `new_game()` after GAME_OVER with the title.

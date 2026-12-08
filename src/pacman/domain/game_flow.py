@@ -1,0 +1,68 @@
+"""The game flow: READY, PLAYING, freezes, deaths, levels and game over (MECHANICS 2.2)."""
+
+from __future__ import annotations
+
+from pacman.core.intent import Intent
+from pacman.core.rng import GameRng
+from pacman.domain.events import DomainEvent
+from pacman.domain.game_phases import GamePhase, Ready
+from pacman.domain.maze import Maze
+from pacman.domain.scoring import ScoreKeeper
+from pacman.domain.world import World
+
+
+class GameFlow:
+    """Own the ``World`` and the current ``GamePhase`` and advance whichever phase is active.
+
+    The phases are states (ARCHITECTURE 4.4): each runs one tick and returns
+    the phase for the next tick, applying the new-life and new-level resets of
+    MECHANICS 2.2 through the world.
+    """
+
+    def __init__(
+        self, maze: Maze, rng: GameRng | None = None, scores: ScoreKeeper | None = None
+    ) -> None:
+        """Start a new game on level 1 with the new-game READY.
+
+        Args:
+            maze: The maze layout to play in.
+            rng: The game RNG; a ``GameRng(RNG_SEED)`` when omitted.
+            scores: The session's score keeper (keeps the high score); a new one when omitted.
+        """
+        self.__world = World(maze, 1, rng, scores)
+        self.__phase: GamePhase = Ready.new_game()
+
+    @property
+    def world(self) -> World:
+        """Return the simulated world."""
+        return self.__world
+
+    @property
+    def phase(self) -> GamePhase:
+        """Return the active phase."""
+        return self.__phase
+
+    @property
+    def is_over(self) -> bool:
+        """Return whether GAME_OVER has run its course (MECHANICS 2.2)."""
+        return self.__phase.is_finished
+
+    def tick(self, intent: Intent) -> list[DomainEvent]:
+        """Advance the active phase by one tick and return the tick's events.
+
+        Args:
+            intent: The player's input for this tick; only PLAYING reads it.
+
+        Returns:
+            The world's events on a PLAYING tick plus the flow's own
+            (``LevelCleared``, ``GameOver``).
+        """
+        events: list[DomainEvent] = []
+        self.__phase = self.__phase.tick(self.__world, intent, events)
+        return events
+
+    def new_game(self) -> None:
+        """Start a new game on level 1, keeping the session high score (MECHANICS 11.2)."""
+        self.__world.scores.new_game()
+        self.__world.start_level(1)
+        self.__phase = Ready.new_game()

@@ -15,14 +15,14 @@ from pacman.core.direction import Direction
 from pacman.core.geometry import TilePos
 from pacman.core.intent import Intent
 from pacman.core.rng import GameRng
-from pacman.domain.actors.ghosts.factory import create_ghosts
+from pacman.domain.actors.ghosts.factory import create_ghosts, reset_ghosts
 from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.actors.player import Player
 from pacman.domain.bonus import BonusItem
 from pacman.domain.collision import CollisionResolver
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
-from pacman.domain.events import DomainEvent, EnergizerEaten, PelletEaten
+from pacman.domain.events import DomainEvent, EnergizerEaten, GhostEaten, PelletEaten
 from pacman.domain.fright import FrightController
 from pacman.domain.ghost_house import GhostHouse
 from pacman.domain.levels import LevelSpec, level_spec
@@ -59,6 +59,7 @@ class World:
                 ``ScoreKeeper`` when omitted.
         """
         self.__maze = maze
+        self.__level_number = level
         self.__level = level_spec(level)
         self.__rng = rng if rng is not None else GameRng(RNG_SEED)
         self.__rng.reseed()
@@ -71,11 +72,18 @@ class World:
         self.__bonus = BonusItem(level)
         self.__collisions = CollisionResolver()
         self.__scores = scores if scores is not None else ScoreKeeper()
+        self.__eaten: tuple[GhostEaten, ...] = ()
+        self.__player_caught = False
 
     @property
     def maze(self) -> Maze:
         """Return the maze layout."""
         return self.__maze
+
+    @property
+    def level_number(self) -> int:
+        """Return the 1-based, unbounded level number (MECHANICS 2.3)."""
+        return self.__level_number
 
     @property
     def level(self) -> LevelSpec:
@@ -120,6 +128,16 @@ class World:
         )
 
     @property
+    def eaten_ghosts(self) -> tuple[GhostEaten, ...]:
+        """Return the ghosts eaten in the latest tick, in personality order (8.4)."""
+        return self.__eaten
+
+    @property
+    def is_player_caught(self) -> bool:
+        """Return whether a ghost killed the player in the latest tick (MECHANICS 10)."""
+        return self.__player_caught
+
+    @property
     def score(self) -> int:
         """Return the running score."""
         return self.__scores.score
@@ -146,6 +164,10 @@ class World:
         self.__player.tick(self.__context())
         pellet_events = self.__eat_pellet()
         events.extend(pellet_events)
+        self.__eaten, self.__player_caught = (), False
+        if self.__pellets.is_cleared:
+            # MECHANICS 2.2: the last pellet ends PLAYING; nothing else moves this tick.
+            return [*events, *self.__scores.award(events)]
         # Step 4: ghost-house release logic; the idle timer counts pellet-free ticks
         # (MECHANICS 9.3-9.5).
         self.__release(self.__house.on_pellet_eaten() if pellet_events else self.__house.tick())
@@ -155,14 +177,53 @@ class World:
         events.extend(
             self.__collisions.resolve(self.__player, player_before, self.__ghosts, ghosts_before)
         )
+        self.__eaten = self.__collisions.last_eaten
+        self.__player_caught = self.__collisions.caught_player
         # Step 7: bonus item pickup and lifetime, then a spawn at 70 or 170 pellets
-        # eaten (MECHANICS 11.3).
-        events.extend(self.__advance_bonus(spawn_check=bool(pellet_events)))
+        # eaten (MECHANICS 11.3). A caught player freezes everything (2.2): no pickup.
+        if not self.__player_caught:
+            events.extend(self.__advance_bonus(spawn_check=bool(pellet_events)))
         # Points from pellets, eaten ghosts and the bonus item; reaching 10,000 awards the extra
         # life (MECHANICS 11.1, 11.2).
         events.extend(self.__scores.award(events))
         # Step 8: emit the tick's events.
         return events
+
+    def restart_life(self) -> None:
+        """Start a new life after one was lost (MECHANICS 2.2).
+
+        Pellets stay eaten; the actors return to their start poses, the house
+        starts its global counter (9.4), Elroy is suspended (6.6), the mode
+        schedule and the fright stop and restart (7), the RNG is re-seeded (8.2)
+        and the bonus item disappears (11.3).
+        """
+        self.__reset_actors(self.__level_number)
+        self.__release(self.__house.on_life_lost())
+        self.suspend_elroy()
+        self.__bonus.remove()
+
+    def start_level(self, level: int) -> None:
+        """Start ``level`` with the score and lives carried over (MECHANICS 2.2, 2.3).
+
+        The pellets are refilled, the level spec (3) applies, the actors return
+        to their start poses, house counters reset (9.3), Elroy is no longer
+        suspended, the mode schedule restarts (7), the RNG is re-seeded (8.2)
+        and the bonus item is removed with both spawns re-armed (11.3).
+
+        Args:
+            level: The 1-based level number; unbounded.
+
+        Raises:
+            ValueError: if ``level`` is below 1.
+        """
+        self.__level = level_spec(level)  # validates the level first
+        self.__level_number = level
+        self.__pellets.reset()
+        self.__reset_actors(level)
+        for ghost in self.__ghosts.values():
+            ghost.resume_elroy()
+        self.__release(self.__house.restart_level(level))
+        self.__bonus.reset(level)
 
     def suspend_elroy(self) -> None:
         """Suspend Elroy after the player lost a life (MECHANICS 6.6).
@@ -172,6 +233,15 @@ class World:
         """
         for ghost in self.__ghosts.values():
             ghost.suspend_elroy()
+
+    def __reset_actors(self, level: int) -> None:
+        """Return the actors to their start poses and restart the level's timers and RNG."""
+        self.__player.reset(PLAYER_START, Direction.LEFT)
+        reset_ghosts(self.__ghosts)
+        self.__modes.restart(level)
+        self.__fright.reset(level)
+        self.__rng.reseed()
+        self.__eaten, self.__player_caught = (), False
 
     def __release(self, ghost_ids: tuple[GhostId, ...]) -> None:
         """Let the ghosts the house returned leave it (MECHANICS 9.6)."""

@@ -1,14 +1,43 @@
-"""Build the four ghosts at their start positions (MECHANICS 1.2)."""
+"""Build the four ghosts at their start positions and put them back there (MECHANICS 1.2)."""
+
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import NamedTuple
 
 from pacman.config.constants import HOUSE_EXIT, HOUSE_SLOT_CENTER, HOUSE_SLOT_LEFT, HOUSE_SLOT_RIGHT
 from pacman.core.direction import Direction
+from pacman.core.geometry import PixelPos
 from pacman.domain.actors.ghosts.ambusher import AmbusherGhost
 from pacman.domain.actors.ghosts.chaser import ChaserGhost
 from pacman.domain.actors.ghosts.flanker import FlankerGhost
 from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.actors.ghosts.shy import ShyGhost
-from pacman.domain.actors.ghosts.states import WaitingInHouse
+from pacman.domain.actors.ghosts.states import GhostState, WaitingInHouse
 from pacman.domain.enums import GhostId
+
+
+class _Spawn(NamedTuple):
+    """Where and how a ghost starts a level or a new life."""
+
+    start: PixelPos
+    facing: Direction
+    waits_in_house: bool
+
+
+# MECHANICS 1.2: the chaser roams from the exit point; the others wait in their slots.
+_SPAWNS: Mapping[GhostId, _Spawn] = MappingProxyType(
+    {
+        GhostId.CHASER: _Spawn(HOUSE_EXIT, Direction.LEFT, waits_in_house=False),
+        GhostId.AMBUSHER: _Spawn(HOUSE_SLOT_CENTER, Direction.DOWN, waits_in_house=True),
+        GhostId.FLANKER: _Spawn(HOUSE_SLOT_LEFT, Direction.UP, waits_in_house=True),
+        GhostId.SHY: _Spawn(HOUSE_SLOT_RIGHT, Direction.UP, waits_in_house=True),
+    }
+)
+
+
+def _start_state(spawn: _Spawn) -> GhostState | None:
+    """Return the state a ghost starts in; ``None`` is the ghost's default (roaming)."""
+    return WaitingInHouse() if spawn.waits_in_house else None
 
 
 def create_ghosts() -> dict[GhostId, Ghost]:
@@ -21,16 +50,29 @@ def create_ghosts() -> dict[GhostId, Ghost]:
     Returns:
         A new ghost for every ``GhostId``, in ``GhostId`` (processing) order.
     """
-    # MECHANICS 1.2
+    chaser, ambusher, flanker, shy = (_SPAWNS[ghost_id] for ghost_id in GhostId)
     return {
-        GhostId.CHASER: ChaserGhost(HOUSE_EXIT, Direction.LEFT, house_slot=HOUSE_SLOT_CENTER),
+        GhostId.CHASER: ChaserGhost(
+            chaser.start, chaser.facing, _start_state(chaser), house_slot=HOUSE_SLOT_CENTER
+        ),
         GhostId.AMBUSHER: AmbusherGhost(
-            HOUSE_SLOT_CENTER, Direction.DOWN, WaitingInHouse(), house_slot=HOUSE_SLOT_CENTER
+            ambusher.start, ambusher.facing, _start_state(ambusher), house_slot=HOUSE_SLOT_CENTER
         ),
         GhostId.FLANKER: FlankerGhost(
-            HOUSE_SLOT_LEFT, Direction.UP, WaitingInHouse(), house_slot=HOUSE_SLOT_LEFT
+            flanker.start, flanker.facing, _start_state(flanker), house_slot=HOUSE_SLOT_LEFT
         ),
         GhostId.SHY: ShyGhost(
-            HOUSE_SLOT_RIGHT, Direction.UP, WaitingInHouse(), house_slot=HOUSE_SLOT_RIGHT
+            shy.start, shy.facing, _start_state(shy), house_slot=HOUSE_SLOT_RIGHT
         ),
     }
+
+
+def reset_ghosts(ghosts: Mapping[GhostId, Ghost]) -> None:
+    """Put every ghost back at its start pose and state (new life, new level; MECHANICS 2.2).
+
+    Args:
+        ghosts: The ghosts by id, as ``create_ghosts`` built them.
+    """
+    for ghost_id, ghost in ghosts.items():
+        spawn = _SPAWNS[ghost_id]
+        ghost.reset(spawn.start, spawn.facing, _start_state(spawn))

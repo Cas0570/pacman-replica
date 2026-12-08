@@ -35,10 +35,10 @@
 **Files:** `domain/game_flow.py` (`GameFlow` and `GamePhase` states), `PlayScene` switched to `GameFlow`.
 
 **Done when:**
-- [ ] Phases READY (new game / new life / new level), PLAYING, GHOST_EATEN, DYING, LEVEL_CLEAR, GAME_OVER with the durations of 2.2.
-- [ ] New life and new level apply every reset in 2.2 (positions, global counter, Elroy suspension, mode schedule restart, RNG re-seed, bonus removal, pellets on new level).
-- [ ] Unbounded level counter; level spec applied on each new level.
-- [ ] Domain tests drive whole sequences: death → READY → PLAYING; last pellet → LEVEL_CLEAR → level 2 spec; last life → GAME_OVER.
+- [x] Phases READY (new game / new life / new level), PLAYING, GHOST_EATEN, DYING, LEVEL_CLEAR, GAME_OVER with the durations of 2.2.
+- [x] New life and new level apply every reset in 2.2 (positions, global counter, Elroy suspension, mode schedule restart, RNG re-seed, bonus removal, pellets on new level).
+- [x] Unbounded level counter; level spec applied on each new level.
+- [x] Domain tests drive whole sequences: death → READY → PLAYING; last pellet → LEVEL_CLEAR → level 2 spec; last life → GAME_OVER.
 
 ### T505 — HUD and on-screen text
 **Needs:** T504 · **Spec:** MECHANICS 11.2, 11.3, 2.2 · ASSETS 3.2

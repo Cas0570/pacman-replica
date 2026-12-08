@@ -47,6 +47,18 @@ class CollisionResolver:
     def __init__(self) -> None:
         """Start with no ghost eaten since an energizer."""
         self.__eaten_since_energizer = 0
+        self.__last_eaten: tuple[GhostEaten, ...] = ()
+        self.__caught_player = False
+
+    @property
+    def last_eaten(self) -> tuple[GhostEaten, ...]:
+        """Return the ghosts eaten by the latest ``resolve``, in personality order."""
+        return self.__last_eaten
+
+    @property
+    def caught_player(self) -> bool:
+        """Return whether a ghost killed the player in the latest ``resolve``."""
+        return self.__caught_player
 
     @property
     def eaten_since_energizer(self) -> int:
@@ -80,19 +92,22 @@ class CollisionResolver:
             The ``GhostEaten`` events in order, then a ``PlayerDied`` if a ghost
             killed the player.
         """
-        events: list[DomainEvent] = []
+        eaten: list[GhostEaten] = []
+        died: list[DomainEvent] = []
         for ghost_id, ghost in ghosts.items():
             if ghost.is_waiting or not touches(
                 player_before, player.tile, ghosts_before[ghost_id], ghost.tile
             ):
                 continue
             if ghost.state.is_edible:
-                events.append(GhostEaten(ghost_id, self.__next_points(), ghost.position))
+                eaten.append(GhostEaten(ghost_id, self.__next_points(), ghost.position))
                 ghost.eat()
             elif ghost.state.is_lethal:
-                events.append(PlayerDied(player.position))
+                died.append(PlayerDied(player.position))
                 break
-        return events
+        self.__last_eaten = tuple(eaten)
+        self.__caught_player = bool(died)
+        return [*eaten, *died]
 
     def __next_points(self) -> int:
         """Return the next ghost's points and advance the combo (MECHANICS 8.4)."""

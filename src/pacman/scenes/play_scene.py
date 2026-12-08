@@ -4,6 +4,7 @@ import pygame
 
 from pacman.controls.keyboard import KeyboardController
 from pacman.core.events import EventBus
+from pacman.domain.game_flow import GameFlow
 from pacman.domain.maze import Maze
 from pacman.domain.world import World
 from pacman.rendering.actor_views import GhostView, PlayerView
@@ -20,17 +21,18 @@ _ZERO_SCORE = "00"
 
 
 class PlayScene(Scene):
-    """Play the classic maze: steer the player among the ghosts and show the score."""
+    """Play games on the classic maze through the game flow phases and show the score."""
 
     def __init__(self, theme: Theme, bus: EventBus | None = None) -> None:
-        self._world = World(Maze.classic())
+        self._flow = GameFlow(Maze.classic())
+        self._world = self._flow.world
         self._bus = bus if bus is not None else EventBus()
         self._controls = KeyboardController()
         self._maze_view = MazeView(self._world.maze, theme)
         self._pellet_view = PelletView(self._world.pellets, theme)
         self._player_view = PlayerView(self._world.player, theme)
         self._ghost_views = [
-            GhostView(ghost_id, ghost, theme, self._world.fright)
+            (ghost_id, GhostView(ghost_id, ghost, theme, self._world.fright))
             for ghost_id, ghost in self._world.ghosts.items()
         ]
         self._debug_overlay = DebugOverlay(self._world, theme)
@@ -38,6 +40,11 @@ class PlayScene(Scene):
         self._bonus_view = BonusView(self._world.bonus, theme, self._font)
         self._text_color = theme.colors["text"]
         self._tick = 0
+
+    @property
+    def flow(self) -> GameFlow:
+        """Return the game flow that runs the phases."""
+        return self._flow
 
     @property
     def world(self) -> World:
@@ -59,16 +66,22 @@ class PlayScene(Scene):
         self._controls.handle_event(event)
 
     def update(self) -> None:
-        """Run one world tick, publish its events and toggle the debug overlay on F1."""
+        """Run one game-flow tick, publish its events and toggle the debug overlay on F1.
+
+        After GAME_OVER a new game starts (the title scene comes with T701).
+        """
         intent = self._controls.intent()
         if intent.debug_toggle:
             self._debug_overlay.toggle()
-        for event in self._world.step(intent):
+        for event in self._flow.tick(intent):
             self._bus.publish(event)
-        self._bonus_view.update()
-        self._player_view.update()
-        for ghost_view in self._ghost_views:
-            ghost_view.update()
+        if self._flow.is_over:
+            self._flow.new_game()
+        if self._flow.phase.moves_actors:
+            self._bonus_view.update()
+            self._player_view.update()
+            for _, ghost_view in self._ghost_views:
+                ghost_view.update()
         self._tick += 1
 
     def draw(self, surface: pygame.Surface) -> None:
@@ -76,9 +89,15 @@ class PlayScene(Scene):
         self._maze_view.draw(surface)
         self._pellet_view.draw(surface, self._tick)
         self._bonus_view.draw(surface)
-        self._player_view.draw(surface)
-        for ghost_view in self._ghost_views:
-            ghost_view.draw(surface)
+        phase = self._flow.phase
+        if phase.player_visible:
+            self._player_view.draw(surface)
+        if phase.ghosts_visible:
+            # MECHANICS 2.2: during GHOST_EATEN the eaten ghosts show their points instead.
+            eaten = {event.ghost for event in phase.eaten_ghosts}
+            for ghost_id, ghost_view in self._ghost_views:
+                if ghost_id not in eaten:
+                    ghost_view.draw(surface)
         score = str(self._world.score) if self._world.score else _ZERO_SCORE
         self._font.draw(surface, score, _SCORE_RIGHT_COL - len(score), _SCORE_ROW, self._text_color)
         self._debug_overlay.draw(surface)

@@ -36,3 +36,14 @@ class BonusKind(Enum):
     STARSHIP = 6
     BELL = 7
     KEY = 8
+
+
+class GamePhaseKind(Enum):
+    """The phases of the game flow (MECHANICS 2.2)."""
+
+    READY = auto()
+    PLAYING = auto()
+    GHOST_EATEN = auto()
+    DYING = auto()
+    LEVEL_CLEAR = auto()
+    GAME_OVER = auto()

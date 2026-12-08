@@ -1,8 +1,8 @@
 import pygame
 
-from pacman.config.constants import PLAYER_START, TILE_SIZE
+from pacman.config.constants import PLAYER_START, READY_NEW_GAME_TICKS, TILE_SIZE
 from pacman.core.direction import Direction
-from pacman.domain.enums import GhostId
+from pacman.domain.enums import GamePhaseKind, GhostId
 from pacman.domain.events import PelletEaten
 from pacman.rendering.screen import VirtualScreen
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
@@ -15,9 +15,10 @@ def test_keys_steer_the_player_and_eaten_pellets_reach_the_bus() -> None:
     scene.bus.subscribe(PelletEaten, eaten.append)
 
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_d))
-    for _ in range(3 * TILE_SIZE):
+    for _ in range(READY_NEW_GAME_TICKS + 3 * TILE_SIZE):
         scene.update()
 
+    assert scene.flow.phase.kind is GamePhaseKind.PLAYING
     assert scene.world.player.direction is Direction.RIGHT
     assert scene.world.player.position.x > PLAYER_START.x
     assert eaten
@@ -51,12 +52,26 @@ def test_f1_toggles_the_debug_overlay() -> None:
     assert (shown, still_shown, scene.debug_overlay.visible) == (True, True, False)
 
 
-def test_ghosts_are_drawn_at_the_exit_point() -> None:
+def _is_drawn_at_start(scene: PlayScene, background: tuple[int, int, int]) -> tuple[bool, bool]:
+    """Return whether the shy ghost's and the player's start points are drawn over."""
+    surface = VirtualScreen().surface
+    scene.draw(surface)
+    shy = scene.world.ghosts[GhostId.SHY].position
+    return (
+        surface.get_at((shy.x, shy.y))[:3] != background,
+        surface.get_at((PLAYER_START.x, PLAYER_START.y))[:3] != background,
+    )
+
+
+def test_actors_appear_for_the_second_half_of_the_new_game_ready() -> None:
+    # MECHANICS 2.2: READY (new game) shows the actors for its second half.
     theme = ThemeLoader.load(DEFAULT_THEME)
     scene = PlayScene(theme)
-    surface = VirtualScreen().surface
+    background = theme.colors["background"]
 
-    scene.draw(surface)
+    hidden = _is_drawn_at_start(scene, background)
+    for _ in range(READY_NEW_GAME_TICKS // 2):
+        scene.update()
+    shown = _is_drawn_at_start(scene, background)
 
-    exit_point = scene.world.ghosts[GhostId.SHY].position
-    assert surface.get_at((exit_point.x, exit_point.y))[:3] != theme.colors["background"]
+    assert (hidden, shown) == ((False, False), (True, True))

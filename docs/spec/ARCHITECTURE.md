@@ -75,7 +75,8 @@ src/pacman/
 │   ├── scoring.py               ScoreKeeper                                        T502
 │   ├── bonus.py                 BonusItem                                          T503
 │   ├── world.py                 World (aggregate, one PLAYING tick)               T303+
-│   └── game_flow.py             GameFlow + GamePhase states (READY, ...)          T504
+│   ├── game_phases.py           GamePhase (ABC) and its states (Ready, ...)        T504
+│   └── game_flow.py             GameFlow (owns World and the active phase)        T504
 ├── controls/keyboard.py         KeyboardController → Intent                        T303
 ├── resources/
 │   ├── manifest.py              ThemeManifest dataclasses + JSON validation       T201

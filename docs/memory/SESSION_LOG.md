@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T504 (review)
+- Marked T503 done. `GameFlow` (`domain/game_flow.py`) runs `GamePhase` states in `domain/game_phases.py`: Ready (240/120), Playing, GhostEatenFreeze (60), Dying (60+90), LevelClear (60+96), GameOver (180) (D-044).
+- World: `level_number`, `restart_life()`, `start_level(n)`, `eaten_ghosts`, `is_player_caught`; last pellet ends the tick, a caught player skips step 7. `factory.reset_ghosts`. PlayScene runs GameFlow (new game after GAME_OVER until T701). Gate passed with 610 tests.
+
 ## 2026-12-08 — T503 (review)
 - Marked T502 done. `BonusItem` (`domain/bonus.py`, D-043): spawns at 70/170 eaten, lifetime 540 + randrange(60) from the world RNG, eaten on (13, 20), points shown 120 ticks, `remove()`/`reset(level)`.
 - World step 7 runs `bonus.tick(player_tile)` then the spawn check on pellet ticks; `world.bonus`. `BonusView` in PlayScene. Gate passed with 591 tests.
@@ -59,13 +63,9 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T303 done. Added `navigation.choose_direction` / `neighbor` (tunnel wrap) and `Ghost(Actor, ABC)` with one-tile look-ahead, center turns and forced reversal at the next tile edge (D-031).
 - Mini-maze tests cover tie-breaks, no voluntary reversal, no-up tiles and reversal timing. Quality gate passed with 280 tests.
 
-## 2026-12-08 — T303 (review)
-- Marked T302 done. Added `World` (player move, pellet eating, pauses, score), `core.intent.Intent`, `KeyboardController`, `PlayerView` and `PlayScene`.
-- `uv run pacman` now opens the playable maze; the test pattern moved behind `--test-pattern` (D-030).
-- BFS autopilot tests clear all 244 pellets and cross the tunnel. Quality gate passed with 255 tests.
-
 ## Archive
 
+- 2026-12-08 — T303 (review): Marked T302 done and added `World`, `Intent`, `KeyboardController`, `PlayerView` and `PlayScene` (D-030). Quality gate passed with 255 tests.
 - 2026-12-08 — Switch to Claude Code (no task): AGENTS.md → CLAUDE.md (D-028), GitHub MCP, `pygame-core` skill, per-task agents and routing table (D-029).
 - 2026-12-01 — T302 (review): Marked T301 done and added buffered player movement, cornering, eating pauses and level-dependent speed. Quality gate passed with 227 tests.
 - 2026-12-01 — T301 (review): Marked T204 done and added the frozen tick context and actor movement base. Quality gate passed with 212 tests.
