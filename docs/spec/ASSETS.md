@@ -43,7 +43,7 @@ The default theme is `placeholder`. Settings choose the theme by folder name.
     "bonus.cherry":      {"frames": [[0, 7]], "ticks_per_frame": 1, "loop": true}
   },
   "font": {"file": "font.png", "glyph_size": [8, 8],
-           "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./: "},
+           "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./:\" "},
   "colors": {
     "background": "#0B0B14", "wall": "#7A5CFF", "door": "#C8C8D8",
     "pellet": "#E8E8F0", "text": "#FFFFFF", "text_accent": "#4FE3C1",

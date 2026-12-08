@@ -444,7 +444,7 @@
       8,
       8
     ],
-    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./: "
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-\"./: "
   },
   "points": {
     "200": [
@@ -555,11 +555,11 @@
         "lines": [
           [
             "CHASER",
-            "/HUNTER/"
+            "HUNTER"
           ],
           [
             "CHASER",
-            "/STALKER/"
+            "STALKER"
           ]
         ]
       },
@@ -569,11 +569,11 @@
         "lines": [
           [
             "AMBUSHER",
-            "/TRAPPER/"
+            "TRAPPER"
           ],
           [
             "AMBUSHER",
-            "/LURKER/"
+            "LURKER"
           ]
         ]
       },
@@ -583,11 +583,11 @@
         "lines": [
           [
             "FLANKER",
-            "/CIRCLER/"
+            "CIRCLER"
           ],
           [
             "FLANKER",
-            "/PINCER/"
+            "PINCER"
           ]
         ]
       },
@@ -597,11 +597,11 @@
         "lines": [
           [
             "SHY",
-            "/TIMID/"
+            "TIMID"
           ],
           [
             "SHY",
-            "/FICKLE/"
+            "FICKLE"
           ]
         ]
       }
@@ -614,6 +614,7 @@
     "pellet": "#FFE9AC",
     "text": "#F5FAFF",
     "text_accent": "#A6E541",
+    "text_red": "#F0504B",
     "wall_flash": "#E1EEFF"
   },
   "sounds": {

@@ -82,7 +82,7 @@ D-049); a later change goes into DECISIONS and MECHANICS 14.
 | `HOUSE_BOUNCE_PX` | 4 | 9.2 | bounce height of waiting ghosts | kept |
 | `BONUS_POINTS_DISPLAY_TICKS` | 120 (2 s) | 11.3 | bonus points shown after a pickup | kept |
 | `ENERGIZER_BLINK_TICKS` | 10 | rendering | energizer blink rate | kept |
-| `ONE_UP_BLINK_TICKS` | 16 | rendering | 1UP label blink rate | kept |
+| `ONE_UP_BLINK_TICKS` | 16 | rendering | 1UP label blink rate (in-game HUD only) | kept |
 | `RNG_SEED` | 1980 | 8.2 | any fixed int; only changes the fright patterns | kept |
 | Bonus removed on death | (est. rule) | 11.3 | the bonus item vanishes when the player is caught | kept |
 
@@ -93,7 +93,7 @@ since D-049 (they live next to the code that uses them, not in `config/constants
 |---|---|---|---|
 | `SIREN_LEVEL_LIMITS` | ≤160/100/60/20 pellets → siren 2/3/4/5 | `audio/sound_manager.py` | siren pitch steps (T602); kept |
 | `PROMPT_BLINK_TICKS` | 30 | `scenes/title_scene.py` | "PRESS ENTER" blink on the title (T701); kept |
-| `ATTRACT_*_TICKS` (7 constants) | 30/30/120/60/90/60 | `scenes/title_scene.py` | title ghost introduction timing (T710, D-057); new (est.) |
+| `ATTRACT_*_TICKS` (7 constants) | 30/30/120/60/90/60 | `scenes/title_scene.py` | title ghost introduction timing (T710, D-057; Enter waits for the prompt, amendment 6); new (est.) |
 
 `test_section_14_presentation_values_match_their_modules` checks this table
 against the two modules.

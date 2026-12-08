@@ -231,4 +231,36 @@ if a decision changes, add a new entry that says which one it replaces.
 
 
 ## D-057 — Title introduction from an optional `attract` manifest section (T710, 2026-12-08)
-- **Decision:** Optional manifest key `attract`: `header` and `ghosts[]` of `{animation, color, lines: [[name, nickname], ...]}`; the lines list is the display order of the languages (the manifest decides which is first). Names and nicknames live only in the theme: the packaged placeholder uses behaviour names with short descriptive nicknames, and the gitignored `original` theme gets the arcade strings (romanised Japanese, then English; colours from the font blocks red/pink/cyan/orange) written by `tools/make_original_theme.py`. This extends D-050/D-052/D-056 to strings for the local theme only; tracked tests use synthetic data. Themes without `attract` keep the plain `PAC-MAN` title. Sequence (est. timings, `ATTRACT_*` in `title_scene.py`): header, then per ghost sprite, name, nickname in language 1; after the last ghost language 2 replaces the text ghost by ghost; then PRESS ENTER. Enter always starts. The arcade shows each ghost's names together in one pass; the literal reading was implemented. `2UP` is a static label in title and HUD (single player); the title also shows the blinking `1UP`.
+- **Decision:** Optional manifest key `attract`: `header` and `ghosts[]` of `{animation, color, lines: [[name, nickname], ...]}`; the lines list is the display order of the languages (the manifest decides which is first). Names and nicknames live only in the theme: the packaged placeholder uses behaviour names with short descriptive nicknames, and the gitignored `original` theme gets the arcade strings (romanised Japanese, then English; colours from the font blocks red/pink/cyan/orange) written by `tools/make_original_theme.py`. This extends D-050/D-052/D-056 to strings for the local theme only; tracked tests use synthetic data. Themes without `attract` keep the plain `PAC-MAN` title. Sequence (est. timings, `ATTRACT_*` in `title_scene.py`): header, then per ghost sprite, name, nickname in language 1; after the last ghost language 2 replaces the text ghost by ghost; then PRESS ENTER. Enter starts only once the prompt shows (amendment 6). The arcade shows each ghost's names together in one pass; the literal reading was implemented. `2UP` is a static label on the title only (amendment 6; single player); the title also shows the `1UP` (static, amendment 8).
+
+## D-057 amendment — attract line layout (T710 feedback, 2026-12-08)
+Manifest `attract` names and nicknames are plain text (no quotes/slashes). `TitleScene` draws `NAME` + dashes + `"NICKNAME"` so the closing quote always sits in the column of the header's last `M` (dashes >= 1). `"` joins the required font charset (original font: its quote cell; placeholder: own glyph). Header on row 6, names from column 5, sprite column 2.
+
+## D-057 amendment 2 — 00 and pellet legend (T710 feedback 2, 2026-12-08)
+The title shows `00` under 1UP like the HUD. After the ghost introduction the scene draws a pellet legend (dot and energizer via `PelletView` on a two-pellet `PelletField`, points from `DOT_POINTS`/`ENERGIZER_POINTS`) at `legend_tick`; the unit text is `pts` when the font charset maps lowercase p, t, s (original font cells), else `PTS`. The attract prompt moved to row 30. Presentation only, no MECHANICS change.
+
+## D-057 amendment 3 — list under 2UP (T710 feedback 3, 2026-12-08)
+The header starts where the A of NICKNAME falls in the P column of `2UP` (`hud_view.TWO_UP_COL` + 2); sprites, names, dashes and the pellet legend move by the same shift (3 for the arcade header). Dash counts stay (the quote column and the name column move together).
+
+## D-057 amendment 4 — leading dash, English layout, centred legend (T710 feedback 4, 2026-12-08)
+Every name gets a leading `-` drawn by the scene at the old name column (5 + shift), so the name moves one tile right and the sprite-to-text gap stays one tile; the dash count shrinks by one so the closing quote stays under the header's last M. Language 0 (original) keeps `-NAME---"NICK"`; later languages use spaces instead of dashes and put the first nickname letter in the column of the header's last word (the N of NICKNAME), the opening quote one tile left of it (`attract_space_count`, at least one space). The legend no longer shifts: pellet, number and unit (cols 10, 12, 15; eight tiles) are centred on the 28-tile screen (supersedes the legend shift in amendment 3).
+
+
+## D-057 amendment 5 — name column under H, sprites and rows (T710 feedback 5, 2026-12-08)
+- Names start under the header's first H for both languages; only later (English) languages carry the leading `-`, under the C. Dash count is recomputed so the closing quote stays under M. Sprites at `_ATTRACT_SPRITE_COL` 1 (+ shift), first ghost row 9 (`_ATTRACT_FIRST_ROW`); legend stays at rows 24/26 (gap to the last ghost row 18 stays ample).
+
+## D-057 amendment 6 — top rows, no 2UP in play, Enter waits for the prompt (T710 feedback 6, 2026-12-08)
+- The title draws 1UP / HIGH SCORE / 2UP and the score row on the HUD's rows 0 and 1 (`hud_view` `LABEL_ROW`, `VALUE_ROW` and the column constants are public and shared); the CHARACTER / NICKNAME block did not move (header row 7), so the gap grows from 2 to 5 empty rows.
+- `2UP` is drawn by the title only; `HudView` never draws it (`TWO_UP_COL` stays shared for alignment). Supersedes the HUD part of D-057.
+- Enter is ignored until `prompt_tick` (PRESS ENTER visible) and works from then on; without `attract` `prompt_tick` is 0. Supersedes "Enter starts at any moment".
+
+## D-057 amendment 7 — intro block one tile up (T710 feedback 7, 2026-12-08)
+- Header row 7 to 6, first ghost row 9 to 8 (rows 8/11/14/17), legend rows 24/26 to 23/25; gap below the score rows is 4 empty rows (2 to 5). PRESS ENTER stays at row 30 (it is not part of the block; the legend gap grows by one). One constant plus the block offset per further step.
+
+## D-057 amendment 8 — static 1UP on the title (T710 feedback 8, 2026-12-08)
+- The title draws `1UP` always visible; only the in-game HUD blinks it (`ONE_UP_BLINK_TICKS`, all game phases). Supersedes "the title also shows the blinking 1UP" in D-057.
+
+## D-058 — GAME OVER in red, pixel-centred message text (T505 feedback, 2026-12-08)
+- Optional colour `colors.text_red` (the manifest accepts extra colour keys; `HudView` falls back to `text_accent`). Original build: the `#FF0000` font block (index 1), drawn untinted. Placeholder: `#F0504B` (our own value, `make_placeholder_theme.py`). Only GAME OVER uses it.
+- Row-20 messages are centred on the pixel x = 112 via new `BitmapFont.draw_at` (GAME OVER has 9 cells, so tile alignment was 4 px right of centre). Free corridor between the wall pillars: placeholder x 71..152 (82 px), original 68..155 (88 px), both centred on 112. GAME OVER keeps ONE blank tile between words (two tiles would need 80 px and leave under 2 px per side): ink margin 6 px per side placeholder, 8-10 px original. READY! was already centred.
+

@@ -1,3 +1,5 @@
+import contextlib
+import itertools
 from dataclasses import dataclass, replace
 from typing import cast
 
@@ -5,12 +7,14 @@ import pygame
 
 from pacman.config.constants import (
     ONE_UP_BLINK_TICKS,
+    READY_NEW_GAME_TICKS,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
     SPRITE_SIZE,
     TILE_SIZE,
 )
 from pacman.core.geometry import PixelPos
+from pacman.core.intent import Intent
 from pacman.domain.enums import GamePhaseKind, GhostId
 from pacman.domain.events import GhostEaten
 from pacman.domain.game_flow import GameFlow
@@ -18,13 +22,18 @@ from pacman.domain.game_phases import GameOver, GamePhase, GhostEatenFreeze
 from pacman.domain.maze import Maze
 from pacman.domain.scoring import ScoreKeeper
 from pacman.domain.world import World
-from pacman.rendering.hud_view import HudView
+from pacman.rendering.hud_view import TWO_UP_COL, HudView
+from pacman.rendering.maze_view import MazeView
 from pacman.rendering.text import BitmapFont
+from pacman.resources.manifest import ThemeError
 from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader
 
 _THEME = ThemeLoader.load(DEFAULT_THEME)
 _TEXT = _THEME.colors["text"]
 _ACCENT = _THEME.colors["text_accent"]
+_RED = _THEME.colors["text_red"]
+_MIN_WALL_MARGIN = 4  # px of free corridor between a wall and the text
+_MIN_WORD_GAP = 8  # px between GAME and OVER: at least one blank tile
 
 
 @dataclass
@@ -121,7 +130,67 @@ def test_ready_text_is_drawn_on_row_20() -> None:
 def test_game_over_text_is_drawn_on_row_20() -> None:
     surface = _drawn(_hud(_flow_at(GameOver())))
 
-    assert _ACCENT in _colors(surface, _tiles(9, 20, 9))
+    assert _RED in _colors(surface, _tiles(9, 20, 10))
+    assert _ACCENT not in _colors(surface, _tiles(9, 20, 10))
+
+
+def _ink_and_walls(theme: Theme, flow: GameFlow) -> tuple[list[int], int, int]:
+    """Return the text ink columns on row 20 and the nearest wall pixels left and right of x=112."""
+    walls = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+    MazeView(Maze.classic(), theme).draw(walls)
+    background = tuple(walls.get_at((112, 164)))
+    y = 20 * TILE_SIZE + 3  # the middle of the row
+    wall_x = [x for x in range(SCREEN_WIDTH) if tuple(walls.get_at((x, y))) != background]
+    left = max(x for x in wall_x if x < 112)
+    right = min(x for x in wall_x if x >= 112)
+    shown = walls.copy()
+    HudView(flow, theme, BitmapFont(theme.font, theme.manifest.font)).draw(shown)
+    ink = [
+        x
+        for x in range(left + 1, right)
+        if any(
+            tuple(shown.get_at((x, row))) != tuple(walls.get_at((x, row)))
+            for row in range(20 * TILE_SIZE, 21 * TILE_SIZE)
+        )
+    ]
+    return ink, left, right
+
+
+def _themes() -> list[Theme]:
+    themes = [_THEME]
+    with contextlib.suppress(ThemeError):
+        themes.append(ThemeLoader.load("original"))  # local, gitignored (D-052)
+    return themes
+
+
+def test_game_over_fits_between_the_walls_with_a_margin_and_is_centred() -> None:
+    # T505 feedback: the corridor on row 20 is bounded by the two wall pillars.
+    for theme in _themes():
+        ink, left, right = _ink_and_walls(theme, _flow_at(GameOver()))
+        assert ink[0] - left - 1 >= _MIN_WALL_MARGIN
+        assert right - ink[-1] - 1 >= _MIN_WALL_MARGIN
+        assert abs((ink[0] + ink[-1]) - (left + right)) <= 2  # centred within 1 px
+
+
+def test_game_over_has_a_clear_word_gap() -> None:
+    for theme in _themes():
+        ink, _left, _right = _ink_and_walls(theme, _flow_at(GameOver()))
+        gap = max(b - a - 1 for a, b in itertools.pairwise(ink))
+        assert gap >= _MIN_WORD_GAP
+
+
+def test_ready_is_centred_in_the_corridor() -> None:
+    for theme in _themes():
+        ink, left, right = _ink_and_walls(theme, GameFlow(Maze.classic()))
+        assert abs((ink[0] + ink[-1]) - (left + right)) <= 4
+        assert ink[0] - left - 1 >= _MIN_WALL_MARGIN
+
+
+def test_game_over_falls_back_to_the_accent_colour_without_text_red() -> None:
+    colors = {key: value for key, value in _THEME.colors.items() if key != "text_red"}
+    theme = replace(_THEME, colors=colors)
+    surface = _drawn(_hud(_flow_at(GameOver()), theme))
+    assert _ACCENT in _colors(surface, _tiles(9, 20, 10))
 
 
 def test_ghost_points_sprite_is_drawn_centred_on_the_eaten_ghost() -> None:
@@ -160,3 +229,18 @@ def test_one_up_label_blinks_with_the_tick() -> None:
     again = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
     hud.draw(again, ONE_UP_BLINK_TICKS * 2)
     assert _TEXT in _colors(again, label)
+
+
+def test_hud_never_draws_2up_in_any_phase() -> None:
+    flow = GameFlow(Maze.classic())
+    seen = [flow.phase.kind]  # READY
+    flows = [_flow_at(GameOver())]
+    for _ in range(READY_NEW_GAME_TICKS + 5):
+        flow.tick(Intent())
+        seen.append(flow.phase.kind)
+    assert GamePhaseKind.PLAYING in seen
+    flows.append(flow)
+    for shown in flows:
+        surface = _drawn(_hud(shown))
+        assert _is_blank(surface, _tiles(TWO_UP_COL, 0, 3))
+        assert _is_blank(surface, _tiles(TWO_UP_COL, 1, 3))

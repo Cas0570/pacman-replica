@@ -44,6 +44,10 @@ class BitmapFont:
         A colour equal to one of the font's pre-coloured blocks draws that block
         unchanged; any other colour tints the first copy of the glyphs.
         """
+        self.draw_at(surface, text, col * TILE_SIZE, row * TILE_SIZE, color)
+
+    def draw_at(self, surface: pygame.Surface, text: str, x: int, y: int, color: ColorLike) -> None:
+        """Like :meth:`draw` but at a pixel position (for text centred on a pixel span)."""
         tint = pygame.Color(color)
         sheet = self._tinted_sheet(tint)
         row_offset = self._rows.get((tint.r, tint.g, tint.b, tint.a), 0)
@@ -53,7 +57,7 @@ class BitmapFont:
                 self._warn_once(char)
             else:
                 glyph = sheet.frame(cell[0], cell[1] + row_offset)
-                surface.blit(glyph, ((col + offset) * TILE_SIZE, row * TILE_SIZE))
+                surface.blit(glyph, (x + offset * TILE_SIZE, y))
 
     def _warn_once(self, char: str) -> None:
         if char not in self._warned:

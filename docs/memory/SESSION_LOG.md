@@ -3,6 +3,34 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T505 feedback 2 — red GAME OVER, centred (2026-12-08)
+- Optional `text_red` colour (both themes), `BitmapFont.draw_at`, row-20 text pixel-centred in the corridor; tests measure walls (D-058). Shots `T505c_*`.
+
+## T710 feedback 8 — static 1UP on the title (2026-12-08)
+- Title 1UP no longer blinks (HUD still does); test + D-057 amendment 8. Shots `T710c_*`.
+
+## T710 feedback 7 — intro block one tile up (2026-12-08)
+- T710 feedback 7: intro block (header 6, ghost rows 8/11/14/17, legend 23/25) one tile up; gap is 4 rows; prompt row 30 unchanged. Shots `T710_gap_*.png`.
+
+## T710 feedback 6 — top rows, no 2UP in play, Enter waits (2026-12-08)
+- Title header rows = HUD rows 0/1 (shared constants); HUD no longer draws 2UP; Enter ignored until PRESS ENTER shows. Tests and D-057 amendment 6 updated; header block unmoved (gap now 5 rows).
+
+## T710 feedback 5 — name column under H (2026-12-08)
+- Every name starts under the header's H (col 8); original rows have no dash, English rows a `-` under the C (col 7). Sprites one tile left (cols 4-5), ghost block one row up (first row 9); legend unmoved.
+
+## T710 feedback 4 — dash, English layout, centred legend (2026-12-08)
+- Leading `-` before names; English rows use spaces and start the nickname under the header's N (quote one tile left); original rows keep closing quote under M. Legend unshifted: cols 10..17 centre it on 224 px.
+- Pitfall: `rindex("N")` hit the second N of NICKNAME; use the last word's start (`rfind(" ") + 1`).
+
+## T710 feedback 3 — list moved right (2026-12-08)
+- Header, sprites, names, dashes and legend shifted right by 3 as one block: the A of NICKNAME is in the P column of 2UP (col 24; header starts col 7, M col 25). `TWO_UP_COL` is now public in hud_view and shared by the title. Shots `user_data/screenshots/t710_title_{original,placeholder}.png`.
+
+## T710 feedback 2 — 00, legend (2026-12-08)
+- Title shows `00` under 1UP (HIGH SCORE blank at 0); header row 7, ghost rows 10/13/16/19; pellet legend (rows 24/26: theme `PelletView` sprites, `DOT_POINTS`/`ENERGIZER_POINTS`, small `pts` glyphs when the font charset maps p/t/s, else `PTS`) at `legend_tick` (`ATTRACT_LEGEND_DELAY_TICKS` 30 est. after the last text); attract PRESS ENTER now row 30. Original font charset names the source's pts cells p/t/s ('.' ':' moved to blank cells). Shots `user_data/screenshots/t710_*_legend.png`.
+
+## T710 feedback — line layout (2026-12-08)
+- Header row 6 (was 5). Scene builds `NAME---"NICKNAME"` (`attract_dash_count`; manifest has plain text, validator rejects `"` and `/`); closing quote in column 22 under the header's last M; names start col 5, sprite col 2. `"` is now a required font glyph (original: cell row 2 col 12; placeholder: own glyph). Shots `user_data/screenshots/t710_original_late.png`.
+
 ## T710 — title introduction and 2UP (2026-12-08)
 - Optional manifest `attract` (D-057) read by `TitleScene` (sprite, name, nickname per ghost, language 1 then 2, then PRESS ENTER; `ATTRACT_*` est. timings); `2UP` label in title and HUD; both theme generators write the section. Screenshots `docs/screenshots/T710_title_placeholder.png`, `user_data/screenshots/T710_title_original.png`.
 

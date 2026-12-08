@@ -15,28 +15,28 @@ from pacman.domain.levels import level_spec
 from pacman.rendering.animation import Animation
 from pacman.rendering.points_popup import PointsPopup
 from pacman.rendering.sprite_sheet import SpriteSheet
+from pacman.rendering.text import BitmapFont
 
 if TYPE_CHECKING:
     import pygame
 
     from pacman.domain.game_flow import GameFlow
-    from pacman.rendering.text import BitmapFont
     from pacman.resources.theme import Theme
 
-_LABEL_ROW: Final = 0
-_VALUE_ROW: Final = 1
-_SCORE_LABEL_COL: Final = 3
-_SCORE_RIGHT_COL: Final = 7  # one past the score's last digit
-_HIGH_LABEL_COL: Final = 9
-_HIGH_RIGHT_COL: Final = 17
-_TWO_UP_COL: Final = 22  # static label, single player (T710)
+LABEL_ROW: Final = 0
+VALUE_ROW: Final = 1
+SCORE_LABEL_COL: Final = 3
+SCORE_RIGHT_COL: Final = 7  # one past the score's last digit
+HIGH_LABEL_COL: Final = 9
+HIGH_RIGHT_COL: Final = 17
+TWO_UP_COL: Final = 22  # the title screen draws a static 2UP here; the HUD never does (T710)
 _MESSAGE_ROW: Final = 20  # MECHANICS 1: the row of the bonus tile, READY! and GAME OVER
-_MESSAGE_CENTER_COL: Final = 14  # the 28 columns centre between columns 13 and 14
+_MESSAGE_CENTER_X: Final = 14 * TILE_SIZE  # the 28 columns centre on x = 112
 _BOTTOM_Y: Final = (SCREEN_ROWS - 2) * TILE_SIZE  # rows 34-35 are the bottom HUD strip
 _SCREEN_RIGHT: Final = 28 * TILE_SIZE
 _ICON_COUNT: Final = 7  # MECHANICS 11.3
 _ZERO_SCORE: Final = "00"
-_MESSAGES: Final = {GamePhaseKind.READY: "READY!", GamePhaseKind.GAME_OVER: "GAME OVER"}
+_MESSAGES: Final = {GamePhaseKind.READY: "READY!", GamePhaseKind.GAME_OVER: "GAME  OVER"}
 
 
 class HudView:
@@ -58,6 +58,7 @@ class HudView:
         self._font = font
         self._text_color = theme.colors["text"]
         self._accent_color = theme.colors["text_accent"]
+        self._red_color = theme.colors.get("text_red", self._accent_color)  # GAME OVER (T505)
         sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
         animations = theme.manifest.animations
         self._popup = PointsPopup(theme, font)
@@ -80,22 +81,24 @@ class HudView:
         self._draw_ghost_points(surface)
         message = _MESSAGES.get(self._flow.phase.kind)
         if message is not None:
-            col = _MESSAGE_CENTER_COL - len(message) // 2
-            self._font.draw(surface, message, col, _MESSAGE_ROW, self._accent_color)
+            color = (
+                self._red_color
+                if self._flow.phase.kind is GamePhaseKind.GAME_OVER
+                else self._accent_color
+            )
+            x = _MESSAGE_CENTER_X - BitmapFont.width(message) // 2
+            self._font.draw_at(surface, message, x, _MESSAGE_ROW * TILE_SIZE, color)
 
     def _draw_scores(self, surface: pygame.Surface, tick: int) -> None:
         scores = self._flow.world.scores
         if tick // ONE_UP_BLINK_TICKS % 2 == 0:
-            self._font.draw(surface, "1UP", _SCORE_LABEL_COL, _LABEL_ROW, self._text_color)
-        self._font.draw(surface, "2UP", _TWO_UP_COL, _LABEL_ROW, self._text_color)
-        self._font.draw(surface, "HIGH SCORE", _HIGH_LABEL_COL, _LABEL_ROW, self._text_color)
+            self._font.draw(surface, "1UP", SCORE_LABEL_COL, LABEL_ROW, self._text_color)
+        self._font.draw(surface, "HIGH SCORE", HIGH_LABEL_COL, LABEL_ROW, self._text_color)
         text = str(scores.score) if scores.score else _ZERO_SCORE
-        self._font.draw(surface, text, _SCORE_RIGHT_COL - len(text), _VALUE_ROW, self._text_color)
+        self._font.draw(surface, text, SCORE_RIGHT_COL - len(text), VALUE_ROW, self._text_color)
         if scores.high_score:  # no number until the first points are scored
             text = str(scores.high_score)
-            self._font.draw(
-                surface, text, _HIGH_RIGHT_COL - len(text), _VALUE_ROW, self._text_color
-            )
+            self._font.draw(surface, text, HIGH_RIGHT_COL - len(text), VALUE_ROW, self._text_color)
 
     def _draw_lives(self, surface: pygame.Surface) -> None:
         reserve = max(self._flow.world.scores.lives - 1, 0)

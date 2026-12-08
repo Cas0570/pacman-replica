@@ -39,7 +39,7 @@ _ANIMATIONS = (
     ),
     *(f"bonus.{bonus.name.lower()}" for bonus in BonusKind),
 )
-_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./: "
+_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./:" '
 _COLORS = ("background", "wall", "door", "pellet", "text", "text_accent", "wall_flash")
 _SOUNDS = (
     "munch_a",

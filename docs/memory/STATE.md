@@ -3,8 +3,7 @@
 ## Now
 - Phase: P7 — Polish
 - Active task: none (T708, T709, T710 in review)
-- Next task: run `tools/doc.py next`
-- Waiting for review: T710 (title introduction, 2UP); T709 (original font + zip build); T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
+- Waiting for review: T710 (title introduction, 2UP); T709 (original font + zip build); T505 feedback 2 (red GAME OVER, centred, D-058); T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -50,7 +49,12 @@
 - T708 feedback (D-053): optional manifest keys `points` (popup rects, `rendering/points_popup.py` `PointsPopup`, font fallback) and `player.round`; `PlayerView.update_ready(ready)` is called by PlayScene each tick.
 - T708 feedback 2 (D-054): optional manifest key `pellets` (`PelletStyle`: `dot_size`, `dot_offset`, `energizer_rows`); `PelletView` reads it, defaults equal the placeholder. `tools/make_original_theme.py` measures the values from the source maze.
 - T708 feedback 3 (D-054 amended): optional manifest key `pellet_sprites` (`dot`/`energizer`: `rect` on the sheet + tile `offset`); `PelletView` prefers it over `pellets`. Placeholder sheet has an extra bottom row (generator `draw_pellets`); the original build adds a 16 px row (`cut_pellets`). Blink rate stays the code constant.
-- T708 feedback 4 (D-054 amendment 2): the `pellet_sprites.dot` cell is 8x8 at offset [0, 0] with the dot in its middle, in both themes.
 - T708 feedback 5 (D-055): the original build blanks every sheet pixel outside manifest rects (`used_rects`, `blank_unused`); positions unchanged.
 - T709 (D-056): optional `font.blocks` (colour to glyph row; exact colour draws that block untinted). Build the local theme with `uv run python -m tools.make_original_theme SOURCE.zip` (zip holds sprites.png + font.png).
-- T710 (D-057): optional `attract` manifest section (`AttractManifest`); `TitleScene.prompt_tick`; title and HUD draw a static `2UP` (col 22). Rebuild the original theme to get the arcade strings.
+- T710 (D-057): optional `attract` manifest section (`AttractManifest`); `TitleScene.prompt_tick`; the title draws a static `2UP` (col 22; not the HUD). Rebuild the original theme to get the arcade strings.
+- T710 feedback (D-057 amended): the scene lays out `NAME---"NICKNAME"` (closing quote under the header's last M, col 22); manifest names are plain; `"` is a required font charset character.
+- T710 feedback 3 (D-057 amendment 3): list and header shifted right so the A of NICKNAME is under the P of 2UP; `TWO_UP_COL` lives in hud_view.
+- T710 feedback 4 (D-057 amendment 4): leading `-` on names; language 0 dashes to the M, other languages spaces with the nickname's first letter under the header's N; legend unshifted and centred (cols 10/12/15).
+- T710 feedback 8 (D-057 amendment 8): title 1UP is static; only the HUD blinks it.
+- T710 feedback 7: intro block one tile up: header row 6, ghost rows 8/11/14/17, legend 23/25, prompt 30 (D-057 amendment 7).
+- T710 feedback 6 (D-057 amendment 6): title labels/scores on the HUD rows 0-1 (shared public constants in hud_view); no 2UP in play; Enter ignored until `prompt_tick`.

@@ -92,13 +92,15 @@ _DEATH_TICKS = 4
 # Font sheet (T709): 16 glyph columns, blocks of four glyph rows (three of
 # glyphs, one holding a logo word that is never copied), one block per colour.
 # Charset cells in row-major order; control characters mark cells the game never
-# draws, ' ', '.' and ':' sit in blank cells of the source.
-_FONT_CHARSET = "ABCDEFGHIJKLMNO PQRSTUVWXYZ!\x01.:\x020123456789/-\x03\x04\x05\x06"
+# draws, ' ', '.' and ':' sit in blank cells. The cells after the copyright sign hold the small
+# "pts" glyphs of the start screen legend, named by the lowercase letters p, t and s.
+_FONT_CHARSET = 'ABCDEFGHIJKLMNO PQRSTUVWXYZ!\x01pts0123456789/-".:\x06'
 _FONT_COLUMNS = 16
 _FONT_BLOCK_ROWS = 4
 _ACCENT_BLOCK = 6  # the last block: READY!, PAUSED and popups
+_RED_BLOCK = 1  # the #FF0000 block: GAME OVER (T505)
 _FONT_SIZE = (128, 224)
-_FONT_KEPT = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!/-")
+_FONT_KEPT = frozenset('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!/-"pts')
 _SPRITES_MIN_SIZE = (_SHEET_ORIGIN[0] + _SHEET_SIZE[0], _SHEET_SIZE[1])
 _MAX_MEMBER_BYTES = 16 * 1024 * 1024
 _SPRITES_NAME = "sprites.png"
@@ -282,10 +284,10 @@ def build_animations() -> dict[str, object]:
 # lines in display order, original language first, then English.
 _ATTRACT_HEADER = "CHARACTER / NICKNAME"
 _ATTRACT = (
-    ("chaser", 1, (("OIKAKE", "/AKABEI/"), ("SHADOW", "/BLINKY/"))),
-    ("ambusher", 2, (("MACHIBUSE", "/PINKY/"), ("SPEEDY", "/PINKY/"))),
-    ("flanker", 3, (("KIMAGURE", "/AOSUKE/"), ("BASHFUL", "/INKY/"))),
-    ("shy", 4, (("OTOBOKE", "/GUZUTA/"), ("POKEY", "/CLYDE/"))),
+    ("chaser", 1, (("OIKAKE", "AKABEI"), ("SHADOW", "BLINKY"))),
+    ("ambusher", 2, (("MACHIBUSE", "PINKY"), ("SPEEDY", "PINKY"))),
+    ("flanker", 3, (("KIMAGURE", "AOSUKE"), ("BASHFUL", "INKY"))),
+    ("shy", 4, (("OTOBOKE", "GUZUTA"), ("POKEY", "CLYDE"))),
 )
 
 
@@ -339,6 +341,7 @@ def build_manifest(
         wall_flash="#FFFFFF",
         text=_first_block(font, 0),
         text_accent=_first_block(font, _ACCENT_BLOCK),
+        text_red=_first_block(font, _RED_BLOCK),
     )
     manifest["colors"] = colors
     return manifest

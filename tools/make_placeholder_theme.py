@@ -31,10 +31,10 @@ _POINTS_HEIGHT = 7
 _POINTS_STRIDE = 6  # 5 px glyph plus a 1 px gap
 # Title introduction (T710): behaviour names, then descriptive nicknames in both "languages".
 _ATTRACT_LINES = {
-    GhostId.CHASER: (("CHASER", "/HUNTER/"), ("CHASER", "/STALKER/")),
-    GhostId.AMBUSHER: (("AMBUSHER", "/TRAPPER/"), ("AMBUSHER", "/LURKER/")),
-    GhostId.FLANKER: (("FLANKER", "/CIRCLER/"), ("FLANKER", "/PINCER/")),
-    GhostId.SHY: (("SHY", "/TIMID/"), ("SHY", "/FICKLE/")),
+    GhostId.CHASER: (("CHASER", "HUNTER"), ("CHASER", "STALKER")),
+    GhostId.AMBUSHER: (("AMBUSHER", "TRAPPER"), ("AMBUSHER", "LURKER")),
+    GhostId.FLANKER: (("FLANKER", "CIRCLER"), ("FLANKER", "PINCER")),
+    GhostId.SHY: (("SHY", "TIMID"), ("SHY", "FICKLE")),
 }
 _COLORS = {
     "background": "#0D1421",
@@ -43,6 +43,7 @@ _COLORS = {
     "pellet": "#FFE9AC",
     "text": _WHITE,
     "text_accent": _LIME,
+    "text_red": "#F0504B",  # GAME OVER (optional colour, T505)
     "wall_flash": "#E1EEFF",
 }
 
@@ -86,6 +87,7 @@ _GLYPHS = {
     "9": (14, 17, 17, 15, 1, 2, 12),
     "!": (4, 4, 4, 4, 4, 0, 4),
     "-": (0, 0, 0, 14, 0, 0, 0),
+    '"': (10, 10, 10, 0, 0, 0, 0),
     ".": (0, 0, 0, 0, 0, 0, 4),
     "/": (1, 1, 2, 4, 8, 16, 16),
     ":": (0, 0, 4, 0, 4, 0, 0),

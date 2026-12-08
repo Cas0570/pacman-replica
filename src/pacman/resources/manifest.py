@@ -14,7 +14,7 @@ _TILE = 8  # pixels per maze tile
 _DOOR_OFFSET_LIMIT = 7  # door bar is 2 px tall inside an 8 px tile
 _FRAME_SIZE = (16, 16)
 _GLYPH_SIZE = (8, 8)
-_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./: "
+_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./:" '
 _DIRECTIONS = tuple(direction.name.lower() for direction in Direction)
 _GHOSTS = ("chaser", "ambusher", "flanker", "shy")
 _BONUSES = ("cherry", "strawberry", "peach", "apple", "grapes", "starship", "bell", "key")
@@ -140,7 +140,11 @@ class PelletSprites:
 
 @dataclass(frozen=True, slots=True)
 class AttractLine:
-    """One language's name and nickname for a ghost in the title introduction."""
+    """One language's name and nickname for a ghost in the title introduction.
+
+    Both are plain text (no quotes or slashes); the scene lays the line out as
+    ``NAME---"NICKNAME"``.
+    """
 
     name: str
     nickname: str
@@ -446,6 +450,10 @@ class _Validator:
             return None
         table = self.table(value, "attract")
         header = self.text(table.get("header"), "attract.header", charset)
+        if "M" not in header:
+            self.problems.append(
+                "attract.header: needs an M (the nickname quotes line up under it)"
+            )
         ghosts: list[AttractGhost] = []
         raw = table.get("ghosts")
         if not isinstance(raw, list) or not raw:
@@ -472,8 +480,8 @@ class _Validator:
                 if isinstance(pair, list) and len(pair) == _COORDINATE_LENGTH:
                     lines.append(
                         AttractLine(
-                            self.text(pair[0], f"{where}[0]", charset),
-                            self.text(pair[1], f"{where}[1]", charset),
+                            self.text(pair[0], f"{where}[0]", charset, plain=True),
+                            self.text(pair[1], f"{where}[1]", charset, plain=True),
                         )
                     )
                 else:
@@ -483,9 +491,12 @@ class _Validator:
             self.problems.append("attract.ghosts: every ghost needs the same number of lines")
         return AttractManifest(header, tuple(ghosts))
 
-    def text(self, value: object, label: str, charset: str) -> str:
+    def text(self, value: object, label: str, charset: str, plain: bool = False) -> str:
         if isinstance(value, str) and value and all(char in charset for char in value):
-            return value
+            if not plain or not any(char in value for char in '"/'):
+                return value
+            self.problems.append(f"{label}: plain text only, the scene adds quotes and dashes")
+            return ""
         self.problems.append(f"{label}: expected a non-empty string of font characters")
         return ""
 
