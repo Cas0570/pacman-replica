@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
+from typing import Final
 
 from pacman.config.constants import (
     DOT_PAUSE_TICKS,
     DOT_POINTS,
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
-    HOUSE_EXIT,
     PLAYER_START,
+    TICK_RATE,
 )
 from pacman.core.direction import Direction
 from pacman.core.geometry import TilePos
@@ -30,6 +31,8 @@ _POINTS = MappingProxyType({PelletKind.DOT: DOT_POINTS, PelletKind.ENERGIZER: EN
 _PAUSE_TICKS = MappingProxyType(
     {PelletKind.DOT: DOT_PAUSE_TICKS, PelletKind.ENERGIZER: ENERGIZER_PAUSE_TICKS}
 )
+# Temporary until the ghost-house rules (T406): release one waiting ghost every 4 s.
+_TEMP_RELEASE_INTERVAL_TICKS: Final = 4 * TICK_RATE
 
 
 class World:
@@ -48,9 +51,7 @@ class World:
         self.__player = Player(PLAYER_START, Direction.LEFT)
         self.__modes = ModeController(level)
         self.__ghosts = create_ghosts()
-        # Temporary until the ghost house (T405/T406): every ghost roams from the exit point.
-        for ghost in self.__ghosts.values():
-            ghost.reset(HOUSE_EXIT, Direction.LEFT)
+        self.__release_ticks = 0  # temporary until T406
         self.__score = 0
 
     @property
@@ -100,17 +101,20 @@ class World:
         # MECHANICS 2.1 step 1: read the input intent.
         if intent.direction is not None:
             self.__player.set_desired(intent.direction)
-        # Step 2: advance the scatter/chase timer; a change forces reversals (MECHANICS 5.4).
+        # Step 2: advance the scatter/chase timer; a change reverses the ghosts outside
+        # the house and is remembered by those inside (MECHANICS 5.4, 9.6).
         events: list[DomainEvent] = []
         mode_change = self.__modes.tick()
         if mode_change is not None:
             for ghost in self.__ghosts.values():
-                ghost.request_reversal()
+                ghost.on_mode_change()
             events.append(mode_change)
         # Step 3: move the player (Player skips movement during eating pauses)
         # and eat the pellet on his tile.
         self.__player.tick(self.__context())
         events.extend(self.__eat_pellet())
+        # Step 4: ghost-house release logic.
+        self.__release_temporarily()
         # Step 5: move each ghost in personality order; each sees the moves before it.
         for ghost in self.__ghosts.values():
             ghost.tick(self.__context())
@@ -130,6 +134,16 @@ class World:
         if kind is PelletKind.ENERGIZER:
             events.append(EnergizerEaten(position))
         return events
+
+    def __release_temporarily(self) -> None:
+        """Release the first waiting ghost every 4 s; T406 replaces this rule."""
+        self.__release_ticks += 1
+        if self.__release_ticks < _TEMP_RELEASE_INTERVAL_TICKS:
+            return
+        self.__release_ticks = 0
+        waiting = next((ghost for ghost in self.__ghosts.values() if ghost.is_waiting), None)
+        if waiting is not None:
+            waiting.release()
 
     def __context(self) -> TickContext:
         """Build the read-only view the actors see this tick."""

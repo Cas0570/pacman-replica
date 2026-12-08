@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T405 (review)
+- Marked T404 done. Added `ghosts/states.py`: `GhostState` + WaitingInHouse (bounce), LeavingHouse (9.6 path, LEFT/RIGHT memory), Roaming, stubs Frightened/Eyes/EnteringHouse; `Ghost` delegates speed, pixel step, plan, target (D-035).
+- Factory starts ambusher/flanker/shy waiting; World releases one waiting ghost every 4 s (temporary, remove in T406). Gate passed with 369 tests.
+
 ## 2026-12-08 — T404 (review)
 - Marked T403 done. World runs the mode controller and four ghosts from the exit point (MECHANICS 2.1 order, reversals on mode change), exposes `ghosts`, `mode`, `ghost_targets()` (D-034).
 - Added `GhostView`, `DebugOverlay` (grid, target crosses, mode) toggled with F1 in `PlayScene`. Gate passed with 343 tests.
@@ -61,16 +65,10 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T006 done and added the maze model and seven domain tests.
 - Quality gate passed with 181 tests.
 
-## 2026-11-30 — T006 (review, feedback)
-- Capped the startup scale and resized viewport at 5×.
-- Verified launch and viewport behavior. Quality gate passed with 174 tests.
-
-## 2026-11-30 — T006 (review, feedback)
-- Fit the startup window to a whole scale after the window manager clamps its size.
-- Reproduced the reported 896 × 1128 clamp in a dummy-driver test. Quality gate passed with 172 tests.
-
 ## Archive
 
+- 2026-11-30 — T006 (review, feedback): Capped the startup scale and resized viewport at 5×. Quality gate passed with 174 tests.
+- 2026-11-30 — T006 (review, feedback): Fit the startup window to a whole scale after the window manager clamps its size. Quality gate passed with 172 tests.
 - 2026-11-30 — T006 (review): Added the resizable app shell, fixed-step scene loop, seeded test pattern and exact-tick PNG capture. Quality gate passed with 171 tests.
 - 2026-11-30 — T005 (done): The user supplied the constants, level data and tests after a block on recreating arcade data (D-017). Quality gate passed with 162 tests.
 - 2026-11-30 — T005 (blocked): Approved T004; T005 was blocked pending user-supplied level progression and maze positions.

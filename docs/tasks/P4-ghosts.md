@@ -48,11 +48,11 @@
 **Files:** `domain/actors/ghosts/states.py`; `Ghost` delegates to its state.
 
 **Done when:**
-- [ ] `GhostState(ABC)` with `WaitingInHouse`, `LeavingHouse`, `Roaming`, `Frightened`, `Eyes`, `EnteringHouse` (Frightened/Eyes/EnteringHouse may be stubs that later tasks fill).
-- [ ] Start positions per MECHANICS 1.2: chaser roaming, others waiting in their slots with the bounce.
-- [ ] `release()` runs the exit path of 9.6, including LEFT/RIGHT exit memory when the mode changed while inside.
-- [ ] Speed priority 5.5 (house, tunnel, normal) is tested.
-- [ ] Temporary release rule in the world until T406 (e.g. one ghost every 4 s); remove it in T406.
+- [x] `GhostState(ABC)` with `WaitingInHouse`, `LeavingHouse`, `Roaming`, `Frightened`, `Eyes`, `EnteringHouse` (Frightened/Eyes/EnteringHouse may be stubs that later tasks fill).
+- [x] Start positions per MECHANICS 1.2: chaser roaming, others waiting in their slots with the bounce.
+- [x] `release()` runs the exit path of 9.6, including LEFT/RIGHT exit memory when the mode changed while inside.
+- [x] Speed priority 5.5 (house, tunnel, normal) is tested.
+- [x] Temporary release rule in the world until T406 (e.g. one ghost every 4 s); remove it in T406.
 
 ### T406 — Ghost-house release rules
 **Needs:** T405 · **Spec:** MECHANICS 9.3, 9.4, 9.5, 12

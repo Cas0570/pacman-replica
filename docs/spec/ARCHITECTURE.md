@@ -150,7 +150,8 @@ Actor (ABC)                     position, direction, sub-pixel accumulator,
 ### 4.3 Ghost states (State pattern)
 
 ```
-GhostState (ABC)          speed_pct, on_enter_tile (plan), at_center (turn),
+GhostState (ABC)          speed_pct, step_pixel, plan (on entering a tile),
+│                         target_tile, release, on_mode_change, is_waiting,
 │                         is_frightened, is_lethal, is_edible, can_use_door
 ├── WaitingInHouse        bounce; leaves when released            MECHANICS 9.2
 ├── LeavingHouse          fixed path to the exit point            9.6

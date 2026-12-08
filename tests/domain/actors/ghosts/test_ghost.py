@@ -175,7 +175,7 @@ def test_reset_clears_a_pending_reversal() -> None:
 
 
 def test_moves_at_the_level_ghost_speed() -> None:
-    # MECHANICS 5.5 (normal speed only until the state machine lands)
+    # MECHANICS 5.5 rule 6: a roaming ghost off the tunnel
     ctx = make_ctx(JUNCTION_MAZE)
     ghost = TargetGhost(TilePos(1, 2).center, Direction.RIGHT, TilePos(0, 0))
     assert ghost.speed_pct(ctx) == ctx.level.ghost_speed_pct

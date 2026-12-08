@@ -7,8 +7,12 @@ from pacman.config.constants import (
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
     HOUSE_EXIT,
+    HOUSE_SLOT_CENTER,
+    HOUSE_SLOT_LEFT,
+    HOUSE_SLOT_RIGHT,
     PLAYER_START,
     SCREEN_WIDTH,
+    TICK_RATE,
     TILE_SIZE,
     TUNNEL_HIDDEN_TILES,
     TUNNEL_ROW,
@@ -16,6 +20,7 @@ from pacman.config.constants import (
 from pacman.core.direction import TIE_BREAK_ORDER, Direction
 from pacman.core.geometry import TilePos
 from pacman.core.intent import NO_INTENT, Intent
+from pacman.domain.actors.ghosts.states import Roaming
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import DomainEvent, EnergizerEaten, ModeChanged, PelletEaten
 from pacman.domain.maze import Maze
@@ -177,26 +182,66 @@ def test_player_can_be_steered_through_the_tunnel() -> None:
 
 # T404: ghosts roam the world under the mode controller.
 _SCATTER_TICKS_L1 = 7 * 60  # MECHANICS 7: first scatter phase on level 1
+_TEMP_RELEASE_TICKS = 4 * TICK_RATE  # T405 temporary release interval
 
 
-def test_world_starts_four_ghosts_at_the_exit_point_in_personality_order() -> None:
-    # MECHANICS 2.1 step 5 order; T404 temporary start: all at the exit point.
+def test_world_starts_the_ghosts_at_their_start_poses_in_personality_order() -> None:
+    # MECHANICS 1.2 start poses, 2.1 step 5 order.
     world = World(Maze.classic())
 
     poses = [(ghost.position, ghost.direction) for ghost in world.ghosts.values()]
 
     assert list(world.ghosts) == [GhostId.CHASER, GhostId.AMBUSHER, GhostId.FLANKER, GhostId.SHY]
-    assert poses == [(HOUSE_EXIT, Direction.LEFT)] * 4
+    assert poses == [
+        (HOUSE_EXIT, Direction.LEFT),
+        (HOUSE_SLOT_CENTER, Direction.DOWN),
+        (HOUSE_SLOT_LEFT, Direction.UP),
+        (HOUSE_SLOT_RIGHT, Direction.UP),
+    ]
+    assert [ghost.is_waiting for ghost in world.ghosts.values()] == [False, True, True, True]
     assert world.mode is GhostMode.SCATTER
 
 
 def test_ghosts_move_every_tick_of_play() -> None:
+    # MECHANICS 9.2: the roaming chaser leaves the exit point, waiting ghosts bounce.
     world = World(Maze.classic())
+    start = [ghost.position for ghost in world.ghosts.values()]
 
     for _ in range(TILE_SIZE * 4):
         world.step(NO_INTENT)
 
-    assert all(ghost.position != HOUSE_EXIT for ghost in world.ghosts.values())
+    assert all(g.position != s for g, s in zip(world.ghosts.values(), start, strict=True))
+
+
+def _waiting_ids(world: World) -> list[GhostId]:
+    return [ghost_id for ghost_id, ghost in world.ghosts.items() if ghost.is_waiting]
+
+
+def test_temporary_rule_releases_one_ghost_every_four_seconds() -> None:
+    # T405 temporary release rule (replaced by the house rules in T406).
+    world = World(Maze.classic())
+    waiting = []
+    for _ in range(3):
+        for _ in range(_TEMP_RELEASE_TICKS):
+            world.step(NO_INTENT)
+        waiting.append(_waiting_ids(world))
+
+    assert waiting == [[GhostId.FLANKER, GhostId.SHY], [GhostId.SHY], []]
+
+
+def test_released_ghost_leaves_the_house_and_roams() -> None:
+    # MECHANICS 9.6: the ambusher is released first and exits facing LEFT.
+    world = World(Maze.classic())
+    ambusher = world.ghosts[GhostId.AMBUSHER]
+    for _ in range(_TEMP_RELEASE_TICKS):
+        world.step(NO_INTENT)
+    for _ in range(_TICK_LIMIT):
+        if ambusher.position == HOUSE_EXIT:
+            break
+        world.step(NO_INTENT)
+
+    assert (ambusher.position, ambusher.direction) == (HOUSE_EXIT, Direction.LEFT)
+    assert isinstance(ambusher.state, Roaming)
 
 
 def test_scatter_targets_are_the_corner_tiles() -> None:
@@ -222,8 +267,23 @@ def test_mode_change_is_emitted_and_reverses_every_ghost() -> None:
 
     assert ModeChanged(GhostMode.CHASE) in events
     assert world.mode is GhostMode.CHASE
-    for ghost_id, ghost in world.ghosts.items():
+    outside = {GhostId.CHASER, GhostId.AMBUSHER}
+    assert _waiting_ids(world) == [GhostId.FLANKER, GhostId.SHY]
+    for ghost_id in outside:
+        ghost = world.ghosts[ghost_id]
         assert ghost.reversal_pending or ghost.direction is before[ghost_id].opposite
+
+
+def test_ghost_inside_during_a_mode_change_exits_facing_right() -> None:
+    # MECHANICS 9.6, 5.4: the flanker waits through the 7 s mode change.
+    world = World(Maze.classic())
+    flanker = world.ghosts[GhostId.FLANKER]
+    for _ in range(_TICK_LIMIT):
+        if not flanker.is_waiting and flanker.position == HOUSE_EXIT:
+            break
+        world.step(NO_INTENT)
+
+    assert (flanker.position, flanker.direction) == (HOUSE_EXIT, Direction.RIGHT)
 
 
 def test_chase_targets_follow_the_player() -> None:

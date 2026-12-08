@@ -3,8 +3,8 @@
 ## Now
 - Phase: P4 — Ghosts
 - Active task: none
-- Next task: run `tools/doc.py next` (T405 ghost state machine; needs T404)
-- Waiting for review: T404
+- Next task: run `tools/doc.py next` (T406 ghost-house release rules or T407 frightened; need T405)
+- Waiting for review: T405
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -25,5 +25,7 @@
 - T401 adds Ghost(Actor, ABC) and navigation.choose_direction/neighbor. Subclasses implement the `scatter_target` property and `chase_target(ctx)`; `speed_pct` returns normal ghost speed until T405 (D-031).
 - T402 adds ChaserGhost, AmbusherGhost, FlankerGhost, ShyGhost and `factory.create_ghosts() -> dict[GhostId, Ghost]` (MECHANICS 1.2 starts, GhostId order). Ghosts carry no id; the dict key is the id (D-032).
 - T403 adds `ModeController(level)`: `tick() -> ModeChanged | None`, `mode`, `pause()`/`resume()` for fright, `restart(level)` for new level and life lost (D-033).
-- T404: World owns ModeController + ghosts (all reset to HOUSE_EXIT facing LEFT, temporary until T405/T406); `ghosts`, `mode`, `ghost_targets()`; ModeChanged requests reversals and is the tick's first event; one TickContext per ghost (D-034). TickContext still has fright_active=False.
+- T404: World owns ModeController + ghosts; `ghosts`, `mode`, `ghost_targets()`; ModeChanged calls on_mode_change and is the tick's first event; one TickContext per ghost (D-034). TickContext still has fright_active=False.
 - T404 adds `GhostView(ghost_id, ghost, theme)` and `DebugOverlay(world, theme)` (F1 in PlayScene, `scene.debug_overlay`).
+- T405 adds `ghosts/states.py` (D-035). `Ghost(start, facing, state=None)` delegates speed/step/plan/target to its state; `ghost.release()`, `ghost.on_mode_change()`, `ghost.is_waiting`, `ghost.state` (flags). Factory: chaser Roaming, others WaitingInHouse.
+- World has a TEMPORARY release rule (`_TEMP_RELEASE_INTERVAL_TICKS`, `__release_temporarily`) in tick step 4; T406 must remove it. Frightened/Eyes/EnteringHouse are stubs for T407/T408 (override `plan`/`step_pixel`).

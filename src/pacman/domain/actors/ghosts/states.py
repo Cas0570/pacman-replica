@@ -1,0 +1,265 @@
+"""Ghost behaviour states (State pattern, ARCHITECTURE 4.3).
+
+A ``Ghost`` delegates its speed, its per-pixel movement, its turn planning,
+its target and its reaction to a scatter/chase change to the current state;
+states decide their own transitions through ``ghost.change_state``.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING, Final, override
+
+from pacman.config.constants import (
+    EYES_SPEED_PCT,
+    EYES_TARGET_TILE,
+    HOUSE_BOUNCE_PX,
+    HOUSE_EXIT,
+    HOUSE_SLOT_CENTER,
+    HOUSE_SPEED_PCT,
+)
+from pacman.core.direction import Direction
+from pacman.domain.actors.ghosts.navigation import choose_direction
+
+if TYPE_CHECKING:
+    from pacman.core.geometry import TilePos
+    from pacman.domain.actors.ghosts.ghost import Ghost
+    from pacman.domain.context import TickContext
+
+# MECHANICS 9.2: waiting ghosts bounce around the slot row.
+_BOUNCE_TOP_Y: Final = HOUSE_SLOT_CENTER.y - HOUSE_BOUNCE_PX
+_BOUNCE_BOTTOM_Y: Final = HOUSE_SLOT_CENTER.y + HOUSE_BOUNCE_PX
+
+
+class GhostState(ABC):
+    """One behaviour of a ghost; the ghost forwards its per-tick work here."""
+
+    @abstractmethod
+    def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
+        """Return the ghost's speed for this tick (MECHANICS 5.5)."""
+
+    def step_pixel(self, ghost: Ghost, ctx: TickContext) -> None:
+        """Move the ghost one pixel; navigating states use the maze navigation."""
+        ghost.navigate_pixel(ctx)
+
+    def plan(self, ghost: Ghost, tile: TilePos, current: Direction, ctx: TickContext) -> Direction:
+        """Choose the direction to take at the center of ``tile`` (MECHANICS 5.2).
+
+        Args:
+            ghost: The ghost that plans.
+            tile: The tile the decision is for.
+            current: The direction the ghost enters ``tile`` with.
+            ctx: The tick's read-only game state.
+
+        Returns:
+            The direction to take at the center of ``tile``.
+        """
+        return choose_direction(
+            ctx.maze,
+            tile,
+            current,
+            self.target_tile(ghost, ctx),
+            block_up=self._obeys_no_up_tiles and ctx.maze.is_no_up(tile),
+        )
+
+    def target_tile(self, ghost: Ghost, ctx: TickContext) -> TilePos:
+        """Return the tile the ghost steers toward; the scatter/chase target by default."""
+        return ghost.mode_target(ctx)
+
+    def release(self, ghost: Ghost) -> None:  # noqa: ARG002 - Only a waiting ghost uses it.
+        """Start leaving the house; only a waiting ghost reacts."""
+        return  # A ghost that is not waiting is already out or on its way.
+
+    def on_mode_change(self, ghost: Ghost) -> None:
+        """React to a scatter/chase change: a ghost outside the house reverses (5.4)."""
+        ghost.request_reversal()
+
+    @property
+    def is_waiting(self) -> bool:
+        """Return whether the ghost waits in the house for its release."""
+        return False
+
+    @property
+    def is_frightened(self) -> bool:
+        """Return whether the ghost is frightened (blue)."""
+        return False
+
+    @property
+    def is_lethal(self) -> bool:
+        """Return whether touching the ghost kills the player."""
+        return True
+
+    @property
+    def is_edible(self) -> bool:
+        """Return whether the player can eat the ghost."""
+        return False
+
+    @property
+    def can_use_door(self) -> bool:
+        """Return whether the ghost may pass the house door."""
+        return False
+
+    @property
+    def _obeys_no_up_tiles(self) -> bool:
+        """Return whether the no-up tiles restrict this state (MECHANICS 1.3)."""
+        return True
+
+
+class _InsideHouse(GhostState, ABC):
+    """A state inside the house: half speed, remembers mode changes (5.4, 9.6)."""
+
+    def __init__(self, mode_changed: bool = False) -> None:
+        self._mode_changed = mode_changed
+
+    @property
+    def mode_changed(self) -> bool:
+        """Return whether the scatter/chase mode changed while the ghost was inside."""
+        return self._mode_changed
+
+    @override
+    def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
+        # MECHANICS 5.5 rule 2
+        return HOUSE_SPEED_PCT
+
+    @override
+    def on_mode_change(self, ghost: Ghost) -> None:
+        # MECHANICS 5.4: no reversal inside the house, only the memory of 9.6.
+        self._mode_changed = True
+
+
+class WaitingInHouse(_InsideHouse):
+    """Bounce up and down in the house slot until released (MECHANICS 9.2)."""
+
+    @override
+    def step_pixel(self, ghost: Ghost, ctx: TickContext) -> None:
+        y = ghost.position.y
+        direction = Direction.UP if ghost.direction is Direction.UP else Direction.DOWN
+        if direction is Direction.UP and y <= _BOUNCE_TOP_Y:
+            direction = Direction.DOWN
+        elif direction is Direction.DOWN and y >= _BOUNCE_BOTTOM_Y:
+            direction = Direction.UP
+        ghost.walk_pixel(direction)
+
+    @override
+    def release(self, ghost: Ghost) -> None:
+        ghost.change_state(LeavingHouse(self._mode_changed))
+
+    @property
+    @override
+    def is_waiting(self) -> bool:
+        return True
+
+
+class LeavingHouse(_InsideHouse):
+    """Follow the fixed exit path: sideways to x = 111, then up to the exit (9.6)."""
+
+    @override
+    def step_pixel(self, ghost: Ghost, ctx: TickContext) -> None:
+        position = ghost.position
+        if position.x != HOUSE_EXIT.x:
+            ghost.walk_pixel(Direction.RIGHT if position.x < HOUSE_EXIT.x else Direction.LEFT)
+        elif position.y != HOUSE_EXIT.y:
+            ghost.walk_pixel(Direction.UP if position.y > HOUSE_EXIT.y else Direction.DOWN)
+        if ghost.position == HOUSE_EXIT:
+            # MECHANICS 9.6: LEFT, or RIGHT after a mode change while inside.
+            ghost.restart_navigation(Direction.RIGHT if self._mode_changed else Direction.LEFT)
+            ghost.change_state(Roaming())
+
+    @property
+    @override
+    def can_use_door(self) -> bool:
+        return True
+
+
+class Roaming(GhostState):
+    """Navigate toward the scatter or chase target (MECHANICS 5, 6, 7)."""
+
+    @override
+    def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
+        # MECHANICS 5.5 rules 3 and 6; Elroy (rule 5) arrives with T409.
+        if ctx.maze.is_tunnel(ghost.tile):
+            return ctx.level.ghost_tunnel_speed_pct
+        return ctx.level.ghost_speed_pct
+
+
+class Frightened(GhostState):
+    """Wander slowly and edible (MECHANICS 8). Stub: T407 adds the random choice."""
+
+    @override
+    def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
+        # MECHANICS 5.5 rules 3 and 4
+        if ctx.maze.is_tunnel(ghost.tile):
+            return ctx.level.ghost_tunnel_speed_pct
+        return ctx.level.fright_ghost_speed_pct
+
+    @property
+    @override
+    def is_frightened(self) -> bool:
+        return True
+
+    @property
+    @override
+    def is_lethal(self) -> bool:
+        return False
+
+    @property
+    @override
+    def is_edible(self) -> bool:
+        return True
+
+    @property
+    @override
+    def _obeys_no_up_tiles(self) -> bool:
+        return False
+
+
+class Eyes(GhostState):
+    """Return to the house after being eaten (MECHANICS 9.1). Stub: T408 adds the entry."""
+
+    @override
+    def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
+        # MECHANICS 5.5 rule 1
+        return EYES_SPEED_PCT
+
+    @override
+    def target_tile(self, ghost: Ghost, ctx: TickContext) -> TilePos:
+        return EYES_TARGET_TILE
+
+    @property
+    @override
+    def is_lethal(self) -> bool:
+        return False
+
+    @property
+    @override
+    def can_use_door(self) -> bool:
+        return True
+
+    @property
+    @override
+    def _obeys_no_up_tiles(self) -> bool:
+        return False
+
+
+class EnteringHouse(_InsideHouse):
+    """Go down into the house and revive (MECHANICS 9.1).
+
+    Stub until T408: it sinks to the slot row and then waits there.
+    """
+
+    @override
+    def step_pixel(self, ghost: Ghost, ctx: TickContext) -> None:
+        if ghost.position.y < HOUSE_SLOT_CENTER.y:
+            ghost.walk_pixel(Direction.DOWN)
+        else:
+            ghost.change_state(WaitingInHouse(self._mode_changed))
+
+    @property
+    @override
+    def is_lethal(self) -> bool:
+        return False
+
+    @property
+    @override
+    def can_use_door(self) -> bool:
+        return True
