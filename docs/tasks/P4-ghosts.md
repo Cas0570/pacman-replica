@@ -6,10 +6,10 @@
 **Files:** `domain/actors/ghosts/ghost.py`, `domain/actors/ghosts/navigation.py`, tests.
 
 **Done when:**
-- [ ] `navigation.choose_direction(maze, tile, current, target, *, block_up)` implements 5.2 (tie-break order, no reverse, blocked, no-up flag) as a pure function.
-- [ ] `Ghost(Actor, ABC)`: look-ahead planning on entering a tile, turn at the next tile center (5.1); `request_reversal()` applied on the next tile (5.4).
-- [ ] `target_tile(ctx)` template: scatter target in SCATTER, `chase_target(ctx)` (abstract) in CHASE.
-- [ ] Tests on mini mazes: tie-breaks, never reversing voluntarily, no-up tiles, reversal timing.
+- [x] `navigation.choose_direction(maze, tile, current, target, *, block_up)` implements 5.2 (tie-break order, no reverse, blocked, no-up flag) as a pure function.
+- [x] `Ghost(Actor, ABC)`: look-ahead planning on entering a tile, turn at the next tile center (5.1); `request_reversal()` applied on the next tile (5.4).
+- [x] `target_tile(ctx)` template: scatter target in SCATTER, `chase_target(ctx)` (abstract) in CHASE.
+- [x] Tests on mini mazes: tie-breaks, never reversing voluntarily, no-up tiles, reversal timing.
 
 ### T402 — The four personalities
 **Needs:** T401 · **Spec:** MECHANICS 6.1, 6.2, 6.3, 6.4, 6.5, 12

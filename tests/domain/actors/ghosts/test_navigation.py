@@ -1,0 +1,87 @@
+import pytest
+
+from pacman.config.constants import SCREEN_COLS, TUNNEL_HIDDEN_TILES, TUNNEL_ROW
+from pacman.core.direction import Direction
+from pacman.core.geometry import TilePos
+from pacman.domain.actors.ghosts.navigation import choose_direction, neighbor
+from pacman.domain.maze import Maze
+
+CROSS = Maze.from_rows(["#####", "## ##", "#   #", "## ##", "#####"], row_offset=0)
+JUNCTION = TilePos(2, 2)
+
+
+@pytest.mark.parametrize(
+    ("current", "expected"),
+    [
+        (Direction.RIGHT, Direction.UP),
+        (Direction.LEFT, Direction.UP),
+        (Direction.UP, Direction.UP),
+        (Direction.DOWN, Direction.LEFT),
+    ],
+)
+def test_ties_follow_up_left_down_right(current: Direction, expected: Direction) -> None:
+    # MECHANICS 5.2: every neighbour is at squared distance 1 from the junction itself.
+    assert choose_direction(CROSS, JUNCTION, current, JUNCTION, block_up=False) is expected
+
+
+def test_tie_between_down_and_right_prefers_down() -> None:
+    # MECHANICS 5.2
+    choice = choose_direction(CROSS, JUNCTION, Direction.RIGHT, JUNCTION, block_up=True)
+    assert choice is Direction.DOWN
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        (TilePos(2, -9), Direction.UP),
+        (TilePos(9, 2), Direction.RIGHT),
+        (TilePos(2, 30), Direction.DOWN),
+        (TilePos(3, 3), Direction.DOWN),
+    ],
+)
+def test_picks_the_neighbour_closest_to_the_target(target: TilePos, expected: Direction) -> None:
+    # MECHANICS 5.2
+    assert choose_direction(CROSS, JUNCTION, Direction.RIGHT, target, block_up=False) is expected
+
+
+def test_never_picks_the_reverse_even_when_the_target_is_behind() -> None:
+    # MECHANICS 5.2, 5.3
+    choice = choose_direction(CROSS, JUNCTION, Direction.RIGHT, TilePos(-20, 2), block_up=False)
+    assert choice is Direction.UP
+
+
+def test_skips_blocked_neighbours() -> None:
+    # MECHANICS 5.2
+    maze = Maze.from_rows(["#####", "#####", "#   #", "## ##", "#####"], row_offset=0)
+    choice = choose_direction(maze, JUNCTION, Direction.RIGHT, TilePos(2, -9), block_up=False)
+    assert choice is Direction.RIGHT
+
+
+def test_block_up_forbids_up_even_toward_an_up_target() -> None:
+    # MECHANICS 5.2 (c), 1.3
+    choice = choose_direction(CROSS, JUNCTION, Direction.RIGHT, TilePos(2, -9), block_up=True)
+    assert choice is Direction.RIGHT
+
+
+def test_keeps_the_current_direction_when_nothing_qualifies() -> None:
+    # MECHANICS 5.3: a dead end never produces a voluntary reversal.
+    maze = Maze.from_rows(["####", "#  #", "####"], row_offset=0)
+    choice = choose_direction(maze, TilePos(2, 1), Direction.RIGHT, TilePos(0, 1), block_up=False)
+    assert choice is Direction.RIGHT
+
+
+def test_neighbor_wraps_through_the_tunnel() -> None:
+    # MECHANICS 1.3
+    left_edge = TilePos(-TUNNEL_HIDDEN_TILES, TUNNEL_ROW)
+    right_edge = TilePos(SCREEN_COLS + TUNNEL_HIDDEN_TILES - 1, TUNNEL_ROW)
+    assert neighbor(left_edge, Direction.LEFT) == right_edge
+    assert neighbor(right_edge, Direction.RIGHT) == left_edge
+    assert neighbor(TilePos(5, TUNNEL_ROW - 1), Direction.LEFT) == TilePos(4, TUNNEL_ROW - 1)
+
+
+def test_tunnel_edge_stays_passable_through_the_wrap() -> None:
+    # MECHANICS 1.3
+    maze = Maze.from_rows(["T" * SCREEN_COLS], row_offset=TUNNEL_ROW)
+    left_edge = TilePos(-TUNNEL_HIDDEN_TILES, TUNNEL_ROW)
+    choice = choose_direction(maze, left_edge, Direction.LEFT, TilePos(0, 0), block_up=False)
+    assert choice is Direction.LEFT

@@ -37,13 +37,13 @@ Next ready task: `uv run python tools/doc.py next`.
 |---|---|---|---|
 | T301 | Actor base class and tick context | done | T101, T005 |
 | T302 | Player movement | done | T301 |
-| T303 | Player in a playable world | review | T302, T102, T203, T204 |
+| T303 | Player in a playable world | done | T302, T102, T203, T204 |
 
 ## P4 — Ghosts — `P4-ghosts.md`
 
 | ID | Task | Status | Needs |
 |---|---|---|---|
-| T401 | Ghost base class and navigation | todo | T301, T004 |
+| T401 | Ghost base class and navigation | review | T301, T004 |
 | T402 | The four personalities | todo | T401 |
 | T403 | Scatter/chase mode controller | todo | T005 |
 | T404 | Ghosts in the world, ghost views and debug overlay | todo | T402, T403, T303 |
