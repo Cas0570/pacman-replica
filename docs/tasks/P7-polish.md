@@ -16,10 +16,10 @@
 **Files:** `config/settings.py`, app wiring.
 
 **Done when:**
-- [ ] `Settings` dataclass: scale, fullscreen, volume, theme, key bindings; saved as JSON in `~/.pacman-replica/settings.json`.
-- [ ] Missing or invalid file → defaults plus a logged warning, never a crash.
-- [ ] F11 toggles fullscreen; CLI flags override saved settings for that run.
-- [ ] Tests use `tmp_path`.
+- [x] `Settings` dataclass: scale, fullscreen, volume, theme, key bindings; saved as JSON in `~/.pacman-replica/settings.json`.
+- [x] Missing or invalid file → defaults plus a logged warning, never a crash.
+- [x] F11 toggles fullscreen; CLI flags override saved settings for that run.
+- [x] Tests use `tmp_path`.
 
 ### T703 — Determinism and replay test
 **Needs:** T504 · **Spec:** ARCHITECTURE 7 · MECHANICS 8.2

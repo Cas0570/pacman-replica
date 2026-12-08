@@ -1,0 +1,145 @@
+"""User settings saved as JSON between runs (ARCHITECTURE 5)."""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any, Final
+
+_LOG = logging.getLogger(__name__)
+
+SETTINGS_PATH: Final = Path.home() / ".pacman-replica" / "settings.json"
+DEFAULT_SCALE: Final = 3
+MAX_SCALE: Final = 5
+DEFAULT_THEME_NAME: Final = "placeholder"
+
+# Action name -> pygame key names (``pygame.key.key_code`` spelling).
+DEFAULT_KEY_BINDINGS: Final[Mapping[str, tuple[str, ...]]] = {
+    "up": ("up", "w"),
+    "down": ("down", "s"),
+    "left": ("left", "a"),
+    "right": ("right", "d"),
+    "pause": ("p",),
+    "mute": ("m",),
+}
+
+
+def _default_bindings() -> dict[str, tuple[str, ...]]:
+    return dict(DEFAULT_KEY_BINDINGS)
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    """Window, audio, theme and key binding preferences."""
+
+    scale: int = DEFAULT_SCALE
+    fullscreen: bool = False
+    volume: float = 1.0
+    theme: str = DEFAULT_THEME_NAME
+    key_bindings: dict[str, tuple[str, ...]] = field(default_factory=_default_bindings)
+
+    def to_json(self) -> dict[str, Any]:
+        """Return the JSON-serialisable form."""
+        return {
+            "scale": self.scale,
+            "fullscreen": self.fullscreen,
+            "volume": self.volume,
+            "theme": self.theme,
+            "key_bindings": {action: list(keys) for action, keys in self.key_bindings.items()},
+        }
+
+    @classmethod
+    def from_json(cls, data: Mapping[str, Any]) -> Settings:
+        """Build settings from parsed JSON; invalid or missing fields use defaults (logged)."""
+        defaults = cls()
+        scale = data.get("scale", defaults.scale)
+        if not _is_int(scale) or not 1 <= scale <= MAX_SCALE:
+            _LOG.warning("Ignoring invalid setting scale=%r", scale)
+            scale = defaults.scale
+        fullscreen = data.get("fullscreen", defaults.fullscreen)
+        if not isinstance(fullscreen, bool):
+            _LOG.warning("Ignoring invalid setting fullscreen=%r", fullscreen)
+            fullscreen = defaults.fullscreen
+        volume = data.get("volume", defaults.volume)
+        if isinstance(volume, bool) or not isinstance(volume, int | float) or not 0 <= volume <= 1:
+            _LOG.warning("Ignoring invalid setting volume=%r", volume)
+            volume = defaults.volume
+        theme = data.get("theme", defaults.theme)
+        if not isinstance(theme, str) or not theme:
+            _LOG.warning("Ignoring invalid setting theme=%r", theme)
+            theme = defaults.theme
+        return cls(
+            scale=scale,
+            fullscreen=fullscreen,
+            volume=float(volume),
+            theme=theme,
+            key_bindings=_parse_bindings(data.get("key_bindings", {})),
+        )
+
+    def with_overrides(
+        self, *, scale: int | None = None, theme: str | None = None, fullscreen: bool | None = None
+    ) -> Settings:
+        """Return a copy with every non-None argument replaced (CLI flags)."""
+        return replace(
+            self,
+            scale=self.scale if scale is None else scale,
+            theme=self.theme if theme is None else theme,
+            fullscreen=self.fullscreen if fullscreen is None else fullscreen,
+        )
+
+
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _parse_bindings(raw: object) -> dict[str, tuple[str, ...]]:
+    bindings = _default_bindings()
+    if not isinstance(raw, dict):
+        _LOG.warning("Ignoring invalid setting key_bindings=%r", raw)
+        return bindings
+    for action, keys in raw.items():
+        valid = (
+            action in DEFAULT_KEY_BINDINGS
+            and isinstance(keys, list)
+            and keys
+            and all(isinstance(key, str) and key for key in keys)
+        )
+        if valid:
+            bindings[action] = tuple(keys)
+        else:
+            _LOG.warning("Ignoring invalid key binding %r=%r", action, keys)
+    return bindings
+
+
+def load_settings(path: Path | None = None) -> Settings:
+    """Read settings; a missing or invalid file gives defaults and never raises."""
+    path = SETTINGS_PATH if path is None else path
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return Settings()
+    except OSError as exc:
+        _LOG.warning("Cannot read settings %s: %s", path, exc)
+        return Settings()
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        _LOG.warning("Invalid settings file %s: %s", path, exc)
+        return Settings()
+    if not isinstance(data, dict):
+        _LOG.warning("Settings file %s does not hold an object", path)
+        return Settings()
+    return Settings.from_json(data)
+
+
+def save_settings(settings: Settings, path: Path | None = None) -> None:
+    """Write settings as JSON; a write failure is logged, not raised."""
+    path = SETTINGS_PATH if path is None else path
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(settings.to_json(), indent=2) + "\n", encoding="utf-8")
+    except OSError as exc:
+        _LOG.warning("Cannot save settings %s: %s", path, exc)

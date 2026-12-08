@@ -1,29 +1,27 @@
 from __future__ import annotations
 
+import logging
+from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 
 import pygame
 
+from pacman.config.settings import DEFAULT_KEY_BINDINGS
 from pacman.core.direction import Direction
 from pacman.core.intent import Intent
 
-_DIRECTION_KEYS = MappingProxyType(
+_LOG = logging.getLogger(__name__)
+_DIRECTION_ACTIONS = MappingProxyType(
     {
-        pygame.K_UP: Direction.UP,
-        pygame.K_w: Direction.UP,
-        pygame.K_LEFT: Direction.LEFT,
-        pygame.K_a: Direction.LEFT,
-        pygame.K_DOWN: Direction.DOWN,
-        pygame.K_s: Direction.DOWN,
-        pygame.K_RIGHT: Direction.RIGHT,
-        pygame.K_d: Direction.RIGHT,
+        "up": Direction.UP,
+        "left": Direction.LEFT,
+        "down": Direction.DOWN,
+        "right": Direction.RIGHT,
     }
 )
-PAUSE_KEY = pygame.K_p
 QUIT_KEY = pygame.K_ESCAPE
 DEBUG_KEY = pygame.K_F1
 INVINCIBLE_KEY = pygame.K_F2
-MUTE_KEY = pygame.K_m
 
 
 class KeyboardController:
@@ -35,7 +33,19 @@ class KeyboardController:
     the debug, invincibility and mute toggles are reported once per key press.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, bindings: Mapping[str, Sequence[str]] | None = None) -> None:
+        """Create the controller.
+
+        Args:
+            bindings: Action name to pygame key names (see ``DEFAULT_KEY_BINDINGS``);
+                a missing or unknown key name falls back to the default for that action.
+        """
+        self.__direction_keys: dict[int, Direction] = {}
+        self.__pause_keys = self.__resolve("pause", bindings)
+        self.__mute_keys = self.__resolve("mute", bindings)
+        for action, direction in _DIRECTION_ACTIONS.items():
+            for key in self.__resolve(action, bindings):
+                self.__direction_keys[key] = direction
         self.__held: list[int] = []
         self.__tapped: Direction | None = None
         self.__pause = False
@@ -55,7 +65,7 @@ class KeyboardController:
         """Return the intent for the next tick and clear the one-shot presses."""
         direction = self.__tapped
         if self.__held:
-            direction = _DIRECTION_KEYS[self.__held[-1]]
+            direction = self.__direction_keys[self.__held[-1]]
         intent = Intent(
             direction,
             self.__pause,
@@ -69,14 +79,24 @@ class KeyboardController:
         self.__invincible_toggle = self.__mute_toggle = False
         return intent
 
+    @staticmethod
+    def __resolve(action: str, bindings: Mapping[str, Sequence[str]] | None) -> frozenset[int]:
+        names = DEFAULT_KEY_BINDINGS[action] if bindings is None else bindings.get(action)
+        if names is not None:
+            try:
+                return frozenset(pygame.key.key_code(name) for name in names)
+            except ValueError:
+                _LOG.warning("Invalid key names %r for %s; using the default", names, action)
+        return frozenset(pygame.key.key_code(name) for name in DEFAULT_KEY_BINDINGS[action])
+
     def __key_down(self, key: int) -> None:
-        direction = _DIRECTION_KEYS.get(key)
+        direction = self.__direction_keys.get(key)
         if direction is not None:
             if key in self.__held:
                 self.__held.remove(key)
             self.__held.append(key)
             self.__tapped = direction
-        elif key == PAUSE_KEY:
+        elif key in self.__pause_keys:
             self.__pause = True
         elif key == QUIT_KEY:
             self.__quit = True
@@ -84,5 +104,5 @@ class KeyboardController:
             self.__debug_toggle = True
         elif key == INVINCIBLE_KEY:
             self.__invincible_toggle = True
-        elif key == MUTE_KEY:
+        elif key in self.__mute_keys:
             self.__mute_toggle = True

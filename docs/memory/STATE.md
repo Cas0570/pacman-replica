@@ -4,7 +4,7 @@
 - Phase: P6 — Audio
 - Active task: none
 - Next task: run `tools/doc.py next`
-- Waiting for review: T701
+- Waiting for review: T702
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -43,3 +43,4 @@
 - T601 adds `tools/make_placeholder_sounds.py` (`python -m tools.make_placeholder_sounds`; the theme generator calls it too, run with `-m`). WAVs are flat in the theme folder (`<key>.wav`), as the manifest already says; loops are whole-cycle.
 - T602 adds `audio/` `SoundManager(player, bus, flow, volume)` (D-045): `update()` once per tick after publishing events; `toggle_mute()`; `SoundPlayer` Protocol. PlayScene(theme, bus, player, volume) exposes `sounds`. T702 passes the saved volume; the mixer is initialised in `App(audio=True)` only.
 - T701 adds `scenes/title_scene.py` `TitleScene(theme, scores, on_start)`; `Scene.escape_quits` (False in PlayScene: ESC calls `on_exit`); `PlayScene(..., *, scores, on_exit)` with P pause (`is_paused`, `SoundManager.silence_loop`). App owns the shared `ScoreKeeper` and switches Title/Play; `PROMPT_BLINK_TICKS` 30 (est.).
+- T702 adds `config/settings.py` (`Settings`, `load_settings`, `save_settings`; `~/.pacman-replica/settings.json`), `KeyboardController(bindings)`, `PlayScene(key_bindings=)`, `App(settings=, settings_path=, fullscreen=)`; F11 toggles and saves fullscreen; CLI flags (`--scale/--theme/--fullscreen/--no-fullscreen`) override for one run and are not saved. tests/conftest.py redirects the default settings path.

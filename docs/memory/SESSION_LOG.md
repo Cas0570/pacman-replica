@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T702 (review)
+- Settings JSON (scale, fullscreen, volume, theme, key bindings) with logged fallbacks; F11 fullscreen; CLI overrides unsaved. Autouse conftest fixture isolates the settings path. 684 tests pass.
+
 ## 2026-12-08 — T701 feedback 2 (review)
 - P is ignored during the READY! phase (unpausing always works). 670 tests pass.
 

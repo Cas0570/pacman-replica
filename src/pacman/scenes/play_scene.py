@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 
 import pygame
 
@@ -39,6 +39,7 @@ class PlayScene(Scene):
         *,
         scores: ScoreKeeper | None = None,
         on_exit: Callable[[], None] | None = None,
+        key_bindings: Mapping[str, Sequence[str]] | None = None,
     ) -> None:
         """Build the scene.
 
@@ -50,6 +51,7 @@ class PlayScene(Scene):
             scores: The session's score keeper (keeps the high score); a new one when omitted.
             on_exit: Called when ESC is pressed or the game is over; without it a new game
                 starts after GAME_OVER and ESC does nothing.
+            key_bindings: Action name to key names; the defaults when omitted.
         """
         self._flow = GameFlow(Maze.classic(), scores=scores)
         self._on_exit = on_exit
@@ -58,7 +60,7 @@ class PlayScene(Scene):
         self._bus = bus if bus is not None else EventBus()
         sound_player = player if player is not None else PygameSoundPlayer(theme.sounds)
         self._sounds = SoundManager(sound_player, self._bus, self._flow, volume)
-        self._controls = KeyboardController()
+        self._controls = KeyboardController(key_bindings)
         self._maze_view = MazeView(self._world.maze, theme)
         self._pellet_view = PelletView(self._world.pellets, theme)
         self._player_view = PlayerView(self._world.player, theme)

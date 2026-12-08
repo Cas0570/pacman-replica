@@ -7,13 +7,14 @@ from pathlib import Path
 import pygame
 
 from pacman.config.constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from pacman.config.settings import DEFAULT_THEME_NAME, Settings, load_settings, save_settings
 from pacman.core.fixed_step import FixedStepper
 from pacman.core.rng import GameRng
 from pacman.core.timer import TICKS_PER_SECOND
 from pacman.domain.scoring import ScoreKeeper
 from pacman.rendering.screen import MAX_SCALE, VirtualScreen
 from pacman.resources.manifest import ThemeError
-from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader, ThemeNotFoundError
+from pacman.resources.theme import Theme, ThemeLoader, ThemeNotFoundError
 from pacman.scenes.maze_preview_scene import MazePreviewScene
 from pacman.scenes.play_scene import PlayScene
 from pacman.scenes.scene import Scene
@@ -21,7 +22,6 @@ from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.test_pattern_scene import TestPatternScene
 from pacman.scenes.title_scene import TitleScene
 
-_DEFAULT_SCALE = 3
 _DEFAULT_SEED = 0
 _MILLISECONDS_PER_SECOND = 1000
 
@@ -31,14 +31,24 @@ class App:
 
     def __init__(
         self,
-        scale: int = _DEFAULT_SCALE,
+        scale: int | None = None,
         seed: int = _DEFAULT_SEED,
-        theme: str = DEFAULT_THEME,
+        theme: str | None = None,
         *,
+        settings: Settings | None = None,
+        settings_path: Path | None = None,
+        fullscreen: bool | None = None,
         maze_preview: bool = False,
         test_pattern: bool = False,
         audio: bool = False,
     ) -> None:
+        self._settings = load_settings(settings_path) if settings is None else settings
+        self._settings_path = settings_path
+        run_settings = self._settings.with_overrides(
+            scale=scale, theme=theme, fullscreen=fullscreen
+        )
+        theme = run_settings.theme
+        self._fullscreen = run_settings.fullscreen
         if audio:
             # Without an audio device the theme loads no sounds and the game stays silent.
             with contextlib.suppress(pygame.error):
@@ -48,10 +58,10 @@ class App:
             self._theme = ThemeLoader.load(theme)
         except ThemeNotFoundError:
             # T202 supplies the default assets. The diagnostic scene works before then.
-            if theme != DEFAULT_THEME or maze_preview:
+            if theme != DEFAULT_THEME_NAME or maze_preview:
                 raise
         self._scores = ScoreKeeper()
-        self._scale = min(scale, MAX_SCALE)
+        self._scale = min(run_settings.scale, MAX_SCALE)
         self._screen = VirtualScreen()
         scene: Scene
         if test_pattern or self._theme is None:
@@ -68,7 +78,13 @@ class App:
     def _start_game(self, theme: Theme) -> None:
         self._scores.new_game()
         self._scenes.switch(
-            PlayScene(theme, scores=self._scores, on_exit=lambda: self._show_title(theme))
+            PlayScene(
+                theme,
+                volume=self._settings.volume,
+                scores=self._scores,
+                on_exit=lambda: self._show_title(theme),
+                key_bindings=self._settings.key_bindings,
+            )
         )
 
     def _show_title(self, theme: Theme) -> None:
@@ -96,6 +112,9 @@ class App:
                         and self._scenes.active_scene.escape_quits
                     ):
                         return
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+                        window = self._toggle_fullscreen()
+                        continue
                     self._scenes.handle_event(event)
                 for _ in range(stepper.advance(elapsed_ms / _MILLISECONDS_PER_SECOND)):
                     self._scenes.update()
@@ -106,7 +125,17 @@ class App:
         finally:
             pygame.display.quit()
 
+    def _toggle_fullscreen(self) -> pygame.Surface:
+        self._fullscreen = not self._fullscreen
+        # The toggle is a saved preference; CLI overrides of other options are not.
+        self._settings = self._settings.with_overrides(fullscreen=self._fullscreen)
+        save_settings(self._settings, self._settings_path)
+        return self._open_window()
+
     def _open_window(self) -> pygame.Surface:
+        if self._fullscreen:
+            # Size (0, 0) uses the desktop resolution; the canvas is letterboxed.
+            return pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         requested_size = (SCREEN_WIDTH * self._scale, SCREEN_HEIGHT * self._scale)
         with warnings.catch_warnings():
             # The window manager knows the usable area, including panels and decorations.
@@ -136,10 +165,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Parse CLI options and run the requested display mode."""
     parser = argparse.ArgumentParser(description="Run the game or capture a headless frame.")
     parser.add_argument(
-        "--scale", type=int, default=_DEFAULT_SCALE, help=f"initial window scale (max {MAX_SCALE})"
+        "--scale", type=int, help=f"initial window scale (max {MAX_SCALE}); default: saved setting"
     )
     parser.add_argument("--seed", type=int, default=_DEFAULT_SEED, help="random seed")
-    parser.add_argument("--theme", default=DEFAULT_THEME, help="packaged presentation theme")
+    parser.add_argument("--theme", help="packaged presentation theme; default: saved setting")
+    parser.add_argument(
+        "--fullscreen",
+        action=argparse.BooleanOptionalAction,
+        help="start fullscreen or windowed; default: saved setting (F11 toggles)",
+    )
     parser.add_argument(
         "--maze-preview",
         action="store_true",
@@ -151,7 +185,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--screenshot", type=Path, help="save a native-resolution PNG to this path")
     parser.add_argument("--ticks", type=int, help="simulation ticks before capturing")
     args = parser.parse_args(argv)
-    if args.scale < 1:
+    if args.scale is not None and args.scale < 1:
         parser.error("--scale must be a positive integer")
     if (args.screenshot is None) != (args.ticks is None):
         parser.error("--screenshot and --ticks must be supplied together")
@@ -163,6 +197,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             scale=args.scale,
             seed=args.seed,
             theme=args.theme,
+            fullscreen=args.fullscreen,
             maze_preview=args.maze_preview,
             test_pattern=args.test_pattern,
             audio=args.screenshot is None,
