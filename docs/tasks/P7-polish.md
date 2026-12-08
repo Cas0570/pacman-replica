@@ -167,11 +167,11 @@
 **User decision:** the Settings button opens a screen with a volume slider in the game's own style (drawn with theme font and pellet-like marks, no new art), a "lives" setting from 1 to 5, and every setting that exists: window scale, fullscreen, theme, key bindings (rebind per action) and mute if it is a setting. Settings are saved with the existing settings file; Escape returns to the menu.
 
 **Done when:**
-- [ ] `Settings` gains `starting_lives` (1 to 5, default `STARTING_LIVES`; invalid values fall back with a logged warning like the other fields); `ScoreKeeper`/game flow take the starting lives as a constructor argument. The default stays 3 and every existing test and replay hash is unchanged. `config/constants.py` is not edited (hard rule 10).
-- [ ] Controls: slider (keys left/right and mouse drag), number selector 1 to 5, toggles and choosers for scale/fullscreen/theme, key rebinding flow (press new key; reject duplicates; Escape cancels), a Reset to defaults entry. Changes apply at once where possible (volume, fullscreen, scale, theme) and the next game uses the lives value.
-- [ ] Rendering in logical pixels with theme font; works with both themes.
-- [ ] Tests: settings round trip, invalid lives fall back, lives reach `ScoreKeeper` and the HUD shows the chosen count, slider maths, duplicate-key rejection; suite passes without the local theme.
-- [ ] A recording must store the starting lives so T715 can replay it (add to `Recording` with a default of 3 for old data; domain stays free of pygame).
+- [x] `Settings` gains `starting_lives` (1 to 5, default `STARTING_LIVES`; invalid values fall back with a logged warning like the other fields); `ScoreKeeper`/game flow take the starting lives as a constructor argument. The default stays 3 and every existing test and replay hash is unchanged. `config/constants.py` is not edited (hard rule 10).
+- [x] Controls: slider (keys left/right and mouse drag), number selector 1 to 5, toggles and choosers for scale/fullscreen/theme, key rebinding flow (press new key; reject duplicates; Escape cancels), a Reset to defaults entry. Changes apply at once where possible (volume, fullscreen, scale, theme) and the next game uses the lives value.
+- [x] Rendering in logical pixels with theme font; works with both themes.
+- [x] Tests: settings round trip, invalid lives fall back, lives reach `ScoreKeeper` and the HUD shows the chosen count, slider maths, duplicate-key rejection; suite passes without the local theme.
+- [x] A recording must store the starting lives so T715 can replay it (add to `Recording` with a default of 3 for old data; domain stays free of pygame).
 
 ### T715 — Replay recording, saving and playback screen
 **Needs:** T714 · **Spec:** ARCHITECTURE 4.5 · ARCHITECTURE 7

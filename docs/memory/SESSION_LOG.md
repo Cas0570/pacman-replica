@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T714 — settings screen and starting lives (2026-12-08)
+- `scenes/settings_scene.py` (slider, lives icons, choosers, key rebinding, reset, back); `Settings.starting_lives` injected into ScoreKeeper/GameFlow/Recording; App applies and saves changed fields at once. D-062. Menu test now expects SettingsScene behind Settings.
+
 ## T713 — main menu and Escape flow (2026-12-08)
 - `MenuScene`/`Button`, `ComingSoonScene`, App flow menu->title->game and Escape back; `escape_quits` removed; mouse mapped to logical pixels. D-061. Tests rewritten for the new flow.
 
@@ -46,103 +49,38 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 ## T710 feedback 3 — list moved right (2026-12-08)
 - Header, sprites, names, dashes and legend shifted right by 3 as one block: the A of NICKNAME is in the P column of 2UP (col 24; header starts col 7, M col 25). `TWO_UP_COL` is now public in hud_view and shared by the title. Shots `user_data/screenshots/t710_title_{original,placeholder}.png`.
 
-## T710 feedback 2 — 00, legend (2026-12-08)
-- Title shows `00` under 1UP (HIGH SCORE blank at 0); header row 7, ghost rows 10/13/16/19; pellet legend (rows 24/26: theme `PelletView` sprites, `DOT_POINTS`/`ENERGIZER_POINTS`, small `pts` glyphs when the font charset maps p/t/s, else `PTS`) at `legend_tick` (`ATTRACT_LEGEND_DELAY_TICKS` 30 est. after the last text); attract PRESS ENTER now row 30. Original font charset names the source's pts cells p/t/s ('.' ':' moved to blank cells). Shots `user_data/screenshots/t710_*_legend.png`.
-
-## T710 feedback — line layout (2026-12-08)
-- Header row 6 (was 5). Scene builds `NAME---"NICKNAME"` (`attract_dash_count`; manifest has plain text, validator rejects `"` and `/`); closing quote in column 22 under the header's last M; names start col 5, sprite col 2. `"` is now a required font glyph (original: cell row 2 col 12; placeholder: own glyph). Shots `user_data/screenshots/t710_original_late.png`.
-
-## T710 — title introduction and 2UP (2026-12-08)
-- Optional manifest `attract` (D-057) read by `TitleScene` (sprite, name, nickname per ghost, language 1 then 2, then PRESS ENTER; `ATTRACT_*` est. timings); `2UP` label in title and HUD; both theme generators write the section. Screenshots `docs/screenshots/T710_title_placeholder.png`, `user_data/screenshots/T710_title_original.png`.
-
-## T709 — original font and zip build (2026-12-08)
-- `make_original_theme` takes a zip/folder (sprites.png + font.png), builds in a temp dir and swaps on success; font cut by block into `font.blocks` (D-056); `BitmapFont` copies exact-colour blocks and warns once per unknown glyph. Local theme rebuilt from `~/Downloads/theme/{sprites,font}.png` (zip made in scratchpad). Screenshots `user_data/screenshots/t709_*.png`.
-
-## T708 feedback 5 — blank unused original sprites (2026-12-08)
-- `make_original_theme.py`: `used_rects`/`blank_unused` clear all sheet pixels outside manifest rects (D-055); rects unchanged. New `tests/resources/test_original_theme_tool.py`. Pixel check: 0 diffs in rects, 0 opaque outside.
-
-## 2026-12-08 — T708 feedback 4 (review)
-- Dot sheet cell is now a full 8x8 cell (offset [0, 0], 2x2 dot at pixels 3..4) in both themes; both generators updated, themes rebuilt (original from `~/Downloads/theme/sprites.png`), rendering pixel-identical. D-054 amended; test checks cell size, no overlap, transparency.
-
-## 2026-12-08 — T708 feedback 3 (review)
-- Dot and energizer are now sprites on `sprites.png` (manifest `pellet_sprites`, D-054 amended) for both themes; numeric `pellets` stays as fallback. Placeholder regenerated (one extra sheet row); original rebuilt from `~/Downloads/theme/sprites.png` (the path in the task, `pacman_sprites.png`, did not exist). Output pixel-identical to before.
-
-## 2026-12-08 — T708 feedback 2 (review)
-- Measured: original dot is 2x2 at tile offset (3,3) (same as ours, centred in the 16 px corridor); the energizer is an 8x8 block with rows 4,6,8,8,8,8,6,4 (ours was a smaller circle 2,6,6,8,8,6,6,2). New optional manifest key `pellets` (D-054), measured by the build script. The placeholder was already centred (test added).
-
-## 2026-12-08 — T505 feedback (review)
-- HUD and title scene draw no HIGH SCORE number while the high score is 0; the 1UP score still shows "00" (drawing path split in HudView._draw_scores).
-
-## 2026-12-08 — T708 feedback (review)
-- Optional manifest keys `points` (score popup rects) and `player.round` (D-053): `PointsPopup` draws sprites, font fallback; `PlayerView.update_ready` shows the full circle in READY. Placeholder sheet generates both; `original` takes them from the source sheet.
-
-## 2026-12-08 — T708 (review)
-- User saved the source sheet; `tools/make_original_theme.py` now builds maze walls (+24 px), sprites (source 16 px grid) and manifest. New optional manifest key `door_offset_y` (original: 2) fixes the door line. Stale theme/tool names fixed.
-
-## 2026-12-08 — T707 feedback (review)
-- Placeholder theme gets a generated `maze.png` (D-051, `render_wall_art`); local theme moved to `assets/themes/original/` (gitignored, not in wheel), `local_root` removed.
-
-## 2026-12-08 — T707 (review)
-- Local theme folder `local_themes/<name>` (gitignored, D-050) found first by `ThemeLoader`; optional `maze.png` = `Theme.maze_image` drawn by MazeView; missing theme falls back with a warning. Build: `uv run python -m tools.make_original_theme <source.png>` then `--theme original`.
-
-## 2026-12-08 — T204 feedback 4 (review)
-- Wall outline drawn `_WALL_INSET` (=1) px deeper into wall tiles: 10 px visible corridor, tile grid unchanged, dots/sprites stay centred. `_tile_outline` now computes line ends (convex/concave/straight). Screenshots T204_spacious_*.png, before/alt in T204_before_*, T204_inset2_*.
-
-## 2026-12-08 — T204 feedback 3 (review)
-- Wall lines now on the wall tile's edge pixel (8 free px per corridor, dot 3..4 centred, sprite centre 3.5 matches); right-angle turns lose their corner pixel (1 px bevel, `_round_corners`). Screenshots T204_rounded_*.png.
-
-## 2026-12-08 — T204 feedback (review)
-- Pellets/energizers centred on the visual 8x8 tile (not the actor centre offset 3,4); dot at +3,+3, energizer is a cached 8x8 circle. Test updated.
-- 2nd feedback: measured pixels; wall lines sat on tile columns 0 and 8 (7 free px, odd), so a 2 px dot was always 0.5 px off. Walls now drawn on the open tile's own last row/column: 6 free px, dot centred exactly (2/2 gaps). Sprite centre (4.0) matches.
-
-## 2026-12-08 — T704 feedback (review)
-- User kept every (est.) value. D-049: siren limits and title prompt blink listed in a second MECHANICS 14 table (tested against their modules); last-pellet-ends-the-tick kept (no behaviour change, golden hash unchanged). CLAUDE.md edits (hard rule 4 cites D-003/D-004; Map lists FIDELITY_AUDIT.md) handed to the user.
-
-## 2026-12-08 — T704 (review)
-- `docs/memory/FIDELITY_AUDIT.md`: every MECHANICS section mapped to tests; 8 tests added (tunnel player speed, eyes ignore no-up, ghosts move during eating pause, bonus removed on death/level end, full 3.1/3.2/14 tables vs code). MECHANICS 14 flash constant renamed to the code's name (D-048). (est.) play-test review pending with the user. 699 tests pass.
-
-## 2026-12-08 — T703 (review)
-- `domain/replay.py` (recorder, replayer, SHA-256 state hash) and a golden 3000-tick level-1 hash test (seeded random-walk script: 2 deaths, 2 energizers, 1 bonus). 691 tests pass.
-
-## 2026-12-08 — T702 (review)
-- Settings JSON (scale, fullscreen, volume, theme, key bindings) with logged fallbacks; F11 fullscreen; CLI overrides unsaved. Autouse conftest fixture isolates the settings path. 684 tests pass.
-
-## 2026-12-08 — T701 feedback 2 (review)
-- P is ignored during the READY! phase (unpausing always works). 670 tests pass.
-
-## 2026-12-08 — T701 feedback (review)
-- Sounds overlapped across scenes (shared theme Sound objects kept playing). Added `Scene.close()`, called by `SceneManager.switch`; PlayScene.close stops all sounds (`SoundPlayer.stop_all`). 669 tests pass.
-
-## 2026-12-08 — T701 (review)
-- `TitleScene`, `Scene.escape_quits`, PlayScene P pause + ESC/GAME_OVER `on_exit` to the title, App wires Title/Play with a shared ScoreKeeper. 668 tests pass.
-
-## 2026-12-08 — T602 (review)
-- `audio/sound_player.py` (`SoundPlayer` Protocol, `PygameSoundPlayer`) and `audio/sound_manager.py` (`SoundManager`: event one-shots, loop priority eyes > fright > siren 1-5, mute, volume); `Intent.mute_toggle` (M); PlayScene wires it; `App(audio=)` inits the mixer. 661 tests.
-
-## 2026-12-08 — T601 (review)
-- `tools/make_placeholder_sounds.py` synthesizes all 15 sounds (stdlib only, deterministic, loops whole-cycle); theme generator now delegates to it. `tests/resources/test_placeholder_sounds.py` checks format, lengths, loop joins.
-
-## 2026-12-08 — T506 (review)
-- `PlayerView.update_death(dying)` plays `player.death` (holds last frame); PlayScene drives it and `MazeView.set_flashing/update` from phase flags. Fright/eyes looks were already done (T407/T501). 626 tests.
-
-## 2026-12-08 — T505 feedback (review)
-- 1UP label now blinks: `HudView.draw(surface, tick)`, `ONE_UP_BLINK_TICKS` = 16 (est., MECHANICS 14), PlayScene passes its tick.
-
-## 2026-12-08 — T505 (review)
-- Marked T504 and T706 done. `HudView` (`rendering/hud_view.py`) replaces PlayScene's score text: labels, score, high score, reserve lives, last 7 level icons, READY!/GAME OVER on row 20, eaten-ghost points. Gate passed with 623 tests.
-
-## 2026-12-08 — T706 (review)
-- F2 toggles `world.invincible` via `Intent.invincible_toggle`; `CollisionResolver.resolve(invincible=)` skips lethal touches, frightened ghosts still eaten. Overlay shows " INVINCIBLE"; new game clears it. Gate passed with 616 tests.
-
-## 2026-12-08 — T504 (review)
-- Marked T503 done. `GameFlow` (`domain/game_flow.py`) runs `GamePhase` states in `domain/game_phases.py`: Ready (240/120), Playing, GhostEatenFreeze (60), Dying (60+90), LevelClear (60+96), GameOver (180) (D-044).
-- World: `level_number`, `restart_life()`, `start_level(n)`, `eaten_ghosts`, `is_player_caught`; last pellet ends the tick, a caught player skips step 7. `factory.reset_ghosts`. PlayScene runs GameFlow (new game after GAME_OVER until T701). Gate passed with 610 tests.
-
-## 2026-12-08 — T503 (review)
-- Marked T502 done. `BonusItem` (`domain/bonus.py`, D-043): spawns at 70/170 eaten, lifetime 540 + randrange(60) from the world RNG, eaten on (13, 20), points shown 120 ticks, `remove()`/`reset(level)`.
-- World step 7 runs `bonus.tick(player_tile)` then the spawn check on pellet ticks; `world.bonus`. `BonusView` in PlayScene. Gate passed with 591 tests.
-
 ## Archive
+- T710 feedback 2 — 00, legend (2026-12-08): Title shows `00` under 1UP (HIGH SCORE blank at 0); header row 7, ghost rows 10/13/16/19; pellet legend (rows 24/26: theme `PelletView` sprites, `DOT_POINTS`....
+- T710 feedback — line layout (2026-12-08): Header row 6 (was 5).
+- T710 — title introduction and 2UP (2026-12-08): Optional manifest `attract` (D-057) read by `TitleScene` (sprite, name, nickname per ghost, language 1 then 2, then PRESS ENTER; `ATTRACT_*` est.
+- T709 — original font and zip build (2026-12-08): `make_original_theme` takes a zip/folder (sprites.png + font.png), builds in a temp dir and swaps on success; font cut by block into `font.blocks` (D-056); `....
+- T708 feedback 5 — blank unused original sprites (2026-12-08): `make_original_theme.py`: `used_rects`/`blank_unused` clear all sheet pixels outside manifest rects (D-055); rects unchanged.
+- 2026-12-08 — T708 feedback 4 (review): Dot sheet cell is now a full 8x8 cell (offset [0, 0], 2x2 dot at pixels 3..4) in both themes; both generators updated, themes rebuilt (original from `~/Downl....
+- 2026-12-08 — T708 feedback 3 (review): Dot and energizer are now sprites on `sprites.png` (manifest `pellet_sprites`, D-054 amended) for both themes; numeric `pellets` stays as fallback.
+- 2026-12-08 — T708 feedback 2 (review): Measured: original dot is 2x2 at tile offset (3,3) (same as ours, centred in the 16 px corridor); the energizer is an 8x8 block with rows 4,6,8,8,8,8,6,4 (ou....
+- 2026-12-08 — T505 feedback (review): HUD and title scene draw no HIGH SCORE number while the high score is 0; the 1UP score still shows "00" (drawing path split in HudView._draw_scores).
+- 2026-12-08 — T708 feedback (review): Optional manifest keys `points` (score popup rects) and `player.round` (D-053): `PointsPopup` draws sprites, font fallback; `PlayerView.update_ready` shows t....
+- 2026-12-08 — T708 (review): User saved the source sheet; `tools/make_original_theme.py` now builds maze walls (+24 px), sprites (source 16 px grid) and manifest.
+- 2026-12-08 — T707 feedback (review): Placeholder theme gets a generated `maze.png` (D-051, `render_wall_art`); local theme moved to `assets/themes/original/` (gitignored, not in wheel), `local_r....
+- 2026-12-08 — T707 (review): Local theme folder `local_themes/<name>` (gitignored, D-050) found first by `ThemeLoader`; optional `maze.png` = `Theme.maze_image` drawn by MazeView; missin....
+- 2026-12-08 — T204 feedback 4 (review): Wall outline drawn `_WALL_INSET` (=1) px deeper into wall tiles: 10 px visible corridor, tile grid unchanged, dots/sprites stay centred.
+- 2026-12-08 — T204 feedback 3 (review): Wall lines now on the wall tile's edge pixel (8 free px per corridor, dot 3..4 centred, sprite centre 3.5 matches); right-angle turns lose their corner pixel....
+- 2026-12-08 — T204 feedback (review): Pellets/energizers centred on the visual 8x8 tile (not the actor centre offset 3,4); dot at +3,+3, energizer is a cached 8x8 circle.
+- 2026-12-08 — T704 feedback (review): User kept every (est.) value.
+- 2026-12-08 — T704 (review): `docs/memory/FIDELITY_AUDIT.md`: every MECHANICS section mapped to tests; 8 tests added (tunnel player speed, eyes ignore no-up, ghosts move during eating pa....
+- 2026-12-08 — T703 (review): `domain/replay.py` (recorder, replayer, SHA-256 state hash) and a golden 3000-tick level-1 hash test (seeded random-walk script: 2 deaths, 2 energizers, 1 bo....
+- 2026-12-08 — T702 (review): Settings JSON (scale, fullscreen, volume, theme, key bindings) with logged fallbacks; F11 fullscreen; CLI overrides unsaved.
+- 2026-12-08 — T701 feedback 2 (review): P is ignored during the READY! phase (unpausing always works).
+- 2026-12-08 — T701 feedback (review): Sounds overlapped across scenes (shared theme Sound objects kept playing).
+- 2026-12-08 — T701 (review): `TitleScene`, `Scene.escape_quits`, PlayScene P pause + ESC/GAME_OVER `on_exit` to the title, App wires Title/Play with a shared ScoreKeeper.
+- 2026-12-08 — T602 (review): `audio/sound_player.py` (`SoundPlayer` Protocol, `PygameSoundPlayer`) and `audio/sound_manager.py` (`SoundManager`: event one-shots, loop priority eyes > fri....
+- 2026-12-08 — T601 (review): `tools/make_placeholder_sounds.py` synthesizes all 15 sounds (stdlib only, deterministic, loops whole-cycle); theme generator now delegates to it.
+- 2026-12-08 — T506 (review): `PlayerView.update_death(dying)` plays `player.death` (holds last frame); PlayScene drives it and `MazeView.set_flashing/update` from phase flags.
+- 2026-12-08 — T505 feedback (review): 1UP label now blinks: `HudView.draw(surface, tick)`, `ONE_UP_BLINK_TICKS` = 16 (est., MECHANICS 14), PlayScene passes its tick.
+- 2026-12-08 — T505 (review): Marked T504 and T706 done.
+- 2026-12-08 — T706 (review): F2 toggles `world.invincible` via `Intent.invincible_toggle`; `CollisionResolver.resolve(invincible=)` skips lethal touches, frightened ghosts still eaten.
+- 2026-12-08 — T504 (review): Marked T503 done.
+- 2026-12-08 — T503 (review): Marked T502 done.
 - 2026-12-08 — T502 (review): ScoreKeeper scores events, 3 lives, one extra life at 10,000, session high score (D-042); 560 tests.
 - 2026-12-08 — T501 feedback (review): `is_eyes` flag and eyes clip in GhostView (D-041); 548 tests.
 - 2026-12-08 — T501 (review): CollisionResolver with swap check and per-energizer combo (D-040); 548 tests.

@@ -19,16 +19,27 @@ class ScoreKeeper:
     8.4) and bonus items (MECHANICS 11.1).
     """
 
-    def __init__(self, high_score: int = 0) -> None:
+    def __init__(self, high_score: int = 0, starting_lives: int = STARTING_LIVES) -> None:
         """Start a new game.
 
         Args:
             high_score: The session's high score so far.
+            starting_lives: Lives at the start of each game, counting the one in play
+                (MECHANICS 11.2 default; the settings screen may choose another, T714).
+
+        Raises:
+            ValueError: If ``starting_lives`` is below 1.
         """
+        self.__starting_lives = _checked_lives(starting_lives)
         self.__high_score = high_score
         self.__score = 0
-        self.__lives = STARTING_LIVES
+        self.__lives = starting_lives
         self.__extra_life_awarded = False
+
+    @property
+    def starting_lives(self) -> int:
+        """Return the lives each new game starts with."""
+        return self.__starting_lives
 
     @property
     def score(self) -> int:
@@ -80,8 +91,24 @@ class ScoreKeeper:
         self.__lives -= 1
         return self.__lives
 
-    def new_game(self) -> None:
-        """Reset score, lives and the extra life; keep the session high score."""
+    def new_game(self, starting_lives: int | None = None) -> None:
+        """Reset score, lives and the extra life; keep the session high score.
+
+        Args:
+            starting_lives: When given, the lives this and later games start with.
+
+        Raises:
+            ValueError: If ``starting_lives`` is below 1.
+        """
+        if starting_lives is not None:
+            self.__starting_lives = _checked_lives(starting_lives)
         self.__score = 0
-        self.__lives = STARTING_LIVES
+        self.__lives = self.__starting_lives
         self.__extra_life_awarded = False
+
+
+def _checked_lives(starting_lives: int) -> int:
+    if starting_lives < 1:
+        msg = f"a game needs at least one life, got {starting_lives}"
+        raise ValueError(msg)
+    return starting_lives

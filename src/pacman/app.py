@@ -3,11 +3,13 @@ import contextlib
 import logging
 import warnings
 from collections.abc import Callable, Sequence
+from dataclasses import fields, replace
 from enum import Enum
 from pathlib import Path
 
 import pygame
 
+from pacman.audio.sound_player import PygameSoundPlayer
 from pacman.config.constants import SCREEN_HEIGHT, SCREEN_WIDTH
 from pacman.config.settings import DEFAULT_THEME_NAME, Settings, load_settings, save_settings
 from pacman.core.fixed_step import FixedStepper
@@ -30,6 +32,7 @@ from pacman.scenes.menu_scene import (
 from pacman.scenes.play_scene import PlayScene
 from pacman.scenes.scene import Scene
 from pacman.scenes.scene_manager import SceneManager
+from pacman.scenes.settings_scene import SettingsScene
 from pacman.scenes.test_pattern_scene import TestPatternScene
 from pacman.scenes.title_scene import TitleScene
 
@@ -65,11 +68,13 @@ class App:
     ) -> None:
         self._settings = load_settings(settings_path) if settings is None else settings
         self._settings_path = settings_path
-        run_settings = self._settings.with_overrides(
+        # The settings in effect: saved ones with this run's CLI overrides (not saved).
+        self._run_settings = self._settings.with_overrides(
             scale=scale, theme=theme, fullscreen=fullscreen
         )
-        theme = run_settings.theme
-        self._fullscreen = run_settings.fullscreen
+        theme = self._run_settings.theme
+        self._fullscreen = self._run_settings.fullscreen
+        self._window: pygame.Surface | None = None
         if audio:
             # Without an audio device the theme loads no sounds and the game stays silent.
             with contextlib.suppress(pygame.error):
@@ -86,7 +91,7 @@ class App:
             elif maze_preview:
                 raise
         self._scores = ScoreKeeper()
-        self._scale = min(run_settings.scale, MAX_SCALE)
+        self._scale = min(self._run_settings.scale, MAX_SCALE)
         self._screen = VirtualScreen()
         scene: Scene
         if test_pattern or self._theme is None:
@@ -97,17 +102,19 @@ class App:
             scene = self._menu_scene(self._theme)
         self._scenes = SceneManager(scene)
         self._quit_requested = False
-        # Interim screens (D-061): T714 and T715 replace these with ``set_screen_factory``.
+        self._settings_scene: SettingsScene | None = None
+        # Interim screens (D-061): T715 replaces the replay one with ``set_screen_factory``.
         self._screen_factories: dict[MenuScreen, Callable[[Theme], Scene]] = {
             kind: self._coming_soon_factory(kind) for kind in MenuScreen
         }
+        self._screen_factories[MenuScreen.SETTINGS] = self._open_settings
 
     def set_screen_factory(self, kind: MenuScreen, factory: Callable[[Theme], Scene]) -> None:
         """Use ``factory`` to build the scene the menu button of ``kind`` opens."""
         self._screen_factories[kind] = factory
 
     def _coming_soon_factory(self, kind: MenuScreen) -> Callable[[Theme], Scene]:
-        return lambda theme: ComingSoonScene(theme, kind.value, lambda: self._show_menu(theme))
+        return lambda theme: ComingSoonScene(theme, kind.value, lambda: self.show_menu(theme))
 
     def _menu_scene(self, theme: Theme) -> MenuScene:
         return MenuScene(
@@ -123,8 +130,73 @@ class App:
     def _open(self, kind: MenuScreen, theme: Theme) -> None:
         self._scenes.switch(self._screen_factories[kind](theme))
 
-    def _show_menu(self, theme: Theme) -> None:
+    def show_menu(self, theme: Theme) -> None:
+        """Switch to the main menu drawn with ``theme`` (the Escape target of menu screens)."""
+        self._settings_scene = None
         self._scenes.switch(self._menu_scene(theme))
+
+    @property
+    def settings(self) -> Settings:
+        """Return the settings in effect (saved settings plus this run's CLI overrides)."""
+        return self._run_settings
+
+    def _open_settings(self, theme: Theme, selected: int = 0) -> SettingsScene:
+        scene = SettingsScene(
+            theme,
+            self._run_settings,
+            self.apply_settings,
+            lambda: self.show_menu(self._theme or theme),
+            themes=ThemeLoader.available(),
+            preview=PygameSoundPlayer(theme.sounds),
+            selected=selected,
+        )
+        self._settings_scene = scene
+        return scene
+
+    def apply_settings(self, settings: Settings) -> None:
+        """Use ``settings`` from now on and save the fields that changed.
+
+        Volume, key bindings and starting lives reach the next game; scale and
+        fullscreen reopen the window; a new theme reloads the assets (a theme that
+        fails to load is refused and the old one stays).
+        """
+        old = self._run_settings
+        if settings.theme != old.theme:
+            theme = self._load_theme(settings.theme)
+            if theme is None:
+                settings = replace(settings, theme=old.theme)
+                if self._settings_scene is not None:
+                    self._settings_scene.sync(settings)
+            else:
+                self._theme = theme
+        changed = {
+            item.name: getattr(settings, item.name)
+            for item in fields(Settings)
+            if getattr(settings, item.name) != getattr(old, item.name)
+        }
+        if not changed:
+            return
+        self._run_settings = settings
+        # Only what changed is saved, so CLI overrides of other fields stay unsaved.
+        self._settings = replace(self._settings, **changed)
+        save_settings(self._settings, self._settings_path)
+        if settings.scale != old.scale or settings.fullscreen != old.fullscreen:
+            self._scale = min(settings.scale, MAX_SCALE)
+            self._fullscreen = settings.fullscreen
+            if self._window is not None:
+                self._window = self._open_window()
+        if "theme" in changed and self._theme is not None:
+            # Redraw the screen with the new theme's font and colours.
+            selected = 0 if self._settings_scene is None else self._settings_scene.selected
+            self._scenes.switch(self._open_settings(self._theme, selected))
+
+    @staticmethod
+    def _load_theme(name: str) -> Theme | None:
+        try:
+            return ThemeLoader.load(name)
+        except ThemeError as exc:
+            _LOG.warning("Theme %r cannot be used: %s", name, exc)
+            return None
 
     def _request_quit(self) -> None:
         self._quit_requested = True
@@ -134,18 +206,18 @@ class App:
             theme,
             self._scores,
             lambda: self._start_game(theme),
-            lambda: self._show_menu(theme),
+            lambda: self.show_menu(theme),
         )
 
     def _start_game(self, theme: Theme) -> None:
-        self._scores.new_game()
+        self._scores.new_game(self._run_settings.starting_lives)
         self._scenes.switch(
             PlayScene(
                 theme,
-                volume=self._settings.volume,
+                volume=self._run_settings.volume,
                 scores=self._scores,
                 on_exit=lambda: self._show_title(theme),
-                key_bindings=self._settings.key_bindings,
+                key_bindings=self._run_settings.key_bindings,
             )
         )
 
@@ -161,7 +233,7 @@ class App:
         """Open a resizable window and run until a quit event or the Leave game button."""
         pygame.display.init()
         try:
-            window = self._open_window()
+            self._window = self._open_window()
             pygame.display.set_caption("Pac-Man")
             clock = pygame.time.Clock()
             stepper = FixedStepper()
@@ -171,18 +243,19 @@ class App:
                     if event.type == pygame.QUIT:
                         return
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
-                        window = self._toggle_fullscreen()
+                        self._toggle_fullscreen()
                         continue
-                    self._scenes.handle_event(self._to_logical(event, window))
+                    self._scenes.handle_event(self._to_logical(event, self._window))
                     if self._quit_requested:
                         return
                 for _ in range(stepper.advance(elapsed_ms / _MILLISECONDS_PER_SECOND)):
                     self._scenes.update()
                 self._scenes.draw(self._screen.surface)
-                self._screen.present(window)
+                self._screen.present(self._window)
                 pygame.display.flip()
                 elapsed_ms = clock.tick(TICKS_PER_SECOND)
         finally:
+            self._window = None
             pygame.display.quit()
 
     def _to_logical(self, event: pygame.event.Event, window: pygame.Surface) -> pygame.event.Event:
@@ -197,12 +270,15 @@ class App:
         data = {**event.dict, "pos": ((x - viewport.x) // scale, (y - viewport.y) // scale)}
         return pygame.event.Event(event.type, data)
 
-    def _toggle_fullscreen(self) -> pygame.Surface:
+    def _toggle_fullscreen(self) -> None:
         self._fullscreen = not self._fullscreen
         # The toggle is a saved preference; CLI overrides of other options are not.
         self._settings = self._settings.with_overrides(fullscreen=self._fullscreen)
+        self._run_settings = self._run_settings.with_overrides(fullscreen=self._fullscreen)
         save_settings(self._settings, self._settings_path)
-        return self._open_window()
+        if self._settings_scene is not None:
+            self._settings_scene.sync(self._run_settings)
+        self._window = self._open_window()
 
     def _open_window(self) -> pygame.Surface:
         if self._fullscreen:

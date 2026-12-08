@@ -29,7 +29,7 @@ Next ready task: `uv run python tools/doc.py next`.
 | T201 | Theme manifest and loader | done | T006 |
 | T202 | Placeholder theme: sprites and font | done | T201 |
 | T203 | Sprite sheet, animation and bitmap text | done | T201 |
-| T204 | Maze view | review | T102, T202, T203 |
+| T204 | Maze view | done | T102, T202, T203 |
 
 ## P3 — Player — `P3-player.md`
 
@@ -61,7 +61,7 @@ Next ready task: `uv run python tools/doc.py next`.
 | T502 | Scoring, lives and extra life | done | T501 |
 | T503 | Bonus item | done | T502 |
 | T504 | Game flow phases | done | T503, T409 |
-| T505 | HUD and on-screen text | review | T504 |
+| T505 | HUD and on-screen text | done | T504 |
 | T506 | Death, level-clear and fright visuals | done | T505, T407 |
 
 ## P6 — Audio — `P6-audio.md`
@@ -78,15 +78,15 @@ Next ready task: `uv run python tools/doc.py next`.
 | T701 | Title scene and pause | done | T504 |
 | T702 | Settings and window options | done | T701 |
 | T703 | Determinism and replay test | done | T504 |
-| T704 | Fidelity audit | review | T506, T602, T703 |
+| T704 | Fidelity audit | done | T506, T602, T703 |
 | T705 | Performance, packaging and README | todo | T704, T702 |
 | T706 | Invincibility debug key | done | T504 |
-| T707 | Local maze-art theme (gitignored) | review | T204 |
-| T708 | Original theme: house door line and 1:1 sprites | review | T707 |
-| T709 | Original theme: arcade font and zip-based build | review | T708 |
-| T710 | Start screen: character introduction and 2UP | review | T709, T701 |
-| T711 | Start screen: energizer chase animation | review | T710 |
-| T712 | Original theme: use the user's arcade sounds | review | T711 |
-| T713 | Main menu and Escape flow | review | T712 |
-| T714 | Settings screen and starting lives | todo | T713 |
+| T707 | Local maze-art theme (gitignored) | done | T204 |
+| T708 | Original theme: house door line and 1:1 sprites | done | T707 |
+| T709 | Original theme: arcade font and zip-based build | done | T708 |
+| T710 | Start screen: character introduction and 2UP | done | T709, T701 |
+| T711 | Start screen: energizer chase animation | done | T710 |
+| T712 | Original theme: use the user's arcade sounds | done | T711 |
+| T713 | Main menu and Escape flow | done | T712 |
+| T714 | Settings screen and starting lives | review | T713 |
 | T715 | Replay recording, saving and playback screen | todo | T714 |

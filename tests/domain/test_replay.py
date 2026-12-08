@@ -9,7 +9,7 @@ change when gameplay changes on purpose. To update it, run
 
 from random import Random
 
-from pacman.config.constants import RNG_SEED
+from pacman.config.constants import RNG_SEED, STARTING_LIVES
 from pacman.core.direction import Direction
 from pacman.core.intent import NO_INTENT, Intent
 from pacman.core.rng import GameRng
@@ -89,6 +89,16 @@ def test_feed_continues_an_existing_game() -> None:
     split, _ = _recorded_game(intents[:300])
     InputReplayer.feed(split, intents[300:])
     assert world_state_hash(split) == world_state_hash(whole)
+
+
+def test_recording_carries_the_starting_lives() -> None:
+    """T714/T715: a recording replays with the lives its game started with."""
+    assert Recording(RNG_SEED, ()).starting_lives == STARTING_LIVES  # older recordings
+    recorder = InputRecorder(RNG_SEED, starting_lives=5)
+    recorder.record(NO_INTENT)
+    recording = recorder.recording()
+    assert recording == Recording(RNG_SEED, (NO_INTENT,), 5)
+    assert InputReplayer(recording).replay(Maze.classic()).world.scores.lives == 5
 
 
 def test_golden_scripted_run_matches_stored_hash() -> None:

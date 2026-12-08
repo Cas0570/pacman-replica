@@ -6,6 +6,7 @@ import pygame
 import pytest
 
 from pacman.app import App, main
+from pacman.config.constants import STARTING_LIVES
 from pacman.config.settings import (
     DEFAULT_THEME_NAME,
     Settings,
@@ -32,6 +33,26 @@ def test_round_trip(tmp_path: Path) -> None:
     assert loaded.theme == "x"
     assert loaded.key_bindings["up"] == ("i",)
     assert loaded.key_bindings["pause"] == ("p",)
+
+
+def test_starting_lives_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    assert Settings().starting_lives == STARTING_LIVES
+    save_settings(Settings(starting_lives=5), path)
+    assert load_settings(path).starting_lives == 5
+    assert json.loads(path.read_text())["starting_lives"] == 5
+
+
+@pytest.mark.parametrize("lives", [0, 6, "3", True, 2.0, None])
+def test_invalid_starting_lives_fall_back_with_a_warning(
+    lives: object, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"starting_lives": lives, "volume": 0.5}))
+    with caplog.at_level(logging.WARNING):
+        loaded = load_settings(path)
+    assert (loaded.starting_lives, loaded.volume) == (STARTING_LIVES, 0.5)
+    assert "starting_lives" in caplog.text
 
 
 def test_missing_file_gives_defaults(tmp_path: Path) -> None:

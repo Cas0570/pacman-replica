@@ -20,7 +20,12 @@ class GameFlow:
     """
 
     def __init__(
-        self, maze: Maze, rng: GameRng | None = None, scores: ScoreKeeper | None = None
+        self,
+        maze: Maze,
+        rng: GameRng | None = None,
+        scores: ScoreKeeper | None = None,
+        *,
+        starting_lives: int | None = None,
     ) -> None:
         """Start a new game on level 1 with the new-game READY.
 
@@ -28,7 +33,17 @@ class GameFlow:
             maze: The maze layout to play in.
             rng: The game RNG; a ``GameRng(RNG_SEED)`` when omitted.
             scores: The session's score keeper (keeps the high score); a new one when omitted.
+            starting_lives: Lives for this and later games (T714); the score keeper's
+                own value (``STARTING_LIVES`` by default) when omitted.
         """
+        if scores is None:
+            scores = (
+                ScoreKeeper()
+                if starting_lives is None
+                else ScoreKeeper(starting_lives=starting_lives)
+            )
+        elif starting_lives is not None:
+            scores.new_game(starting_lives)
         self.__world = World(maze, 1, rng, scores)
         self.__phase: GamePhase = Ready.new_game()
 

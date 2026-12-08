@@ -358,3 +358,14 @@ def test_a_new_game_after_game_over_keeps_the_high_score() -> None:
     assert (_kind(flow), flow.is_over, flow.world.level_number) == (GamePhaseKind.READY, False, 1)
     assert (flow.world.score, flow.world.scores.lives) == (0, STARTING_LIVES)
     assert flow.world.scores.high_score == high_score > 0
+
+
+def test_starting_lives_reach_the_score_keeper() -> None:
+    """T714: GameFlow passes the chosen starting lives to its ScoreKeeper."""
+    assert GameFlow(Maze.classic(), starting_lives=5).world.scores.lives == 5
+    shared = ScoreKeeper(high_score=100)
+    flow = GameFlow(Maze.classic(), scores=shared, starting_lives=2)
+    assert (flow.world.scores.lives, flow.world.scores.high_score) == (2, 100)
+    flow.new_game()
+    assert flow.world.scores.lives == 2
+    assert GameFlow(Maze.classic()).world.scores.lives == STARTING_LIVES

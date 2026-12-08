@@ -118,6 +118,7 @@ same behaviour:
 | Fixed 60 Hz ticks, speeds converted from px/s (arcade ≈ 60.6 Hz) | real-time speeds and timers stay right; per-frame step counts differ by about 1 % | D-005 |
 | Seeded `random.Random` for frightened ghosts instead of the ROM-based generator | same class of behaviour (deterministic, pattern-friendly) without the ROM; patterns differ from the arcade's | D-008 |
 | No separate "dot-eating" speeds; 1/3-tick eating pauses instead | the table's dot speeds are the effect of the pauses | D-007 |
+| Starting lives are a user setting from 1 to 5 (settings screen) | the default stays `STARTING_LIVES` = 3 (MECHANICS 11.2), so default play, tests and replay hashes are unchanged; recordings store the value | D-062 |
 
 Interpretations where MECHANICS is silent (arcade order not verified):
 

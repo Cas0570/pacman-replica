@@ -13,6 +13,7 @@ from pacman.scenes.menu_scene import (
     MenuScene,
 )
 from pacman.scenes.scene import Scene
+from pacman.scenes.settings_scene import SettingsScene
 from pacman.scenes.title_scene import TitleScene
 
 
@@ -72,15 +73,15 @@ def test_selected_button_uses_the_accent_colour() -> None:
     assert surface.get_at(second.topleft)[:3] == theme.colors["wall"]
 
 
-def test_settings_and_replay_open_coming_soon_and_escape_returns() -> None:
+def test_settings_and_replay_open_their_screens_and_escape_returns() -> None:
     app = App()
     scenes = app._scenes
-    for index in (1, 2):
+    for index, kind in ((1, SettingsScene), (2, ComingSoonScene)):
         scenes.switch(app._menu_scene(app._theme))  # type: ignore[arg-type]
         for _ in range(index):
             scenes.handle_event(_key(pygame.K_DOWN))
         scenes.handle_event(_key(pygame.K_RETURN))
-        assert isinstance(scenes.active_scene, ComingSoonScene)
+        assert isinstance(scenes.active_scene, kind)
         scenes.active_scene.draw(VirtualScreen().surface)
         scenes.handle_event(_key(pygame.K_ESCAPE))
         assert isinstance(scenes.active_scene, MenuScene)

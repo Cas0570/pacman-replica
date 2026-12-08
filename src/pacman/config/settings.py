@@ -9,12 +9,16 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
+from pacman.config.constants import STARTING_LIVES
+
 _LOG = logging.getLogger(__name__)
 
 SETTINGS_PATH: Final = Path.home() / ".pacman-replica" / "settings.json"
 DEFAULT_SCALE: Final = 3
 MAX_SCALE: Final = 5
 DEFAULT_THEME_NAME: Final = "placeholder"
+MIN_STARTING_LIVES: Final = 1
+MAX_STARTING_LIVES: Final = 5  # user decision T714: 1 to 5 lives
 
 # Action name -> pygame key names (``pygame.key.key_code`` spelling).
 DEFAULT_KEY_BINDINGS: Final[Mapping[str, tuple[str, ...]]] = {
@@ -33,13 +37,14 @@ def _default_bindings() -> dict[str, tuple[str, ...]]:
 
 @dataclass(frozen=True, slots=True)
 class Settings:
-    """Window, audio, theme and key binding preferences."""
+    """Window, audio, theme, key binding and starting-lives preferences."""
 
     scale: int = DEFAULT_SCALE
     fullscreen: bool = False
     volume: float = 1.0
     theme: str = DEFAULT_THEME_NAME
     key_bindings: dict[str, tuple[str, ...]] = field(default_factory=_default_bindings)
+    starting_lives: int = STARTING_LIVES
 
     def to_json(self) -> dict[str, Any]:
         """Return the JSON-serialisable form."""
@@ -49,6 +54,7 @@ class Settings:
             "volume": self.volume,
             "theme": self.theme,
             "key_bindings": {action: list(keys) for action, keys in self.key_bindings.items()},
+            "starting_lives": self.starting_lives,
         }
 
     @classmethod
@@ -71,12 +77,17 @@ class Settings:
         if not isinstance(theme, str) or not theme:
             _LOG.warning("Ignoring invalid setting theme=%r", theme)
             theme = defaults.theme
+        lives = data.get("starting_lives", defaults.starting_lives)
+        if not _is_int(lives) or not MIN_STARTING_LIVES <= lives <= MAX_STARTING_LIVES:
+            _LOG.warning("Ignoring invalid setting starting_lives=%r", lives)
+            lives = defaults.starting_lives
         return cls(
             scale=scale,
             fullscreen=fullscreen,
             volume=float(volume),
             theme=theme,
             key_bindings=_parse_bindings(data.get("key_bindings", {})),
+            starting_lives=lives,
         )
 
     def with_overrides(

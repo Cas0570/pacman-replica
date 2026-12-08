@@ -36,6 +36,21 @@ class ThemeLoader:
     """Load themes from resources in the installed package."""
 
     @staticmethod
+    def available() -> tuple[str, ...]:
+        """Return the names of the theme folders that hold a manifest, sorted.
+
+        Local gitignored themes (D-050) are listed only when present.
+        """
+        root: Traversable = files(_THEME_PACKAGE)
+        return tuple(
+            sorted(
+                entry.name
+                for entry in root.iterdir()
+                if entry.is_dir() and entry.joinpath("manifest.json").is_file()
+            )
+        )
+
+    @staticmethod
     def load(name: str) -> Theme:
         """Load a theme, decoding sounds only when the mixer is ready.
 

@@ -98,6 +98,15 @@ def test_reserve_lives_are_one_less_than_lives() -> None:
     assert _is_blank(surface, (2 * SPRITE_SIZE, y, SPRITE_SIZE, SPRITE_SIZE))
 
 
+def test_hud_shows_the_chosen_starting_lives() -> None:
+    """T714: five starting lives show four reserve icons."""
+    surface = _drawn(_hud(GameFlow(Maze.classic(), starting_lives=5)))
+    y = (36 - 2) * TILE_SIZE
+    for slot in range(4):
+        assert not _is_blank(surface, (slot * SPRITE_SIZE, y, SPRITE_SIZE, SPRITE_SIZE))
+    assert _is_blank(surface, (4 * SPRITE_SIZE, y, SPRITE_SIZE, SPRITE_SIZE))
+
+
 def test_level_one_shows_a_single_icon_at_the_bottom_right() -> None:
     surface = _drawn(_hud(GameFlow(Maze.classic())))
     y = (36 - 2) * TILE_SIZE

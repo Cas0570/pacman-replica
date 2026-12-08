@@ -174,3 +174,23 @@ def test_a_session_can_start_with_a_known_high_score() -> None:
 def test_events_without_points_award_nothing() -> None:
     assert FrightStarted(duration_ticks=1).awarded_points == 0
     assert GhostEaten(GhostId.SHY, GHOST_POINTS[3], _POSITION).awarded_points == GHOST_POINTS[3]
+
+
+def test_starting_lives_is_injected_and_kept_for_new_games() -> None:
+    """T714: the settings screen picks the lives; MECHANICS 11.2 stays the default."""
+    assert ScoreKeeper().starting_lives == STARTING_LIVES
+    scores = ScoreKeeper(starting_lives=5)
+    assert (scores.lives, scores.starting_lives) == (5, 5)
+    scores.lose_life()
+    scores.new_game()
+    assert scores.lives == 5
+    scores.new_game(1)
+    assert (scores.lives, scores.starting_lives) == (1, 1)
+
+
+@pytest.mark.parametrize("lives", [0, -1])
+def test_starting_lives_below_one_is_refused(lives: int) -> None:
+    with pytest.raises(ValueError, match="at least one life"):
+        ScoreKeeper(starting_lives=lives)
+    with pytest.raises(ValueError, match="at least one life"):
+        ScoreKeeper().new_game(lives)

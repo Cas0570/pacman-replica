@@ -6,7 +6,7 @@ import hashlib
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from pacman.config.constants import RNG_SEED
+from pacman.config.constants import RNG_SEED, STARTING_LIVES
 from pacman.core.intent import Intent
 from pacman.core.rng import GameRng
 from pacman.domain.game_flow import GameFlow
@@ -15,27 +15,32 @@ from pacman.domain.maze import Maze
 
 @dataclass(frozen=True, slots=True)
 class Recording:
-    """A replayable game: the RNG seed and one intent per simulation tick.
+    """A replayable game: the RNG seed, the starting lives and one intent per tick.
 
     Attributes:
         seed: The ``GameRng`` seed the recorded game used.
         intents: The intent passed to ``GameFlow.tick`` on each tick, in order.
+        starting_lives: The lives the recorded game started with (T714); recordings
+            made before the setting existed use ``STARTING_LIVES``.
     """
 
     seed: int
     intents: tuple[Intent, ...]
+    starting_lives: int = STARTING_LIVES
 
 
 class InputRecorder:
     """Collect the intents fed to a game, one per tick, into a ``Recording``."""
 
-    def __init__(self, seed: int = RNG_SEED) -> None:
+    def __init__(self, seed: int = RNG_SEED, starting_lives: int = STARTING_LIVES) -> None:
         """Start an empty recording.
 
         Args:
             seed: The seed of the ``GameRng`` the recorded game uses.
+            starting_lives: The lives the recorded game starts with.
         """
         self.__seed = seed
+        self.__starting_lives = starting_lives
         self.__intents: list[Intent] = []
 
     @property
@@ -53,7 +58,7 @@ class InputRecorder:
 
     def recording(self) -> Recording:
         """Return the ticks recorded so far as an immutable recording."""
-        return Recording(self.__seed, tuple(self.__intents))
+        return Recording(self.__seed, tuple(self.__intents), self.__starting_lives)
 
 
 class InputReplayer:
@@ -68,7 +73,7 @@ class InputReplayer:
         self.__recording = recording
 
     def replay(self, maze: Maze) -> GameFlow:
-        """Run a new game on ``maze`` with the recorded seed and intents.
+        """Run a new game on ``maze`` with the recorded seed, starting lives and intents.
 
         Args:
             maze: The maze the recorded game was played on.
@@ -76,7 +81,11 @@ class InputReplayer:
         Returns:
             The game flow after the last recorded tick.
         """
-        flow = GameFlow(maze, GameRng(self.__recording.seed))
+        flow = GameFlow(
+            maze,
+            GameRng(self.__recording.seed),
+            starting_lives=self.__recording.starting_lives,
+        )
         self.feed(flow, self.__recording.intents)
         return flow
 
