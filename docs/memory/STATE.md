@@ -4,7 +4,7 @@
 - Phase: P7 — Polish
 - Active task: none
 - Next task: run `tools/doc.py next`
-- Waiting for review: T703
+- Waiting for review: T704 (play-test of the (est.) values still open: FIDELITY_AUDIT.md section 3)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -12,6 +12,8 @@
 - pygame-ce: 2.5.8
 
 ## Open questions for the user
+- T704: play-test the (est.) values in `docs/memory/FIDELITY_AUDIT.md` section 3 and give a verdict per row (keep or new value).
+- T704: should `SIREN_LEVEL_LIMITS` (audio) and `PROMPT_BLINK_TICKS` (title) be listed in MECHANICS 14 too?
 - T504: eating the last pellet ends the tick at once (no ghost move or collision), so the level clears even if a ghost would catch the player that tick. Arcade order unverified; OK?
 
 ## Notes for the next session
@@ -45,3 +47,4 @@
 - T701 adds `scenes/title_scene.py` `TitleScene(theme, scores, on_start)`; `Scene.escape_quits` (False in PlayScene: ESC calls `on_exit`); `PlayScene(..., *, scores, on_exit)` with P pause (`is_paused`, `SoundManager.silence_loop`). App owns the shared `ScoreKeeper` and switches Title/Play; `PROMPT_BLINK_TICKS` 30 (est.).
 - T702 adds `config/settings.py` (`Settings`, `load_settings`, `save_settings`; `~/.pacman-replica/settings.json`), `KeyboardController(bindings)`, `PlayScene(key_bindings=)`, `App(settings=, settings_path=, fullscreen=)`; F11 toggles and saves fullscreen; CLI flags (`--scale/--theme/--fullscreen/--no-fullscreen`) override for one run and are not saved. tests/conftest.py redirects the default settings path.
 - T703 adds `domain/replay.py`: `InputRecorder(seed)` → `Recording(seed, intents)`, `InputReplayer(recording).replay(maze)` / `.feed(flow, intents)`, `world_state_hash(flow)`. Golden hash in `tests/domain/test_replay.py` (update procedure: ARCHITECTURE 7).
+- T704 adds `docs/memory/FIDELITY_AUDIT.md` (section -> tests map, (est.) review table, deviations). Tests now parse MECHANICS 3.1, 3.2 and 14 tables and compare them with levels.py/constants.py.

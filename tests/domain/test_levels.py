@@ -1,5 +1,8 @@
 """Tests for the level table, schedules and house limits (MECHANICS 3, 7, 9.3-9.5)."""
 
+from itertools import takewhile
+from pathlib import Path
+
 import pytest
 
 from pacman.domain.enums import BonusKind, GhostId, GhostMode
@@ -150,3 +153,59 @@ def test_global_release_values() -> None:
 @pytest.mark.parametrize(("level", "ticks"), [(1, 240), (4, 240), (5, 180), (100, 180)])
 def test_house_idle_limit(level: int, ticks: int) -> None:
     assert house_idle_limit_ticks(level) == ticks
+
+
+_EN_DASH = "\N{EN DASH}"  # separates level ranges such as 3-4 in MECHANICS 3.2
+_MECHANICS = Path(__file__).resolve().parents[2] / "docs" / "spec" / "MECHANICS.md"
+
+
+def _table_rows(heading: str) -> list[list[str]]:
+    """Return the body rows of the first table under ``heading`` in MECHANICS."""
+    section = _MECHANICS.read_text(encoding="utf-8").split(heading, 1)[1].splitlines()
+    start = next(i for i, line in enumerate(section) if line.startswith("|"))
+    lines = list(takewhile(lambda line: line.startswith("|"), section[start:]))
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in lines[2:]]
+
+
+def _spec_row(spec: LevelSpec) -> tuple[int, ...]:
+    return (
+        spec.player_speed_pct,
+        spec.ghost_speed_pct,
+        spec.ghost_tunnel_speed_pct,
+        spec.elroy1_dots,
+        spec.elroy1_speed_pct,
+        spec.elroy2_dots,
+        spec.elroy2_speed_pct,
+        spec.fright_player_speed_pct,
+        spec.fright_ghost_speed_pct,
+        spec.fright_ticks,
+        spec.fright_flashes,
+    )
+
+
+# MECHANICS 3.1: every row of the documented table, levels 1 to 21+.
+def test_every_level_row_matches_the_mechanics_table() -> None:
+    rows = _table_rows("### 3.1 ")
+    for cells in rows:
+        level = int(cells[0].rstrip("+"))
+        player, ghost, tunnel, e1_dots, e1_pct, e2_dots, e2_pct = map(int, cells[1:8])
+        if cells[8] == "—":
+            fright = (player, ghost, 0, 0)
+        else:
+            fright_player, fright_ghost, seconds, flashes = map(int, cells[8:12])
+            fright = (fright_player, fright_ghost, seconds * 60, flashes)
+        expected = (player, ghost, tunnel, e1_dots, e1_pct, e2_dots, e2_pct, *fright)
+        assert _spec_row(level_spec(level)) == expected, f"level {level}"
+    assert len(rows) == 21
+
+
+# MECHANICS 3.2: every documented level range gets its item and points.
+def test_every_bonus_row_matches_the_mechanics_table() -> None:
+    rows = _table_rows("### 3.2 ")
+    for levels, kind, points in rows:
+        first, _, last = levels.rstrip("+").partition(_EN_DASH)
+        for level in range(int(first), int(last or first) + 1):
+            spec = level_spec(level)
+            assert spec.bonus_kind.name == kind.split("`")[1], f"level {level}"
+            assert spec.bonus_points == int(points), f"level {level}"
+    assert len(rows) == 8

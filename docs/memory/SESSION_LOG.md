@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T704 (review)
+- `docs/memory/FIDELITY_AUDIT.md`: every MECHANICS section mapped to tests; 8 tests added (tunnel player speed, eyes ignore no-up, ghosts move during eating pause, bonus removed on death/level end, full 3.1/3.2/14 tables vs code). MECHANICS 14 flash constant renamed to the code's name (D-048). (est.) play-test review pending with the user. 699 tests pass.
+
 ## 2026-12-08 — T703 (review)
 - `domain/replay.py` (recorder, replayer, SHA-256 state hash) and a golden 3000-tick level-1 hash test (seeded random-walk script: 2 deaths, 2 energizers, 1 bonus). 691 tests pass.
 
@@ -48,11 +51,8 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T501 done. `ScoreKeeper` (`domain/scoring.py`): score from events' `awarded_points`, 3 lives, one `ExtraLifeAwarded` at 10,000 per game, session high score kept by `new_game()` (D-042).
 - World takes an optional `scores` and awards every tick's events after collisions; pellet points no longer added directly. Gate passed with 560 tests.
 
-## 2026-12-08 — T501 feedback (review)
-- User saw eaten ghosts drawn with their normal sprite. Added `GhostState.is_eyes`/`Ghost.is_eyes` (Eyes, EnteringHouse) and the `ghost.eyes.<dir>` clip in GhostView (D-041, pulled from T506).
-- Quick re-release after revival is per MECHANICS 9.1/9.6 (chaser at once; others' personal counters are already at their limits). Gate passed with 548 tests.
-
 ## Archive
+- 2026-12-08 — T501 feedback (review): `is_eyes` flag and eyes clip in GhostView (D-041); 548 tests.
 - 2026-12-08 — T501 (review): CollisionResolver with swap check and per-energizer combo (D-040); 548 tests.
 - 2026-12-08 — T409 (review): Elroy hooks on Ghost, overridden by ChaserGhost (D-039); 536 tests.
 - 2026-12-08 — T408 (review): ghost.eat() → Eyes → EnteringHouse → revive; house.admit (D-038); 509 tests.

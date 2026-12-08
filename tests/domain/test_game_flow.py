@@ -1,4 +1,5 @@
 from pacman.config.constants import (
+    BONUS_SPAWN_PELLETS,
     DEATH_ANIMATION_TICKS,
     DEATH_FREEZE_TICKS,
     DOT_POINTS,
@@ -194,7 +195,42 @@ def test_after_a_death_the_global_counter_holds_the_ambusher() -> None:
     assert flow.world.ghosts[GhostId.AMBUSHER].is_waiting
 
 
+def _ticks_until(flow: GameFlow, kind: GamePhaseKind) -> int:
+    ticks = 0
+    while _kind(flow) is not kind:
+        flow.tick(NO_INTENT)
+        ticks += 1
+        assert ticks < _TICK_LIMIT
+    return ticks
+
+
+def test_an_active_bonus_disappears_when_the_player_dies() -> None:
+    # MECHANICS 11.3: removed when the player dies (est.); 2.2 new life.
+    ticks_to_death = _ticks_until(GameFlow(Maze.classic()), GamePhaseKind.DYING)
+    flow = GameFlow(Maze.classic())
+    for _ in range(ticks_to_death - 1):
+        flow.tick(NO_INTENT)
+    spawned = flow.world.bonus.on_pellets_eaten(BONUS_SPAWN_PELLETS[0], GameRng(_SEED))
+
+    flow.tick(NO_INTENT)
+
+    assert spawned is not None
+    assert (_kind(flow), flow.world.bonus.is_active) == (GamePhaseKind.DYING, False)
+
+
 # --------------------------------------------------------------- new level
+
+
+def test_an_active_bonus_disappears_when_the_level_ends() -> None:
+    # MECHANICS 11.3: removed when the level ends; 2.2 new level.
+    flow = _one_dot_flow()
+    _run_until(flow, GamePhaseKind.PLAYING)
+    spawned = flow.world.bonus.on_pellets_eaten(BONUS_SPAWN_PELLETS[0], GameRng(_SEED))
+
+    _run_until(flow, GamePhaseKind.LEVEL_CLEAR)
+
+    assert spawned is not None
+    assert flow.world.bonus.is_active is False
 
 
 def test_last_pellet_clears_the_level_then_level_two_starts() -> None:
@@ -247,7 +283,7 @@ def test_a_new_level_applies_every_reset() -> None:
 
 
 def test_the_level_counter_keeps_counting() -> None:
-    # MECHANICS 2.3: unbounded; every level from 21 on uses the 21+ row.
+    # MECHANICS 2.3, 12: unbounded (no level-256 overflow); every level from 21 on uses the 21+ row.
     flow = _one_dot_flow()
     flow.world.start_level(255)
 

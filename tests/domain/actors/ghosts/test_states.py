@@ -441,6 +441,17 @@ def test_frightened_plan_ignores_no_up_tiles() -> None:
     assert (frightened, roaming is Direction.UP) == (Direction.UP, False)
 
 
+def test_eyes_plan_ignores_no_up_tiles() -> None:
+    # MECHANICS 1.3, 9.1: eyes may choose UP on a no-up tile. From (12, 14) the
+    # tile above, (12, 13), is closest to the eyes target (13, 14).
+    no_up = TilePos(12, 14)
+    ghost = FlankerGhost(no_up.center, Direction.LEFT, Eyes())
+
+    planned = Eyes().plan(ghost, no_up, Direction.LEFT, make_ctx())
+
+    assert (MAZE.is_no_up(no_up), planned) == (True, Direction.UP)
+
+
 def frightened_trail(seed: int) -> list[PixelPos]:
     ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT, Frightened())
     ctx = replace(make_ctx(), rng=GameRng(seed))

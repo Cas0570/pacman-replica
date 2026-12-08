@@ -179,6 +179,22 @@ def test_uses_the_current_level_speed(ctx: TickContext, fright_active: bool) -> 
     assert player.position == PixelPos(start.x + distance, start.y)
 
 
+def test_player_is_not_slowed_on_tunnel_tiles(ctx: TickContext) -> None:
+    # MECHANICS 1.3: only ghosts use tunnel speed; the player keeps his level speed (4.6).
+    level = level_spec(1)
+    maze = Maze.from_rows(["T" * 12], row_offset=TUNNEL_ROW)
+    ctx = replace(ctx, level=level, maze=maze)
+    start = TilePos(1, TUNNEL_ROW).center
+    player = Player(start, Direction.RIGHT)
+
+    for _ in range(48):
+        player.tick(ctx)
+
+    distance = floor(48 * level.player_speed_pct / 100 * BASE_SPEED_PX_PER_TICK)
+    assert distance > floor(48 * level.ghost_tunnel_speed_pct / 100 * BASE_SPEED_PX_PER_TICK)
+    assert player.position == PixelPos(start.x + distance, start.y)
+
+
 @pytest.mark.parametrize(
     ("start_x", "direction", "expected_x"),
     [

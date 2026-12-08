@@ -33,9 +33,9 @@
 **Needs:** T506, T602, T703 · **Spec:** MECHANICS 12, 14
 
 **Done when:**
-- [ ] `docs/memory/FIDELITY_AUDIT.md` maps every MECHANICS section to the tests that cover it; missing tests added.
+- [x] `docs/memory/FIDELITY_AUDIT.md` maps every MECHANICS section to the tests that cover it; missing tests added.
 - [ ] Every (est.) value reviewed with the user after play-testing; changes logged in DECISIONS.
-- [ ] Remaining deviations listed with reasons.
+- [x] Remaining deviations listed with reasons.
 
 ### T705 — Performance, packaging and README
 **Needs:** T704, T702 · **Spec:** CONVENTIONS 1

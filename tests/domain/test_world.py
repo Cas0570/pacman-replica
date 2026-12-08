@@ -121,6 +121,20 @@ def test_energizer_scores_fifty_and_pauses_three_ticks() -> None:
     assert world.player.position != eaten_at
 
 
+def test_ghosts_keep_moving_during_the_eating_pause() -> None:
+    # MECHANICS 4.5: only the player skips movement after eating.
+    world = World(Maze.classic())
+    _step_until_event(world)
+    eaten_at = world.player.position
+    before = [ghost.position for ghost in world.ghosts.values()]
+
+    world.step(NO_INTENT)
+
+    after = [ghost.position for ghost in world.ghosts.values()]
+    assert world.player.position == eaten_at
+    assert any(a != b for a, b in zip(after, before, strict=True))
+
+
 def test_score_keeps_running_over_several_pellets() -> None:
     # MECHANICS 11.1
     world = _world(_DOT_ROW)

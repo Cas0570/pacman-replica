@@ -481,7 +481,7 @@ added later as new tasks.
 | `GAME_OVER_TICKS` | 180 | 2.2 |
 | `EYES_SPEED_PCT` | 160 | 5.5 |
 | `HOUSE_SPEED_PCT` | 50 | 5.5, 9.6 |
-| `FRIGHT_FLASH_PERIOD_TICKS` | 14 | 8.3 |
+| `FRIGHT_FLASH_TICKS_PER_FLASH` | 14 | 8.3 |
 | `HOUSE_BOUNCE_PX` | 4 | 9.2 |
 | `BONUS_POINTS_DISPLAY_TICKS` | 120 | 11.3 |
 | `ENERGIZER_BLINK_TICKS` | 10 | rendering only |

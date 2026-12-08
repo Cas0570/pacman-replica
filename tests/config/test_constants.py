@@ -1,4 +1,7 @@
-"""Consistency checks for config/constants.py (MECHANICS 0, 1.2, 1.3, 11)."""
+"""Consistency checks for config/constants.py (MECHANICS 0, 1.2, 1.3, 11, 14)."""
+
+import re
+from pathlib import Path
 
 from pacman.config import constants as c
 from pacman.core.geometry import TilePos
@@ -61,3 +64,37 @@ def test_scoring_values() -> None:
     assert c.GHOST_POINTS == (200, 400, 800, 1600)
     assert c.BONUS_SPAWN_PELLETS == (70, 170)
     assert c.EXTRA_LIFE_SCORE == 10_000
+
+
+_MECHANICS = Path(__file__).resolve().parents[2] / "docs" / "spec" / "MECHANICS.md"
+
+
+def _section_14_rows() -> list[tuple[list[str], list[str]]]:
+    """Return (constant names, values) for each row of the MECHANICS 14 table."""
+    text = _MECHANICS.read_text(encoding="utf-8")
+    section = text.split("## 14 ", 1)[1]
+    rows = []
+    for line in section.splitlines():
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if not line.startswith("| `") or len(cells) < 2:
+            continue
+        names = re.findall(r"`(\w+)`", cells[0])
+        values = [value.strip() for value in cells[1].split("/")]
+        rows.append((names, values))
+    return rows
+
+
+# MECHANICS 14: every (est.) constant exists with the documented value.
+def test_section_14_matches_the_constants() -> None:
+    rows = _section_14_rows()
+    checked = 0
+    for names, values in rows:
+        for name, value in zip(names, values, strict=True):
+            actual = getattr(c, name)
+            number = re.match(r"\d+", value)
+            if number is None:  # "any fixed int"
+                assert isinstance(actual, int)
+            else:
+                assert actual == int(number.group()), name
+            checked += 1
+    assert checked == 16

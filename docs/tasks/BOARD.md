@@ -77,7 +77,7 @@ Next ready task: `uv run python tools/doc.py next`.
 |---|---|---|---|
 | T701 | Title scene and pause | done | T504 |
 | T702 | Settings and window options | done | T701 |
-| T703 | Determinism and replay test | review | T504 |
-| T704 | Fidelity audit | todo | T506, T602, T703 |
+| T703 | Determinism and replay test | done | T504 |
+| T704 | Fidelity audit | review | T506, T602, T703 |
 | T705 | Performance, packaging and README | todo | T704, T702 |
 | T706 | Invincibility debug key | done | T504 |
