@@ -487,3 +487,13 @@ added later as new tasks.
 | `ENERGIZER_BLINK_TICKS` | 10 | rendering only |
 | `ONE_UP_BLINK_TICKS` | 16 (est.) | rendering only; the 1UP label is hidden on alternate 16-tick phases |
 | `RNG_SEED` | any fixed int | 8.2 |
+
+All values above were play-tested and kept by the user (2026-12-08, D-049).
+
+Presentation-only (est.) values that live next to the code using them, not in
+`config/constants.py` (D-049):
+
+| Constant | Value | Where |
+|---|---|---|
+| `SIREN_LEVEL_LIMITS` | ≤20 → 5, ≤60 → 4, ≤100 → 3, ≤160 → 2 (pellets left → siren level; otherwise 1) | `audio/sound_manager.py` |
+| `PROMPT_BLINK_TICKS` | 30 | `scenes/title_scene.py` |

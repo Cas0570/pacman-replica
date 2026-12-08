@@ -1,5 +1,6 @@
 """Consistency checks for config/constants.py (MECHANICS 0, 1.2, 1.3, 11, 14)."""
 
+import importlib
 import re
 from pathlib import Path
 
@@ -69,15 +70,28 @@ def test_scoring_values() -> None:
 _MECHANICS = Path(__file__).resolve().parents[2] / "docs" / "spec" / "MECHANICS.md"
 
 
-def _section_14_rows() -> list[tuple[list[str], list[str]]]:
-    """Return (constant names, values) for each row of the MECHANICS 14 table."""
+def _section_14_tables() -> list[list[list[str]]]:
+    """Return the body rows (as cell lists) of each table in MECHANICS 14."""
     text = _MECHANICS.read_text(encoding="utf-8")
     section = text.split("## 14 ", 1)[1]
-    rows = []
+    tables: list[list[list[str]]] = []
+    in_table = False
     for line in section.splitlines():
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if not line.startswith("| `") or len(cells) < 2:
+        if not line.startswith("|"):
+            in_table = False
             continue
+        if not in_table:
+            tables.append([])
+            in_table = True
+        if line.startswith("| `"):
+            tables[-1].append([cell.strip() for cell in line.strip("|").split("|")])
+    return tables
+
+
+def _section_14_rows() -> list[tuple[list[str], list[str]]]:
+    """Return (constant names, values) for each row of the MECHANICS 14 main table."""
+    rows = []
+    for cells in _section_14_tables()[0]:
         names = re.findall(r"`(\w+)`", cells[0])
         values = [value.strip() for value in cells[1].split("/")]
         rows.append((names, values))
@@ -98,3 +112,27 @@ def test_section_14_matches_the_constants() -> None:
                 assert actual == int(number.group()), name
             checked += 1
     assert checked == 16
+
+
+# MECHANICS 14: the presentation-only (est.) values match the modules that own them.
+def test_section_14_presentation_values_match_their_modules() -> None:
+    rows = _section_14_tables()[1]
+    for cells in rows:
+        name = re.findall(r"`(\w+)`", cells[0])[0]
+        module_path = re.findall(r"`([\w/]+)\.py`", cells[2])[0]
+        module = importlib.import_module("pacman." + module_path.replace("/", "."))
+        documented = [int(number) for number in re.findall(r"\d+", cells[1].split("(")[0])]
+        actual = getattr(module, name)
+        assert _flatten(actual) == documented, name
+    assert [re.findall(r"`(\w+)`", cells[0])[0] for cells in rows] == [
+        "SIREN_LEVEL_LIMITS",
+        "PROMPT_BLINK_TICKS",
+    ]
+
+
+def _flatten(value: object) -> list[int]:
+    """Return the ints of a nested tuple of ints in order."""
+    if isinstance(value, int):
+        return [value]
+    assert isinstance(value, tuple)
+    return [number for item in value for number in _flatten(item)]

@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T704 feedback (review)
+- User kept every (est.) value. D-049: siren limits and title prompt blink listed in a second MECHANICS 14 table (tested against their modules); last-pellet-ends-the-tick kept (no behaviour change, golden hash unchanged). CLAUDE.md edits (hard rule 4 cites D-003/D-004; Map lists FIDELITY_AUDIT.md) handed to the user.
+
 ## 2026-12-08 — T704 (review)
 - `docs/memory/FIDELITY_AUDIT.md`: every MECHANICS section mapped to tests; 8 tests added (tunnel player speed, eyes ignore no-up, ghosts move during eating pause, bonus removed on death/level end, full 3.1/3.2/14 tables vs code). MECHANICS 14 flash constant renamed to the code's name (D-048). (est.) play-test review pending with the user. 699 tests pass.
 
@@ -47,11 +50,8 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T502 done. `BonusItem` (`domain/bonus.py`, D-043): spawns at 70/170 eaten, lifetime 540 + randrange(60) from the world RNG, eaten on (13, 20), points shown 120 ticks, `remove()`/`reset(level)`.
 - World step 7 runs `bonus.tick(player_tile)` then the spawn check on pellet ticks; `world.bonus`. `BonusView` in PlayScene. Gate passed with 591 tests.
 
-## 2026-12-08 — T502 (review)
-- Marked T501 done. `ScoreKeeper` (`domain/scoring.py`): score from events' `awarded_points`, 3 lives, one `ExtraLifeAwarded` at 10,000 per game, session high score kept by `new_game()` (D-042).
-- World takes an optional `scores` and awards every tick's events after collisions; pellet points no longer added directly. Gate passed with 560 tests.
-
 ## Archive
+- 2026-12-08 — T502 (review): ScoreKeeper scores events, 3 lives, one extra life at 10,000, session high score (D-042); 560 tests.
 - 2026-12-08 — T501 feedback (review): `is_eyes` flag and eyes clip in GhostView (D-041); 548 tests.
 - 2026-12-08 — T501 (review): CollisionResolver with swap check and per-energizer combo (D-040); 548 tests.
 - 2026-12-08 — T409 (review): Elroy hooks on Ghost, overridden by ChaserGhost (D-039); 536 tests.

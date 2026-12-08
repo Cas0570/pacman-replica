@@ -40,7 +40,7 @@ detail list below is ordered like MECHANICS.
 | 11.1–11.3 | Points, lives, bonus item | covered | domain/test_scoring, domain/test_bonus, domain/test_world_bonus, rendering/test_hud_view |
 | 12 | Bug fixes | covered (all 4 rows, see 4) | ghosts/test_personalities, domain/test_collision, domain/test_ghost_house, domain/test_game_flow |
 | 13 | Out of scope | n/a (nothing to test) | — |
-| 14 | (est.) values | covered; **1 test added** (the table matches `config/constants.py`) | config/test_constants |
+| 14 | (est.) values | covered; **2 tests added** (the main table matches `config/constants.py`; the presentation table matches its modules, D-049); all values kept after play-test | config/test_constants |
 
 ## 2 Gaps found and closed in T704
 
@@ -53,7 +53,7 @@ detail list below is ordered like MECHANICS.
 | 4.5 | Ghosts keep moving during eating pauses | `tests/domain/test_world.py::test_ghosts_keep_moving_during_the_eating_pause` |
 | 11.3, 2.2 | Bonus item removed when the player dies | `tests/domain/test_game_flow.py::test_an_active_bonus_disappears_when_the_player_dies` |
 | 11.3, 2.2 | Bonus item removed when the level ends | `tests/domain/test_game_flow.py::test_an_active_bonus_disappears_when_the_level_ends` |
-| 14 | Every listed (est.) constant exists with the listed value | `tests/config/test_constants.py::test_section_14_matches_the_constants` |
+| 14 | Every listed (est.) constant exists with the listed value | `tests/config/test_constants.py::test_section_14_matches_the_constants`, `::test_section_14_presentation_values_match_their_modules` (T704 feedback) |
 
 The new section-14 test found one doc mismatch: MECHANICS 14 named the flash
 constant `FRIGHT_FLASH_PERIOD_TICKS`; `config/constants.py` (user-supplied) calls
@@ -63,38 +63,39 @@ it `FRIGHT_FLASH_TICKS_PER_FLASH`. The MECHANICS row now uses the code's name
 ## 3 (est.) values: play-test review
 
 None of these come from the source; each is a named constant and may be tuned
-by feel. Verdicts wait for the user's play-test (T704 "Done when" item 2); any
-change goes into DECISIONS and MECHANICS 14.
+by feel. The user play-tested them and kept every value as it is (2026-12-08,
+D-049); a later change goes into DECISIONS and MECHANICS 14.
 
 | Constant | Value | § | What to watch in play | Verdict |
 |---|---|---|---|---|
-| `READY_NEW_GAME_TICKS` | 240 (4 s) | 2.2 | READY! before the first life; actors appear halfway | pending |
-| `READY_TICKS` | 120 (2 s) | 2.2 | READY! after a death and before each new level | pending |
-| `GHOST_EATEN_FREEZE_TICKS` | 60 (1 s) | 2.2, 8.4 | freeze while the ghost points are shown | pending |
-| `DEATH_FREEZE_TICKS` | 60 (1 s) | 2.2 | freeze with ghosts visible after being caught | pending |
-| `DEATH_ANIMATION_TICKS` | 90 (1.5 s) | 2.2 | death animation length | pending |
-| `LEVEL_CLEAR_FREEZE_TICKS` | 60 (1 s) | 2.2 | freeze after the last pellet | pending |
-| `MAZE_FLASH_TICKS` | 96 (4 flashes) | 2.2 | maze flashing at level end | pending |
-| `GAME_OVER_TICKS` | 180 (3 s) | 2.2 | GAME OVER text before the title | pending |
-| `EYES_SPEED_PCT` | 160 % | 5.5 | how fast eaten ghosts return home | pending |
-| `HOUSE_SPEED_PCT` | 50 % | 5.5, 9.6 | ghosts bouncing and leaving the house | pending |
-| `FRIGHT_FLASH_TICKS_PER_FLASH` | 14 (7 + 7) | 8.3 | flash rhythm at the end of a fright | pending |
-| `HOUSE_BOUNCE_PX` | 4 | 9.2 | bounce height of waiting ghosts | pending |
-| `BONUS_POINTS_DISPLAY_TICKS` | 120 (2 s) | 11.3 | bonus points shown after a pickup | pending |
-| `ENERGIZER_BLINK_TICKS` | 10 | rendering | energizer blink rate | pending |
-| `ONE_UP_BLINK_TICKS` | 16 | rendering | 1UP label blink rate | pending |
-| `RNG_SEED` | 1980 | 8.2 | any fixed int; only changes the fright patterns | pending |
-| Bonus removed on death | (est. rule) | 11.3 | the bonus item vanishes when the player is caught | pending |
+| `READY_NEW_GAME_TICKS` | 240 (4 s) | 2.2 | READY! before the first life; actors appear halfway | kept |
+| `READY_TICKS` | 120 (2 s) | 2.2 | READY! after a death and before each new level | kept |
+| `GHOST_EATEN_FREEZE_TICKS` | 60 (1 s) | 2.2, 8.4 | freeze while the ghost points are shown | kept |
+| `DEATH_FREEZE_TICKS` | 60 (1 s) | 2.2 | freeze with ghosts visible after being caught | kept |
+| `DEATH_ANIMATION_TICKS` | 90 (1.5 s) | 2.2 | death animation length | kept |
+| `LEVEL_CLEAR_FREEZE_TICKS` | 60 (1 s) | 2.2 | freeze after the last pellet | kept |
+| `MAZE_FLASH_TICKS` | 96 (4 flashes) | 2.2 | maze flashing at level end | kept |
+| `GAME_OVER_TICKS` | 180 (3 s) | 2.2 | GAME OVER text before the title | kept |
+| `EYES_SPEED_PCT` | 160 % | 5.5 | how fast eaten ghosts return home | kept |
+| `HOUSE_SPEED_PCT` | 50 % | 5.5, 9.6 | ghosts bouncing and leaving the house | kept |
+| `FRIGHT_FLASH_TICKS_PER_FLASH` | 14 (7 + 7) | 8.3 | flash rhythm at the end of a fright | kept |
+| `HOUSE_BOUNCE_PX` | 4 | 9.2 | bounce height of waiting ghosts | kept |
+| `BONUS_POINTS_DISPLAY_TICKS` | 120 (2 s) | 11.3 | bonus points shown after a pickup | kept |
+| `ENERGIZER_BLINK_TICKS` | 10 | rendering | energizer blink rate | kept |
+| `ONE_UP_BLINK_TICKS` | 16 | rendering | 1UP label blink rate | kept |
+| `RNG_SEED` | 1980 | 8.2 | any fixed int; only changes the fright patterns | kept |
+| Bonus removed on death | (est. rule) | 11.3 | the bonus item vanishes when the player is caught | kept |
 
-Estimated values outside MECHANICS 14 (presentation/audio only, not gameplay):
+Presentation/audio-only (est.) values, listed in their own MECHANICS 14 table
+since D-049 (they live next to the code that uses them, not in `config/constants.py`):
 
 | Constant | Value | Where | Note |
 |---|---|---|---|
-| `SIREN_LEVEL_LIMITS` | ≤160/100/60/20 pellets → siren 2/3/4/5 | `audio/sound_manager.py` | D-045 kept it out of MECHANICS (audio only) |
-| `PROMPT_BLINK_TICKS` | 30 | `scenes/title_scene.py` | "PRESS ENTER" blink on the title (T701) |
+| `SIREN_LEVEL_LIMITS` | ≤160/100/60/20 pellets → siren 2/3/4/5 | `audio/sound_manager.py` | siren pitch steps (T602); kept |
+| `PROMPT_BLINK_TICKS` | 30 | `scenes/title_scene.py` | "PRESS ENTER" blink on the title (T701); kept |
 
-Open question for the user: list these two in MECHANICS 14 too, or keep them
-out because they are not gameplay?
+`test_section_14_presentation_values_match_their_modules` checks this table
+against the two modules.
 
 ## 4 Remaining deviations from the arcade
 
@@ -120,7 +121,7 @@ Interpretations where MECHANICS is silent (arcade order not verified):
 
 | What | Our reading | Decision |
 |---|---|---|
-| Eating the last pellet | ends the tick at once: no ghost move or collision that tick, so the level clears even if a ghost would catch the player | D-044 (open question in STATE) |
+| Eating the last pellet | ends the tick at once: no ghost move or collision that tick, so the level clears even if a ghost would catch the player; kept as the most arcade-faithful reading (everything freezes the moment the maze is cleared) | D-044, D-049 |
 | Ghosts leaving the house | collide like roaming ghosts (lethal, or edible when frightened) | D-040 |
 | Idle timer after a life lost | keeps running (9.5 names only pellets as a reset) | D-036 |
 | Second bonus (170 pellets) after a death | still spawns; each spawn once per level | D-043 |
@@ -131,7 +132,7 @@ Interpretations where MECHANICS is silent (arcade order not verified):
 Not implemented (MECHANICS 13): attract/demo mode, intermissions, coin/credit
 screen, 2-player mode, cabinet settings, saving the high score to disk.
 
-Presentation is original by design (D-004, CLAUDE.md hard rule 4):
+Presentation is original by design (D-003, D-004, CLAUDE.md hard rule 4):
 sprites, maze artwork, sounds and font are placeholders, not arcade assets.
 
 ## 5 Detail: tests per section

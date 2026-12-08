@@ -34,7 +34,7 @@
 
 **Done when:**
 - [x] `docs/memory/FIDELITY_AUDIT.md` maps every MECHANICS section to the tests that cover it; missing tests added.
-- [ ] Every (est.) value reviewed with the user after play-testing; changes logged in DECISIONS.
+- [x] Every (est.) value reviewed with the user after play-testing; changes logged in DECISIONS.
 - [x] Remaining deviations listed with reasons.
 
 ### T705 — Performance, packaging and README
