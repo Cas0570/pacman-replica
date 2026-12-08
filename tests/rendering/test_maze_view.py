@@ -13,7 +13,7 @@ from pacman.domain.maze import Maze
 from pacman.domain.pellets import PelletField
 from pacman.rendering.maze_view import MazeView, PelletView
 from pacman.rendering.screen import VirtualScreen
-from pacman.resources.manifest import PelletStyle
+from pacman.resources.manifest import PelletSprite, PelletSprites, PelletStyle
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 
 
@@ -203,7 +203,10 @@ def test_pellet_view_applies_the_manifest_pellet_style() -> None:
     maze = Maze.from_rows((".o",), row_offset=1)
     base = ThemeLoader.load(DEFAULT_THEME)
     style = PelletStyle(dot_size=1, dot_offset=(2, 5), energizer_rows=(2, 4, 4, 2))
-    theme = dataclasses.replace(base, manifest=dataclasses.replace(base.manifest, pellets=style))
+    theme = dataclasses.replace(
+        base,
+        manifest=dataclasses.replace(base.manifest, pellets=style, pellet_sprites=PelletSprites()),
+    )
     surface = VirtualScreen().surface
     PelletView(PelletField.from_maze(maze), theme).draw(surface, 0)
     pellet = theme.colors["pellet"]
@@ -224,3 +227,38 @@ def test_pellet_view_applies_the_manifest_pellet_style() -> None:
         + [(10 + dx, 12) for dx in range(4)]
         + [(11 + dx, 13) for dx in range(2)]
     )
+
+
+def test_pellet_sprites_draw_the_same_pixels_as_the_numeric_fallback() -> None:
+    # D-054: the placeholder's sheet pictures equal what the code defaults draw.
+    maze = Maze.from_rows((".o.",), row_offset=1)
+    theme = dataclasses.replace(ThemeLoader.load(DEFAULT_THEME), maze_image=None)
+    assert theme.manifest.pellet_sprites.dot is not None
+    fallback_manifest = dataclasses.replace(theme.manifest, pellet_sprites=PelletSprites())
+    fallback = dataclasses.replace(theme, manifest=fallback_manifest)
+    images = []
+    for candidate in (theme, fallback):
+        surface = VirtualScreen().surface
+        PelletView(PelletField.from_maze(maze), candidate).draw(surface, 0)
+        images.append(pygame.image.tobytes(surface, "RGBA"))
+    assert images[0] == images[1]
+
+
+def test_pellet_sprites_use_their_rect_and_offset() -> None:
+    maze = Maze.from_rows((".o",), row_offset=1)
+    base = ThemeLoader.load(DEFAULT_THEME)
+    sheet = pygame.Surface((16, 16), pygame.SRCALPHA)
+    sheet.fill((255, 0, 0), (0, 0, 1, 1))
+    sheet.fill((0, 255, 0), (4, 4, 2, 2))
+    sprites = PelletSprites(PelletSprite((0, 0, 1, 1), (5, 6)), PelletSprite((4, 4, 2, 2), (1, 2)))
+    manifest = dataclasses.replace(base.manifest, pellet_sprites=sprites)
+    theme = dataclasses.replace(base, manifest=manifest, sprite_sheet=sheet)
+    surface = VirtualScreen().surface
+    PelletView(PelletField.from_maze(maze), theme).draw(surface, 0)
+    assert surface.get_at((5, 14))[:3] == (255, 0, 0)
+    assert surface.get_at((9, 10))[:3] == (0, 255, 0)
+    assert surface.get_at((10, 11))[:3] == (0, 255, 0)
+    surface.fill("black")
+    PelletView(PelletField.from_maze(maze), theme).draw(surface, 10)  # energizer off phase
+    assert surface.get_at((9, 10))[:3] == (0, 0, 0)
+    assert surface.get_at((5, 14))[:3] == (255, 0, 0)

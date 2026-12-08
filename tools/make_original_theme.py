@@ -147,32 +147,77 @@ def _pellet_components(source: pygame.Surface) -> list[list[tuple[int, int]]]:
     return groups
 
 
-def measure_pellets(source: pygame.Surface) -> dict[str, object]:
-    """Measure the source's dot and energizer inside their 8 px tiles (manifest ``pellets``)."""
+def cut_pellets(source: pygame.Surface, sheet: pygame.Surface) -> dict[str, object]:
+    """Copy the source's dot and energizer pixels to a new bottom row of ``sheet``.
+
+    Returns the manifest ``pellet_sprites`` entries (D-054). ``sheet`` must have
+    been created with room for it (see ``extract_sheet``); the energizer is
+    cut as its whole 8 x 8 tile, each at the place it has inside its tile, so the
+    sheet cell shows the picture where the game draws it (offset [0, 0]).
+    """
     groups = _pellet_components(source)
-    dot = min(groups, key=len)
-    big = max(groups, key=len)
-    dot_xs = {x for x, _ in dot}
-    dot_ys = {y for _, y in dot}
-    big_ys = sorted({y for _, y in big})
-    rows = [sum(1 for _, py in big if py == y) for y in big_ys]
-    return {
-        "dot_size": len(dot_xs),
-        "dot_offset": [min(dot_xs) % TILE_SIZE, min(dot_ys) % TILE_SIZE],
-        "energizer_rows": rows,
-    }
+    top = _SHEET_SIZE[1]
+    entries: dict[str, object] = {}
+    for key, group, left in (
+        ("dot", min(groups, key=len), 0),
+        ("energizer", max(groups, key=len), _CELL),
+    ):
+        xs = [x for x, _ in group]
+        ys = [y for _, y in group]
+        box = pygame.Rect(
+            min(xs) // TILE_SIZE * TILE_SIZE,
+            min(ys) // TILE_SIZE * TILE_SIZE,
+            TILE_SIZE,
+            TILE_SIZE,
+        )
+        for x, y in group:
+            sheet.set_at((left + x - box.x, top + y - box.y), source.get_at((x, y)))
+        entries[key] = {"rect": [left, top, TILE_SIZE, TILE_SIZE], "offset": [0, 0]}
+    return entries
 
 
 def extract_sheet(source: pygame.Surface) -> pygame.Surface:
-    """Return the sprite region on its own grid with black made transparent."""
+    """Return the sprite region on its own grid with black made transparent.
+
+    The sheet gets one extra 16 px row at the bottom for the pellet pictures.
+    """
     region = pygame.Rect(_SHEET_ORIGIN, _SHEET_SIZE)
-    out = pygame.Surface(_SHEET_SIZE, pygame.SRCALPHA)
+    out = pygame.Surface((_SHEET_SIZE[0], _SHEET_SIZE[1] + _CELL), pygame.SRCALPHA)
     for y in range(region.height):
         for x in range(region.width):
             color = source.get_at((region.x + x, region.y + y))
             if color[:3] != _BLACK:
                 out.set_at((x, y), color)
     return out
+
+
+def used_rects(manifest: dict[str, object]) -> list[pygame.Rect]:
+    """Return every sheet rect the manifest references (frames, popups, pellets).
+
+    Frame cells use the manifest's ``frame_size``; ``points`` and
+    ``pellet_sprites`` carry their own rects.
+    """
+    width, height = manifest["sprite_sheet"]["frame_size"]  # type: ignore[index]
+    rects = [
+        pygame.Rect(col * width, row * height, width, height)
+        for clip in manifest["animations"].values()  # type: ignore[attr-defined]
+        for col, row in clip["frames"]
+    ]
+    rects += [pygame.Rect(rect) for rect in manifest.get("points", {}).values()]  # type: ignore[attr-defined]
+    rects += [
+        pygame.Rect(entry["rect"])
+        for entry in manifest.get("pellet_sprites", {}).values()  # type: ignore[attr-defined]
+    ]
+    return rects
+
+
+def blank_unused(sheet: pygame.Surface, rects: list[pygame.Rect]) -> None:
+    """Make every pixel of ``sheet`` outside ``rects`` fully transparent (D-055)."""
+    keep = pygame.Surface(sheet.get_size(), pygame.SRCALPHA)
+    for rect in rects:
+        keep.blit(sheet, rect.topleft, rect)
+    sheet.fill((0, 0, 0, 0))
+    sheet.blit(keep, (0, 0))
 
 
 def _clip(frames: list[tuple[int, int]], ticks: int, loop: bool = True) -> dict[str, object]:
@@ -210,12 +255,13 @@ def _hex(rgb: tuple[int, int, int]) -> str:
 def build_manifest(
     base: dict[str, object], offset: int, pellets: dict[str, object]
 ) -> dict[str, object]:
-    """Return the placeholder manifest retargeted at the source sheet."""
+    """Return the placeholder manifest retargeted at the source sheet and its pellet pictures."""
     manifest = dict(base)
     manifest["name"] = "Original"
     manifest["animations"] = build_animations()
     manifest["door_offset_y"] = offset
-    manifest["pellets"] = pellets
+    manifest.pop("pellets", None)
+    manifest["pellet_sprites"] = pellets
     manifest["points"] = {value: list(rect) for value, rect in _POINTS_RECTS.items()}
     colors = dict(base["colors"])  # type: ignore[call-overload]
     colors.update(
@@ -240,9 +286,12 @@ def main(argv: list[str]) -> None:
         base_folder, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__")
     )
     pygame.image.save(extract_walls(source), str(target / "maze.png"))
-    pygame.image.save(extract_sheet(source), str(target / "sprites.png"))
+    sheet = extract_sheet(source)
+    pellets = cut_pellets(source, sheet)
     base = json.loads((base_folder / "manifest.json").read_text(encoding="utf-8"))
-    manifest = build_manifest(base, door_offset(source), measure_pellets(source))
+    manifest = build_manifest(base, door_offset(source), pellets)
+    blank_unused(sheet, used_rects(manifest))
+    pygame.image.save(sheet, str(target / "sprites.png"))
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 

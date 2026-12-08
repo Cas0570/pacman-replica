@@ -3,6 +3,15 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T708 feedback 5 — blank unused original sprites (2026-12-08)
+- `make_original_theme.py`: `used_rects`/`blank_unused` clear all sheet pixels outside manifest rects (D-055); rects unchanged. New `tests/resources/test_original_theme_tool.py`. Pixel check: 0 diffs in rects, 0 opaque outside.
+
+## 2026-12-08 — T708 feedback 4 (review)
+- Dot sheet cell is now a full 8x8 cell (offset [0, 0], 2x2 dot at pixels 3..4) in both themes; both generators updated, themes rebuilt (original from `~/Downloads/theme/sprites.png`), rendering pixel-identical. D-054 amended; test checks cell size, no overlap, transparency.
+
+## 2026-12-08 — T708 feedback 3 (review)
+- Dot and energizer are now sprites on `sprites.png` (manifest `pellet_sprites`, D-054 amended) for both themes; numeric `pellets` stays as fallback. Placeholder regenerated (one extra sheet row); original rebuilt from `~/Downloads/theme/sprites.png` (the path in the task, `pacman_sprites.png`, did not exist). Output pixel-identical to before.
+
 ## 2026-12-08 — T708 feedback 2 (review)
 - Measured: original dot is 2x2 at tile offset (3,3) (same as ours, centred in the 16 px corridor); the energizer is an 8x8 block with rows 4,6,8,8,8,8,6,4 (ours was a smaller circle 2,6,6,8,8,6,6,2). New optional manifest key `pellets` (D-054), measured by the build script. The placeholder was already centred (test added).
 

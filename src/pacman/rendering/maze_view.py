@@ -15,6 +15,7 @@ from pacman.domain.enums import PelletKind
 from pacman.domain.maze import Maze
 from pacman.domain.pellets import PelletField
 from pacman.domain.tile import TileType
+from pacman.resources.manifest import PelletSprite
 from pacman.resources.theme import Theme
 
 _DOOR_HEIGHT = 2
@@ -179,26 +180,47 @@ class PelletView:
         self._pellets = pellets
         self._color = theme.colors["pellet"]
         self._style = theme.manifest.pellets
-        self._energizer = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
+        sprites = theme.manifest.pellet_sprites
+        self._dot = self._cut(theme, sprites.dot)
+        self._energizer = self._cut(theme, sprites.energizer) or self._generated_energizer()
+
+    @staticmethod
+    def _cut(theme: Theme, sprite: PelletSprite | None) -> tuple[pygame.Surface, int, int] | None:
+        if sprite is None:
+            return None
+        return theme.sprite_sheet.subsurface(sprite.rect).copy(), *sprite.offset
+
+    def _generated_energizer(self) -> tuple[pygame.Surface, int, int]:
+        image = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
         rows = self._style.energizer_rows
         if rows is None:
             pygame.draw.circle(
-                self._energizer, self._color, (TILE_SIZE // 2, TILE_SIZE // 2), _ENERGIZER_RADIUS
+                image, self._color, (TILE_SIZE // 2, TILE_SIZE // 2), _ENERGIZER_RADIUS
             )
         else:
             top = (TILE_SIZE - len(rows)) // 2
             for index, width in enumerate(rows):
-                self._energizer.fill(self._color, ((TILE_SIZE - width) // 2, top + index, width, 1))
+                image.fill(self._color, ((TILE_SIZE - width) // 2, top + index, width, 1))
+        return image, 0, 0
 
     def draw(self, surface: pygame.Surface, tick: int) -> None:
-        """Draw dots and show energizers on alternate blink phases."""
+        """Draw dots and show energizers on alternate blink phases.
+
+        The blink rate is the code constant ``ENERGIZER_BLINK_TICKS``; a theme
+        supplies only the pictures.
+        """
         energizers_visible = tick // ENERGIZER_BLINK_TICKS % 2 == 0
         size = self._style.dot_size
         dot_x, dot_y = self._style.dot_offset
+        energizer, energizer_x, energizer_y = self._energizer
         for tile, kind in self._pellets:
             # Centre on the visual tile, not on the actor centre point.
             left, top = tile.col * TILE_SIZE, tile.row * TILE_SIZE
             if kind is PelletKind.DOT:
-                surface.fill(self._color, (left + dot_x, top + dot_y, size, size))
+                if self._dot is None:
+                    surface.fill(self._color, (left + dot_x, top + dot_y, size, size))
+                else:
+                    image, x, y = self._dot
+                    surface.blit(image, (left + x, top + y))
             elif energizers_visible:
-                surface.blit(self._energizer, (left, top))
+                surface.blit(energizer, (left + energizer_x, top + energizer_y))

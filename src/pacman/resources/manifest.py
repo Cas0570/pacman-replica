@@ -113,6 +113,25 @@ class PelletStyle:
 
 
 @dataclass(frozen=True, slots=True)
+class PelletSprite:
+    """Place a pellet picture: its rect on the sprite sheet and its offset in the tile."""
+
+    rect: tuple[int, int, int, int]
+    offset: tuple[int, int] = (0, 0)
+
+
+@dataclass(frozen=True, slots=True)
+class PelletSprites:
+    """Optional sprite-sheet pictures for dots and energizers (D-054).
+
+    A missing picture falls back to the numeric ``PelletStyle``.
+    """
+
+    dot: PelletSprite | None = None
+    energizer: PelletSprite | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ThemeManifest:
     """Hold validated asset references and presentation settings.
 
@@ -123,7 +142,10 @@ class ThemeManifest:
     is drawn with the bitmap font instead (D-053). An optional ``player.round``
     animation is the full-circle frame shown while a round starts. ``pellets``
     (optional) is a ``PelletStyle`` read from ``dot_size``, ``dot_offset`` and
-    ``energizer_rows`` (D-054).
+    ``energizer_rows`` (D-054). ``pellet_sprites`` (optional) holds ``dot`` and
+    ``energizer`` entries, each ``{"rect": [x, y, w, h], "offset": [x, y]}``: the
+    picture on the sheet and where it is drawn inside the 8 px tile; it wins over
+    ``pellets`` for the entries it has (D-054).
     """
 
     name: str
@@ -138,6 +160,7 @@ class ThemeManifest:
         default_factory=lambda: MappingProxyType({})
     )
     pellets: PelletStyle = field(default_factory=PelletStyle)
+    pellet_sprites: PelletSprites = field(default_factory=PelletSprites)
 
     @classmethod
     def from_dict(cls, data: object, base_path: Traversable) -> "ThemeManifest":
@@ -163,6 +186,7 @@ class ThemeManifest:
             door_offset_y = 0
         points = validator.points(root.get("points"), sheet_size)
         pellets = validator.pellets(root.get("pellets"))
+        pellet_sprites = validator.pellet_sprites(root.get("pellet_sprites"), sheet_size)
         sounds = {
             key: validator.asset(value, f"sounds.{key}")
             for key, value in validator.entries(root.get("sounds"), "sounds", _SOUNDS).items()
@@ -182,6 +206,7 @@ class ThemeManifest:
             door_offset_y,
             MappingProxyType(points),
             pellets,
+            pellet_sprites,
         )
 
 
@@ -334,6 +359,45 @@ class _Validator:
                     f"pellets.energizer_rows: expected 1 to {_TILE} row widths from 1 to {_TILE}"
                 )
         return PelletStyle(size, offset, energizer)
+
+    def pellet_sprites(self, value: object, sheet_size: tuple[int, int] | None) -> PelletSprites:
+        if value is None:
+            return PelletSprites()
+        table = self.table(value, "pellet_sprites")
+        for key in table:
+            if key not in {"dot", "energizer"}:
+                self.problems.append(f"pellet_sprites.{key}: unknown entry")
+        return PelletSprites(
+            self._pellet_sprite(table.get("dot"), "dot", sheet_size),
+            self._pellet_sprite(table.get("energizer"), "energizer", sheet_size),
+        )
+
+    def _pellet_sprite(
+        self, value: object, key: str, sheet_size: tuple[int, int] | None
+    ) -> PelletSprite | None:
+        if value is None:
+            return None
+        label = f"pellet_sprites.{key}"
+        table = self.table(value, label)
+        rect = table.get("rect")
+        if not _rect_fits(rect, sheet_size):
+            self.problems.append(f"{label}.rect: expected [x, y, width, height] inside the sheet")
+            return None
+        x, y, width, height = cast("list[int]", rect)
+        offset = _pair(table["offset"]) if "offset" in table else (0, 0)
+        if (
+            offset is None
+            or width > _TILE
+            or height > _TILE
+            or not 0 <= offset[0] <= _TILE - width
+            or not 0 <= offset[1] <= _TILE - height
+        ):
+            self.problems.append(
+                f"{label}: expected a rect up to {_TILE} px square and an [x, y] offset"
+                " keeping it inside a tile"
+            )
+            return None
+        return PelletSprite((x, y, width, height), offset)
 
     def font(self, value: object) -> FontManifest:
         table = self.table(value, "font")

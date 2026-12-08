@@ -14,9 +14,15 @@ from pacman.core.direction import Direction
 from pacman.domain.enums import BonusKind, GhostId
 from pacman.domain.maze import Maze
 from pacman.rendering.maze_view import render_wall_art
-from pacman.resources.manifest import PelletStyle, ThemeError, ThemeManifest
+from pacman.resources.manifest import (
+    PelletSprite,
+    PelletSprites,
+    PelletStyle,
+    ThemeError,
+    ThemeManifest,
+)
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
-from tools.make_placeholder_theme import _clips, _write_sprites
+from tools.make_placeholder_theme import _clips, _write_sprites, pellet_sprites
 
 # ASSETS 3.1
 _DIRECTIONS = tuple(direction.name.lower() for direction in Direction)
@@ -241,13 +247,27 @@ def test_manifest_points_are_optional_and_validated(theme_folder: Path) -> None:
 def test_placeholder_sprite_sheet_matches_the_generator(tmp_path: Path) -> None:
     # D-053: the packaged score popups and round frame are our own generated art.
     theme = ThemeLoader.load(DEFAULT_THEME)
-    animations, points = _write_sprites(tmp_path, _clips())
+    animations, points, pellet_top = _write_sprites(tmp_path, _clips())
 
     generated = pygame.image.load(tmp_path / "sprites.png")
     assert pygame.image.tobytes(generated, "RGBA") == pygame.image.tobytes(
         theme.sprite_sheet, "RGBA"
     )
     assert theme.manifest.points == points
+    # D-054: the pellet pictures are on the sheet where the manifest says.
+    entries = pellet_sprites(pellet_top)
+    sprites = theme.manifest.pellet_sprites
+    assert sprites.dot is not None and sprites.energizer is not None
+    assert list(sprites.dot.rect) == entries["dot"]["rect"]
+    assert list(sprites.energizer.rect) == entries["energizer"]["rect"]
+    # Both pellets are whole 8 x 8 tile cells drawn at the tile's origin; the dot is
+    # the 2 x 2 block in the middle of its cell and the cells do not overlap.
+    assert tuple(sprites.dot.rect[2:]) == (8, 8) and tuple(sprites.dot.offset) == (0, 0)
+    assert tuple(sprites.energizer.rect[2:]) == (8, 8)
+    assert not pygame.Rect(sprites.dot.rect).colliderect(sprites.energizer.rect)
+    cell = theme.sprite_sheet.subsurface(sprites.dot.rect)
+    lit = {(x, y) for x in range(8) for y in range(8) if cell.get_at((x, y)).a}
+    assert lit == {(x, y) for x in (3, 4) for y in (3, 4)}
     assert theme.manifest.animations["player.round"] == animations["player.round"]
     assert set(points) == {"200", "400", "800", "1600", "100", "300", "500", "700"} | {
         "1000",
@@ -255,6 +275,30 @@ def test_placeholder_sprite_sheet_matches_the_generator(tmp_path: Path) -> None:
         "3000",
         "5000",
     }
+
+
+def test_manifest_pellet_sprites_are_optional_and_validated(theme_folder: Path) -> None:
+    # D-054
+    data = json.loads((theme_folder / "manifest.json").read_text(encoding="utf-8"))
+    assert ThemeManifest.from_dict(data, theme_folder).pellet_sprites == PelletSprites()
+    data["pellet_sprites"] = {
+        "dot": {"rect": [0, 0, 2, 2], "offset": [3, 3]},
+        "energizer": {"rect": [8, 0, 8, 8]},
+    }
+    sprites = ThemeManifest.from_dict(data, theme_folder).pellet_sprites
+    assert sprites.dot == PelletSprite((0, 0, 2, 2), (3, 3))
+    assert sprites.energizer == PelletSprite((8, 0, 8, 8), (0, 0))
+    bad_tables: list[dict[str, object]] = [
+        {"dot": {"rect": [0, 0, 2]}},
+        {"dot": {"rect": [0, 0, 2, 2], "offset": [7, 0]}},
+        {"energizer": {"rect": [0, 0, 9, 8]}},
+        {"dot": {"rect": [0, 0, 2, 2], "offset": "x"}},
+        {"ring": {"rect": [0, 0, 2, 2]}},
+    ]
+    for bad in bad_tables:
+        data["pellet_sprites"] = bad
+        with pytest.raises(ThemeError, match="pellet_sprites"):
+            ThemeManifest.from_dict(data, theme_folder)
 
 
 def test_missing_theme_falls_back_to_default_with_warning(

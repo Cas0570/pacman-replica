@@ -520,6 +520,32 @@
       7
     ]
   },
+  "pellet_sprites": {
+    "dot": {
+      "rect": [
+        0,
+        144,
+        8,
+        8
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "energizer": {
+      "rect": [
+        8,
+        144,
+        8,
+        8
+      ],
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
   "colors": {
     "background": "#0D1421",
     "wall": "#537AD0",

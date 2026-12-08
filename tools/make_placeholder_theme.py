@@ -274,13 +274,30 @@ def _draw_points(
     return rects
 
 
+def pellet_sprites(top: int) -> dict[str, dict[str, list[int]]]:
+    """Return the manifest ``pellet_sprites`` entries for pictures drawn at sheet row ``top``."""
+    return {
+        "dot": {"rect": [0, top, 8, 8], "offset": [0, 0]},
+        "energizer": {"rect": [8, top, 8, 8], "offset": [0, 0]},
+    }
+
+
+def draw_pellets(sheet: pygame.Surface, top: int) -> None:
+    """Draw both pellets as 8 x 8 cells: the 2 x 2 dot in the middle, the radius 4 energizer."""
+    color = _rgb(_COLORS["pellet"])
+    sheet.fill(color, (3, top + 3, 2, 2))
+    pygame.draw.circle(sheet, color, (8 + 4, top + 4), 4)
+
+
 def _write_sprites(
     folder: Path, clips: Sequence[_Clip]
-) -> tuple[dict[str, AnimationManifest], dict[str, tuple[int, int, int, int]]]:
+) -> tuple[dict[str, AnimationManifest], dict[str, tuple[int, int, int, int]], int]:
     frame_count = sum(len(clip.frames) for clip in clips)
     rows = (frame_count + _SHEET_COLUMNS - 1) // _SHEET_COLUMNS
     # Two extra frame rows under the frames hold the score popups (three 8 px lines).
-    sheet = pygame.Surface((_SHEET_COLUMNS * _FRAME, (rows + 2) * _FRAME), pygame.SRCALPHA)
+    sheet = pygame.Surface((_SHEET_COLUMNS * _FRAME, (rows + 3) * _FRAME), pygame.SRCALPHA)
+    pellet_top = (rows + 2) * _FRAME
+    draw_pellets(sheet, pellet_top)
     points = _draw_points(sheet, rows * _FRAME, _GHOST_POINTS, _GHOST_POINTS_COLOR)
     for line, values in enumerate(_BONUS_POINTS, start=1):
         points |= _draw_points(sheet, rows * _FRAME + line * 8, values, _BONUS_POINTS_COLOR)
@@ -297,7 +314,7 @@ def _write_sprites(
             tuple(coordinates), clip.ticks_per_frame, clip.loop
         )
     pygame.image.save(sheet, folder / "sprites.png")
-    return animations, points
+    return animations, points, pellet_top
 
 
 def write_original_art(folder: Path) -> None:
@@ -308,7 +325,7 @@ def write_original_art(folder: Path) -> None:
 
 def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    animations, points = _write_sprites(folder, clips)
+    animations, points, pellet_top = _write_sprites(folder, clips)
     font = pygame.Surface((_GLYPH * len(_GLYPHS), _GLYPH), pygame.SRCALPHA)
     for index, char in enumerate(_GLYPHS):
         _draw_glyph(font, char, (index * _GLYPH + 1, 0), _WHITE)
@@ -324,6 +341,7 @@ def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
         "animations": {key: asdict(animation) for key, animation in animations.items()},
         "font": {"file": "font.png", "glyph_size": [_GLYPH, _GLYPH], "charset": "".join(_GLYPHS)},
         "points": {value: list(rect) for value, rect in points.items()},
+        "pellet_sprites": pellet_sprites(pellet_top),
         "colors": _COLORS,
         "sounds": {key: f"{key}.wav" for key in SOUND_KEYS},
     }
