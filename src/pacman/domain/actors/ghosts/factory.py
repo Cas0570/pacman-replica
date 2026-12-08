@@ -1,0 +1,25 @@
+"""Build the four ghosts at their start positions (MECHANICS 1.2)."""
+
+from pacman.config.constants import HOUSE_EXIT, HOUSE_SLOT_CENTER, HOUSE_SLOT_LEFT, HOUSE_SLOT_RIGHT
+from pacman.core.direction import Direction
+from pacman.domain.actors.ghosts.ambusher import AmbusherGhost
+from pacman.domain.actors.ghosts.chaser import ChaserGhost
+from pacman.domain.actors.ghosts.flanker import FlankerGhost
+from pacman.domain.actors.ghosts.ghost import Ghost
+from pacman.domain.actors.ghosts.shy import ShyGhost
+from pacman.domain.enums import GhostId
+
+
+def create_ghosts() -> dict[GhostId, Ghost]:
+    """Create one ghost per personality at its start pose.
+
+    Returns:
+        A new ghost for every ``GhostId``, in ``GhostId`` (processing) order.
+    """
+    # MECHANICS 1.2
+    return {
+        GhostId.CHASER: ChaserGhost(HOUSE_EXIT, Direction.LEFT),
+        GhostId.AMBUSHER: AmbusherGhost(HOUSE_SLOT_CENTER, Direction.DOWN),
+        GhostId.FLANKER: FlankerGhost(HOUSE_SLOT_LEFT, Direction.UP),
+        GhostId.SHY: ShyGhost(HOUSE_SLOT_RIGHT, Direction.UP),
+    }

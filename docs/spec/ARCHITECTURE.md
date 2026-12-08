@@ -66,6 +66,7 @@ src/pacman/
 │   ├── actors/player.py         Player(Actor)                                      T302
 │   ├── actors/ghosts/ghost.py   GhostId, Ghost(Actor, ABC)                         T401
 │   ├── actors/ghosts/chaser.py, ambusher.py, flanker.py, shy.py                    T402
+│   ├── actors/ghosts/factory.py create_ghosts() → dict[GhostId, Ghost]             T402
 │   ├── actors/ghosts/states.py  GhostState (ABC) and its subclasses                T405
 │   ├── mode_controller.py       ModeController (scatter/chase schedule)           T403
 │   ├── ghost_house.py           GhostHouse (release rules)                         T406

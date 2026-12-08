@@ -17,9 +17,9 @@
 **Files:** `chaser.py`, `ambusher.py`, `flanker.py`, `shy.py` in `domain/actors/ghosts/`, plus a `create_ghosts()` factory.
 
 **Done when:**
-- [ ] Each class overrides only `chase_target` (and its scatter target).
-- [ ] Parametrised tests for all four player directions, including UP going straight up (bug fixed, 12).
-- [ ] Flanker vector maths tested with the chaser on several sides; shy boundary tested at squared distance 63 vs 64.
+- [x] Each class overrides only `chase_target` (and its scatter target).
+- [x] Parametrised tests for all four player directions, including UP going straight up (bug fixed, 12).
+- [x] Flanker vector maths tested with the chaser on several sides; shy boundary tested at squared distance 63 vs 64.
 
 ### T403 — Scatter/chase mode controller
 **Needs:** T005 · **Spec:** MECHANICS 7, 5.4

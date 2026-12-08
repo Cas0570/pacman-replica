@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T402 (review)
+- Marked T401 done. Added the four personality classes (only `scatter_target` + `chase_target`) and `create_ghosts()` in `ghosts/factory.py` (D-032).
+- Tests cover all four player directions (UP straight up, MECHANICS 12), flanker vector on several sides, shy 61/64 boundary (63 unreachable). Gate passed with 320 tests.
+
 ## 2026-12-08 — T401 (review)
 - Marked T303 done. Added `navigation.choose_direction` / `neighbor` (tunnel wrap) and `Ghost(Actor, ABC)` with one-tile look-ahead, center turns and forced reversal at the next tile edge (D-031).
 - Mini-maze tests cover tie-breaks, no voluntary reversal, no-up tiles and reversal timing. Quality gate passed with 280 tests.
