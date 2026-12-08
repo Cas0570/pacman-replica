@@ -10,14 +10,11 @@ from pacman.domain.world import World
 from pacman.rendering.actor_views import GhostView, PlayerView
 from pacman.rendering.bonus_view import BonusView
 from pacman.rendering.debug_overlay import DebugOverlay
+from pacman.rendering.hud_view import HudView
 from pacman.rendering.maze_view import MazeView, PelletView
 from pacman.rendering.text import BitmapFont
 from pacman.resources.theme import Theme
 from pacman.scenes.scene import Scene
-
-_SCORE_ROW = 1
-_SCORE_RIGHT_COL = 7  # the score's last digit sits in column 6
-_ZERO_SCORE = "00"
 
 
 class PlayScene(Scene):
@@ -38,7 +35,7 @@ class PlayScene(Scene):
         self._debug_overlay = DebugOverlay(self._world, theme)
         self._font = BitmapFont(theme.font, theme.manifest.font)
         self._bonus_view = BonusView(self._world.bonus, theme, self._font)
-        self._text_color = theme.colors["text"]
+        self._hud_view = HudView(self._flow, theme, self._font)
         self._tick = 0
 
     @property
@@ -87,7 +84,7 @@ class PlayScene(Scene):
         self._tick += 1
 
     def draw(self, surface: pygame.Surface) -> None:
-        """Draw the maze, pellets, bonus item, player, ghosts, score and the debug overlay."""
+        """Draw the maze, pellets, bonus item, player, ghosts, HUD and the debug overlay."""
         self._maze_view.draw(surface)
         self._pellet_view.draw(surface, self._tick)
         self._bonus_view.draw(surface)
@@ -100,6 +97,5 @@ class PlayScene(Scene):
             for ghost_id, ghost_view in self._ghost_views:
                 if ghost_id not in eaten:
                     ghost_view.draw(surface)
-        score = str(self._world.score) if self._world.score else _ZERO_SCORE
-        self._font.draw(surface, score, _SCORE_RIGHT_COL - len(score), _SCORE_ROW, self._text_color)
+        self._hud_view.draw(surface, self._tick)
         self._debug_overlay.draw(surface)

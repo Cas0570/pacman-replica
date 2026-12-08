@@ -60,8 +60,8 @@ Next ready task: `uv run python tools/doc.py next`.
 | T501 | Collisions | done | T408 |
 | T502 | Scoring, lives and extra life | done | T501 |
 | T503 | Bonus item | done | T502 |
-| T504 | Game flow phases | review | T503, T409 |
-| T505 | HUD and on-screen text | todo | T504 |
+| T504 | Game flow phases | done | T503, T409 |
+| T505 | HUD and on-screen text | review | T504 |
 | T506 | Death, level-clear and fright visuals | todo | T505, T407 |
 
 ## P6 — Audio — `P6-audio.md`
@@ -80,4 +80,4 @@ Next ready task: `uv run python tools/doc.py next`.
 | T703 | Determinism and replay test | todo | T504 |
 | T704 | Fidelity audit | todo | T506, T602, T703 |
 | T705 | Performance, packaging and README | todo | T704, T702 |
-| T706 | Invincibility debug key | review | T504 |
+| T706 | Invincibility debug key | done | T504 |

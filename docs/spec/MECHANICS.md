@@ -485,4 +485,5 @@ added later as new tasks.
 | `HOUSE_BOUNCE_PX` | 4 | 9.2 |
 | `BONUS_POINTS_DISPLAY_TICKS` | 120 | 11.3 |
 | `ENERGIZER_BLINK_TICKS` | 10 | rendering only |
+| `ONE_UP_BLINK_TICKS` | 16 (est.) | rendering only; the 1UP label is hidden on alternate 16-tick phases |
 | `RNG_SEED` | any fixed int | 8.2 |

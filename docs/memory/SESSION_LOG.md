@@ -3,6 +3,12 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T505 feedback (review)
+- 1UP label now blinks: `HudView.draw(surface, tick)`, `ONE_UP_BLINK_TICKS` = 16 (est., MECHANICS 14), PlayScene passes its tick.
+
+## 2026-12-08 — T505 (review)
+- Marked T504 and T706 done. `HudView` (`rendering/hud_view.py`) replaces PlayScene's score text: labels, score, high score, reserve lives, last 7 level icons, READY!/GAME OVER on row 20, eaten-ghost points. Gate passed with 623 tests.
+
 ## 2026-12-08 — T706 (review)
 - F2 toggles `world.invincible` via `Intent.invincible_toggle`; `CollisionResolver.resolve(invincible=)` skips lethal touches, frightened ghosts still eaten. Overlay shows " INVINCIBLE"; new game clears it. Gate passed with 616 tests.
 

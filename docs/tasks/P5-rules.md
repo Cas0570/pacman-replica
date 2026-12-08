@@ -46,9 +46,9 @@
 **Files:** `rendering/hud_view.py`.
 
 **Done when:**
-- [ ] Score and `HIGH SCORE` at the top, reserve lives bottom-left, the last 7 level bonus icons bottom-right.
-- [ ] `READY!` and `GAME OVER` on row 20; ghost points during GHOST_EATEN; bonus points popup.
-- [ ] Screenshot attached to the review summary.
+- [x] Score and `HIGH SCORE` at the top, reserve lives bottom-left, the last 7 level bonus icons bottom-right.
+- [x] `READY!` and `GAME OVER` on row 20; ghost points during GHOST_EATEN; bonus points popup.
+- [x] Screenshot attached to the review summary.
 
 ### T506 — Death, level-clear and fright visuals
 **Needs:** T505, T407 · **Spec:** MECHANICS 2.2, 8.3 · ASSETS 3.1
