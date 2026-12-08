@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T709 — original font and zip build (2026-12-08)
+- `make_original_theme` takes a zip/folder (sprites.png + font.png), builds in a temp dir and swaps on success; font cut by block into `font.blocks` (D-056); `BitmapFont` copies exact-colour blocks and warns once per unknown glyph. Local theme rebuilt from `~/Downloads/theme/{sprites,font}.png` (zip made in scratchpad). Screenshots `user_data/screenshots/t709_*.png`.
+
 ## T708 feedback 5 — blank unused original sprites (2026-12-08)
 - `make_original_theme.py`: `used_rects`/`blank_unused` clear all sheet pixels outside manifest rects (D-055); rects unchanged. New `tests/resources/test_original_theme_tool.py`. Pixel check: 0 diffs in rects, 0 opaque outside.
 

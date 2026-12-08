@@ -308,3 +308,13 @@ def test_missing_theme_falls_back_to_default_with_warning(
     assert app.theme is not None
     assert app.theme.manifest.name == ThemeLoader.load(DEFAULT_THEME).manifest.name
     assert "no_such_local_theme" in caplog.text
+
+
+def test_manifest_accepts_font_blocks_and_rejects_bad_ones(theme_folder: Path) -> None:
+    data = json.loads((theme_folder / "manifest.json").read_text(encoding="utf-8"))
+    data["font"]["blocks"] = {"#ffffff": 0}
+    assert ThemeManifest.from_dict(data, theme_folder).font.blocks == {"#FFFFFF": 0}
+
+    data["font"]["blocks"] = {"white": 0, "#000000": 5}
+    with pytest.raises(ThemeError, match=r"(?s)font\.blocks\.white.*font\.blocks\.#000000"):
+        ThemeManifest.from_dict(data, theme_folder)

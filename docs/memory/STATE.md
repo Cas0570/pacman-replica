@@ -2,9 +2,9 @@
 
 ## Now
 - Phase: P7 — Polish
-- Active task: none (T708 in review)
+- Active task: none (T708, T709 in review)
 - Next task: run `tools/doc.py next`
-- Waiting for review: T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
+- Waiting for review: T709 (original font + zip build); T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -52,3 +52,4 @@
 - T708 feedback 3 (D-054 amended): optional manifest key `pellet_sprites` (`dot`/`energizer`: `rect` on the sheet + tile `offset`); `PelletView` prefers it over `pellets`. Placeholder sheet has an extra bottom row (generator `draw_pellets`); the original build adds a 16 px row (`cut_pellets`). Blink rate stays the code constant.
 - T708 feedback 4 (D-054 amendment 2): the `pellet_sprites.dot` cell is 8x8 at offset [0, 0] with the dot in its middle, in both themes.
 - T708 feedback 5 (D-055): the original build blanks every sheet pixel outside manifest rects (`used_rects`, `blank_unused`); positions unchanged.
+- T709 (D-056): optional `font.blocks` (colour to glyph row; exact colour draws that block untinted). Build the local theme with `uv run python -m tools.make_original_theme SOURCE.zip` (zip holds sprites.png + font.png).

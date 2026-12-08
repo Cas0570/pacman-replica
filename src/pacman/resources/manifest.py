@@ -90,11 +90,18 @@ class AnimationManifest:
 
 @dataclass(frozen=True, slots=True)
 class FontManifest:
-    """Describe a font sheet with glyphs in row-major charset order."""
+    """Describe a font sheet with glyphs in row-major charset order.
+
+    ``blocks`` is optional (D-056): it maps a ``#RRGGBB`` text colour to the glyph
+    row where a pre-coloured copy of the charset starts. Drawing in exactly such
+    a colour copies that block as it is; any other colour tints the first copy.
+    Themes without blocks tint a single white-on-transparent set.
+    """
 
     file: str
     glyph_size: tuple[int, int]
     charset: str
+    blocks: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
 
 
 @dataclass(frozen=True, slots=True)
@@ -417,7 +424,32 @@ class _Validator:
             if capacity < len(charset):
                 missing_glyphs = ", ".join(repr(char) for char in charset[capacity:])
                 self.problems.append(f"font.charset: sheet has no glyph slots for {missing_glyphs}")
-        return FontManifest(file, _GLYPH_SIZE, charset)
+        blocks = self.font_blocks(table.get("blocks"), size, charset)
+        return FontManifest(file, _GLYPH_SIZE, charset, MappingProxyType(blocks))
+
+    def font_blocks(
+        self, value: object, size: tuple[int, int] | None, charset: str
+    ) -> dict[str, int]:
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            self.problems.append("font.blocks: expected an object of #RRGGBB to glyph row")
+            return {}
+        columns = size[0] // _GLYPH_SIZE[0] if size is not None else 0
+        rows_needed = -(-len(charset) // columns) if columns else 0
+        sheet_rows = size[1] // _GLYPH_SIZE[1] if size is not None else None
+        blocks: dict[str, int] = {}
+        for key, row in value.items():
+            label = f"font.blocks.{key}"
+            if not isinstance(key, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", key):
+                self.problems.append(f"{label}: expected a #RRGGBB key")
+            elif type(row) is not int or row < 0:
+                self.problems.append(f"{label}: expected a glyph row of 0 or more")
+            elif sheet_rows is not None and row + rows_needed > sheet_rows:
+                self.problems.append(f"{label}: block runs past the end of the sheet")
+            else:
+                blocks[key.upper()] = row
+        return blocks
 
     def colors(self, value: object) -> dict[str, str]:
         colors: dict[str, str] = {}

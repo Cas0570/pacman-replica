@@ -1,9 +1,13 @@
+import logging
+
 import pygame
 from pygame.typing import ColorLike
 
 from pacman.config.constants import TILE_SIZE
 from pacman.rendering.sprite_sheet import SpriteSheet
 from pacman.resources.manifest import FontManifest
+
+_LOG = logging.getLogger(__name__)
 
 
 class BitmapFont:
@@ -19,6 +23,13 @@ class BitmapFont:
         self._mask.blit(surface, (0, 0))
         self._mask.fill((255, 255, 255), special_flags=pygame.BLEND_RGB_MAX)
         self._sheets: dict[tuple[int, int, int, int], SpriteSheet] = {}
+        self._rows: dict[tuple[int, int, int, int], int] = {}
+        self._warned: set[str] = set()
+        for hex_color, row in manifest.blocks.items():
+            color = pygame.Color(hex_color)
+            key = (color.r, color.g, color.b, color.a)
+            self._sheets[key] = SpriteSheet(surface, self._glyph_size)
+            self._rows[key] = row
 
     @staticmethod
     def width(text: str) -> int:
@@ -28,12 +39,26 @@ class BitmapFont:
     def draw(
         self, surface: pygame.Surface, text: str, col: int, row: int, color: ColorLike
     ) -> None:
-        """Blit recoloured glyphs at a tile position, leaving unknown characters blank."""
-        sheet = self._tinted_sheet(pygame.Color(color))
+        """Blit glyphs at a tile position; unknown characters stay blank (warned once).
+
+        A colour equal to one of the font's pre-coloured blocks draws that block
+        unchanged; any other colour tints the first copy of the glyphs.
+        """
+        tint = pygame.Color(color)
+        sheet = self._tinted_sheet(tint)
+        row_offset = self._rows.get((tint.r, tint.g, tint.b, tint.a), 0)
         for offset, char in enumerate(text):
             cell = self._glyph_cells.get(char)
-            if cell is not None:
-                surface.blit(sheet.frame(*cell), ((col + offset) * TILE_SIZE, row * TILE_SIZE))
+            if cell is None:
+                self._warn_once(char)
+            else:
+                glyph = sheet.frame(cell[0], cell[1] + row_offset)
+                surface.blit(glyph, ((col + offset) * TILE_SIZE, row * TILE_SIZE))
+
+    def _warn_once(self, char: str) -> None:
+        if char not in self._warned:
+            self._warned.add(char)
+            _LOG.warning("theme font has no glyph for %r; drawing a blank", char)
 
     def _tinted_sheet(self, color: pygame.Color) -> SpriteSheet:
         key = (color.r, color.g, color.b, color.a)

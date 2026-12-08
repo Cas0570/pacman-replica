@@ -8,14 +8,24 @@ every animation key to source cells. Nothing produced here may be committed or
 packaged: the output folder is gitignored (D-050, D-052), and this script holds
 no image data.
 
-Usage: ``uv run python -m tools.make_original_theme SOURCE.png [OUT_DIR]``
+T709: the source is one zip (or a folder) holding ``sprites.png`` (sprites and
+maze) and ``font.png`` (the colour-row font). The font is cut on its 8 x 8 grid
+into ``font.png`` with a ``font.blocks`` manifest entry (D-056); the logo word
+and every glyph the game never draws are blanked. The theme is built in a
+temporary folder next to the target and replaces it only when the build
+succeeds.
+
+Usage: ``uv run python -m tools.make_original_theme SOURCE.zip [OUT_DIR]``
 OUT_DIR defaults to ``src/pacman/assets/themes/original`` (gitignored).
 """
 
+import io
 import json
 import shutil
 import sys
-from collections import deque
+import tempfile
+import zipfile
+from collections import Counter, deque
 from importlib.resources import files
 from pathlib import Path
 
@@ -78,6 +88,25 @@ _GHOST_TICKS = 8
 _FRIGHT_TICKS = 6
 _PLAYER_TICKS = 3
 _DEATH_TICKS = 4
+
+# Font sheet (T709): 16 glyph columns, blocks of four glyph rows (three of
+# glyphs, one holding a logo word that is never copied), one block per colour.
+# Charset cells in row-major order; control characters mark cells the game never
+# draws, ' ', '.' and ':' sit in blank cells of the source.
+_FONT_CHARSET = "ABCDEFGHIJKLMNO PQRSTUVWXYZ!\x01.:\x020123456789/-\x03\x04\x05\x06"
+_FONT_COLUMNS = 16
+_FONT_BLOCK_ROWS = 4
+_ACCENT_BLOCK = 6  # the last block: READY!, PAUSED and popups
+_FONT_SIZE = (128, 224)
+_FONT_KEPT = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!/-")
+_SPRITES_MIN_SIZE = (_SHEET_ORIGIN[0] + _SHEET_SIZE[0], _SHEET_SIZE[1])
+_MAX_MEMBER_BYTES = 16 * 1024 * 1024
+_SPRITES_NAME = "sprites.png"
+_FONT_NAME = "font.png"
+
+
+class BuildError(Exception):
+    """A source file is missing or unusable; the existing theme stays untouched."""
 
 
 def extract_walls(source: pygame.Surface) -> pygame.Surface:
@@ -248,12 +277,21 @@ def build_animations() -> dict[str, object]:
     return clips
 
 
+def _first_block(font: dict[str, object], index: int) -> str:
+    """Return the colour of the ``index``-th font block."""
+    blocks: dict[str, int] = font["blocks"]  # type: ignore[assignment]
+    return list(blocks)[index]
+
+
 def _hex(rgb: tuple[int, int, int]) -> str:
     return f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
 
 
 def build_manifest(
-    base: dict[str, object], offset: int, pellets: dict[str, object]
+    base: dict[str, object],
+    offset: int,
+    pellets: dict[str, object],
+    font: dict[str, object],
 ) -> dict[str, object]:
     """Return the placeholder manifest retargeted at the source sheet and its pellet pictures."""
     manifest = dict(base)
@@ -262,6 +300,7 @@ def build_manifest(
     manifest["door_offset_y"] = offset
     manifest.pop("pellets", None)
     manifest["pellet_sprites"] = pellets
+    manifest["font"] = font
     manifest["points"] = {value: list(rect) for value, rect in _POINTS_RECTS.items()}
     colors = dict(base["colors"])  # type: ignore[call-overload]
     colors.update(
@@ -270,29 +309,135 @@ def build_manifest(
         door=_hex(_DOOR_RGB),
         pellet=_hex(_PELLET_RGB),
         wall_flash="#FFFFFF",
+        text=_first_block(font, 0),
+        text_accent=_first_block(font, _ACCENT_BLOCK),
     )
     manifest["colors"] = colors
     return manifest
 
 
+def _load_image(data: bytes, name: str, minimum: tuple[int, int]) -> pygame.Surface:
+    try:
+        image = pygame.image.load(io.BytesIO(data), name)
+    except pygame.error as exc:
+        raise BuildError(f"{name} is not a readable image: {exc}") from exc
+    if image.get_width() < minimum[0] or image.get_height() < minimum[1]:
+        raise BuildError(f"{name} is {image.get_size()}, expected at least {minimum}")
+    return image
+
+
+def load_sources(source: Path) -> tuple[pygame.Surface, pygame.Surface]:
+    """Return ``(sprites, font)`` images from a zip or a folder holding both files."""
+    members: dict[str, bytes] = {}
+    if source.is_dir():
+        for name in (_SPRITES_NAME, _FONT_NAME):
+            path = source / name
+            if path.is_file():
+                members[name] = path.read_bytes()
+    elif source.is_file():
+        try:
+            with zipfile.ZipFile(source) as archive:
+                for info in archive.infolist():
+                    base = info.filename.rsplit("/", 1)[-1]
+                    if info.is_dir() or base not in (_SPRITES_NAME, _FONT_NAME):
+                        continue
+                    if base in members:
+                        raise BuildError(f"{source.name} holds more than one {base}")
+                    if info.file_size > _MAX_MEMBER_BYTES:
+                        raise BuildError(f"{info.filename} is too large")
+                    members[base] = archive.read(info)
+        except zipfile.BadZipFile as exc:
+            raise BuildError(f"{source} is not a valid zip file: {exc}") from exc
+    else:
+        raise BuildError(f"{source} does not exist")
+    for name in (_SPRITES_NAME, _FONT_NAME):
+        if name not in members:
+            raise BuildError(f"{source} has no {name}")
+    return (
+        _load_image(members[_SPRITES_NAME], _SPRITES_NAME, _SPRITES_MIN_SIZE),
+        _load_image(members[_FONT_NAME], _FONT_NAME, _FONT_SIZE),
+    )
+
+
+def cut_font(source: pygame.Surface) -> tuple[pygame.Surface, dict[str, object]]:
+    """Return the cleaned font sheet and the manifest ``font`` entry (D-056).
+
+    Black becomes transparent; only cells of characters the game draws are kept
+    (so the logo word and unused glyphs are blank). Each block's colour is its
+    most common opaque pixel colour.
+    """
+    cell = TILE_SIZE
+    out = pygame.Surface(_FONT_SIZE, pygame.SRCALPHA)
+    blocks: dict[str, int] = {}
+    for block in range(_FONT_SIZE[1] // cell // _FONT_BLOCK_ROWS):
+        top = block * _FONT_BLOCK_ROWS
+        colors: Counter[tuple[int, int, int]] = Counter()
+        for index, char in enumerate(_FONT_CHARSET):
+            if char not in _FONT_KEPT:
+                continue
+            col, row = index % _FONT_COLUMNS, top + index // _FONT_COLUMNS
+            for y in range(cell):
+                for x in range(cell):
+                    pixel = source.get_at((col * cell + x, row * cell + y))
+                    if pixel[:3] != _BLACK:
+                        out.set_at((col * cell + x, row * cell + y), pixel)
+                        colors[(pixel.r, pixel.g, pixel.b)] += 1
+        if not colors:
+            raise BuildError(f"font block {block} holds no glyph pixels")
+        key = _hex(colors.most_common(1)[0][0])
+        if key in blocks:
+            raise BuildError(f"font blocks share the colour {key}")
+        blocks[key] = top
+    entry: dict[str, object] = {
+        "file": "font.png",
+        "glyph_size": [cell, cell],
+        "charset": _FONT_CHARSET,
+        "blocks": blocks,
+    }
+    return out, entry
+
+
+def build_theme(sprites: pygame.Surface, font: pygame.Surface, target: Path) -> None:
+    """Build the theme into a temporary folder, then replace ``target`` with it."""
+    base_folder = Path(str(files("pacman.assets.themes").joinpath("placeholder")))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=".original-build-", dir=target.parent))
+    backup = work / "previous"
+    try:
+        staged = work / "theme"
+        shutil.copytree(base_folder, staged, ignore=shutil.ignore_patterns("__pycache__"))
+        pygame.image.save(extract_walls(sprites), str(staged / "maze.png"))
+        sheet = extract_sheet(sprites)
+        pellets = cut_pellets(sprites, sheet)
+        font_sheet, font_entry = cut_font(font)
+        base = json.loads((base_folder / "manifest.json").read_text(encoding="utf-8"))
+        manifest = build_manifest(base, door_offset(sprites), pellets, font_entry)
+        blank_unused(sheet, used_rects(manifest))
+        pygame.image.save(sheet, str(staged / "sprites.png"))
+        pygame.image.save(font_sheet, str(staged / "font.png"))
+        (staged / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", "utf-8")
+        if target.exists():
+            target.rename(backup)
+        try:
+            staged.rename(target)
+        except OSError:
+            if backup.exists():
+                backup.rename(target)
+            raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main(argv: list[str]) -> None:
-    """Write the local theme folder."""
+    """Build the local theme folder from a zip (or folder) of source images."""
     if not argv:
         sys.exit(__doc__)
-    source = pygame.image.load(argv[0])
     target = Path(argv[1]) if len(argv) > 1 else _DEFAULT_OUT
-    base_folder = Path(str(files("pacman.assets.themes").joinpath("placeholder")))
-    shutil.copytree(
-        base_folder, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__")
-    )
-    pygame.image.save(extract_walls(source), str(target / "maze.png"))
-    sheet = extract_sheet(source)
-    pellets = cut_pellets(source, sheet)
-    base = json.loads((base_folder / "manifest.json").read_text(encoding="utf-8"))
-    manifest = build_manifest(base, door_offset(source), pellets)
-    blank_unused(sheet, used_rects(manifest))
-    pygame.image.save(sheet, str(target / "sprites.png"))
-    (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    try:
+        sprites, font = load_sources(Path(argv[0]))
+        build_theme(sprites, font, target)
+    except (BuildError, IndexError, ValueError) as exc:
+        sys.exit(f"make_original_theme: {exc}; the existing theme was left untouched")
 
 
 if __name__ == "__main__":

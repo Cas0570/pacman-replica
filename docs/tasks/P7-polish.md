@@ -86,3 +86,17 @@
 - [x] Screenshots of the result stay outside `docs/`.
 - [x] Feedback: score popups (200..1600, 100..5000) come from theme sprites (`points` manifest key) with the font as fallback; READY draws the full-circle player frame (`player.round`); both themes (D-053).
 - [x] Feedback 2: pellets 1:1 in the `original` theme (manifest key `pellets`, D-054); placeholder verified centred by test.
+
+### T709 — Original theme: arcade font and zip-based build
+**Needs:** T708 · **Spec:** ASSETS 1, 2, 3 · ARCHITECTURE 5
+
+**Files:** `tools/make_original_theme.py` (no image data), the local `original` theme (gitignored), font/theme manifest handling, `BitmapFont` loading if needed, tests.
+
+**User decision:** the user wants the local `original` theme to use the arcade's font sheet (`~/Downloads/theme/font.png`: letters, digits and punctuation in the colours the arcade uses, in several colour rows) for all on-screen text, and wants the theme built from a single zip file that contains `sprites.png` and `font.png` (the sprite sheet also holds the maze). This extends D-050/D-052 (walls and sprites) to the font of that one source, for the local, gitignored theme only. Amend those decisions. The "namco" word in the font sheet is a logo and stays out of scope: do not copy it into the theme (blank it).
+
+**Done when:**
+- [x] DECISIONS records the extension and its limits: only the gitignored `original` theme folder holds the art; nothing derived from the source is tracked, packaged, shown in `docs/` or needed by tests; sounds and logos stay out of scope; the tool holds no image data.
+- [x] `uv run python -m tools.make_original_theme PATH.zip` builds the whole `original` theme from a zip holding `sprites.png` and `font.png` (also accept a folder with the same two files); a missing or malformed zip, or a missing member, gives a clear error and leaves any existing theme untouched. Tests build a synthetic zip and read no real source art.
+- [x] The `original` theme's `font.png` and font manifest map every glyph the game draws (letters, digits, the punctuation it uses) and the arcade colour rows to the theme's text colours (white text, the accent colour used for READY!, the 1UP/HIGH SCORE colours and so on), cut on the exact source grid, without the logo; unused glyphs may be blanked like unused sprites.
+- [x] `BitmapFont`/`HudView`/`TitleScene`/`PointsPopup` fallback text and every other text draw use the theme font; the placeholder theme keeps its own generated font and is unchanged; text that the original font has no glyph for degrades gracefully (no crash, a logged warning once).
+- [x] The full suite passes without the local theme; screenshots of the title, READY!, GAME OVER, PAUSED and the HUD stay outside `docs/` for the original theme.

@@ -46,3 +46,26 @@ def test_font_preserves_partial_glyph_alpha() -> None:
 
     assert target.get_at((0, 0)) == pygame.Color(255, 0, 0, 128)
     assert target.get_at((1, 0)).a == 0
+
+
+def test_font_blocks_draw_pre_coloured_copies_and_tint_the_first(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    image = pygame.Surface((8, 16), pygame.SRCALPHA)
+    image.set_at((0, 0), (255, 255, 255, 255))
+    image.set_at((0, 8), (0, 255, 0, 255))
+    manifest = FontManifest("font.png", (8, 8), "A", {"#00FF00": 1})
+    font = BitmapFont(image, manifest)
+    target = pygame.Surface((24, 8))
+    target.fill("black")
+
+    font.draw(target, "A", 0, 0, "#00ff00")
+    font.draw(target, "A", 1, 0, "red")
+    with caplog.at_level("WARNING"):
+        font.draw(target, "??", 2, 0, "red")
+
+    assert target.get_at((0, 0)) == pygame.Color("green")
+    assert target.get_at((8, 0)) == pygame.Color("red")
+    assert [record.message for record in caplog.records].count(
+        "theme font has no glyph for '?'; drawing a blank"
+    ) == 1
