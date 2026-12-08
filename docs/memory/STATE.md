@@ -4,7 +4,7 @@
 - Phase: P7 — Polish
 - Active task: none (T708 in review)
 - Next task: run `tools/doc.py next`
-- Waiting for review: T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
+- Waiting for review: T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)

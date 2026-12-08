@@ -16,6 +16,7 @@ from pacman.domain.events import GhostEaten
 from pacman.domain.game_flow import GameFlow
 from pacman.domain.game_phases import GameOver, GamePhase, GhostEatenFreeze
 from pacman.domain.maze import Maze
+from pacman.domain.scoring import ScoreKeeper
 from pacman.domain.world import World
 from pacman.rendering.hud_view import HudView
 from pacman.rendering.text import BitmapFont
@@ -67,7 +68,15 @@ def test_labels_and_scores_are_drawn_at_the_top() -> None:
     assert _TEXT in _colors(surface, _tiles(3, 0, 3))  # 1UP
     assert _TEXT in _colors(surface, _tiles(9, 0, 10))  # HIGH SCORE
     assert _TEXT in _colors(surface, _tiles(5, 1, 2))  # score "00"
-    assert _TEXT in _colors(surface, _tiles(15, 1, 2))  # high score "00"
+    assert _is_blank(surface, _tiles(12, 1, 6))  # no high score digits at zero
+
+
+def test_high_score_digits_are_drawn_once_above_zero() -> None:
+    flow = GameFlow(Maze.classic(), scores=ScoreKeeper(high_score=1230))
+    surface = _drawn(_hud(flow))
+
+    assert _TEXT in _colors(surface, _tiles(13, 1, 4))
+    assert _TEXT in _colors(surface, _tiles(5, 1, 2))  # own score still "00"
 
 
 def test_reserve_lives_are_one_less_than_lives() -> None:

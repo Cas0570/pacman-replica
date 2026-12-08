@@ -57,7 +57,8 @@ class TitleScene(Scene):
         surface.fill((0, 0, 0))
         self._font.draw(surface, _TITLE, _centered(_TITLE), _TITLE_ROW, self._accent_color)
         self._font.draw(surface, _HIGH_LABEL, _centered(_HIGH_LABEL), _LABEL_ROW, self._text_color)
-        value = str(self._scores.high_score) if self._scores.high_score else "00"
-        self._font.draw(surface, value, _centered(value), _VALUE_ROW, self._text_color)
+        if self._scores.high_score:  # nothing shown until points are scored
+            value = str(self._scores.high_score)
+            self._font.draw(surface, value, _centered(value), _VALUE_ROW, self._text_color)
         if self._tick // PROMPT_BLINK_TICKS % 2 == 0:
             self._font.draw(surface, _PROMPT, _centered(_PROMPT), _PROMPT_ROW, self._text_color)

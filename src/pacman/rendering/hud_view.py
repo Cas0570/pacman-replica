@@ -87,12 +87,13 @@ class HudView:
         if tick // ONE_UP_BLINK_TICKS % 2 == 0:
             self._font.draw(surface, "1UP", _SCORE_LABEL_COL, _LABEL_ROW, self._text_color)
         self._font.draw(surface, "HIGH SCORE", _HIGH_LABEL_COL, _LABEL_ROW, self._text_color)
-        for value, right_col in (
-            (scores.score, _SCORE_RIGHT_COL),
-            (scores.high_score, _HIGH_RIGHT_COL),
-        ):
-            text = str(value) if value else _ZERO_SCORE
-            self._font.draw(surface, text, right_col - len(text), _VALUE_ROW, self._text_color)
+        text = str(scores.score) if scores.score else _ZERO_SCORE
+        self._font.draw(surface, text, _SCORE_RIGHT_COL - len(text), _VALUE_ROW, self._text_color)
+        if scores.high_score:  # no number until the first points are scored
+            text = str(scores.high_score)
+            self._font.draw(
+                surface, text, _HIGH_RIGHT_COL - len(text), _VALUE_ROW, self._text_color
+            )
 
     def _draw_lives(self, surface: pygame.Surface) -> None:
         reserve = max(self._flow.world.scores.lives - 1, 0)
