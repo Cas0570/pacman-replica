@@ -12,6 +12,7 @@ from pacman.config.constants import (
 )
 from pacman.core.direction import Direction
 from pacman.core.geometry import TilePos
+from pacman.core.rng import GameRng
 from pacman.domain.actors.ghosts.ambusher import AmbusherGhost
 from pacman.domain.actors.ghosts.chaser import ChaserGhost
 from pacman.domain.actors.ghosts.factory import create_ghosts
@@ -44,6 +45,7 @@ def make_ctx(
         player_direction=player_direction,
         chaser_tile=chaser_tile,
         pellets_remaining=0,
+        rng=GameRng(1),
     )
 
 

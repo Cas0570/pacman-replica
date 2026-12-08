@@ -72,10 +72,10 @@
 **Files:** `domain/fright.py` (`FrightController`), `Frightened` state, world wiring, frightened/flashing in `GhostView`.
 
 **Done when:**
-- [ ] Energizer starts or restarts the fright with the level duration; mode timer paused meanwhile; forced reversal.
-- [ ] Random direction with clockwise fallback using the injected `GameRng` (8.2); no-up ignored.
-- [ ] Flashing window per 8.3; levels with no fright only reverse.
-- [ ] Events `FrightStarted`, `FrightFlashing`, `FrightEnded`; tests with a seeded RNG.
+- [x] Energizer starts or restarts the fright with the level duration; mode timer paused meanwhile; forced reversal.
+- [x] Random direction with clockwise fallback using the injected `GameRng` (8.2); no-up ignored.
+- [x] Flashing window per 8.3; levels with no fright only reverse.
+- [x] Events `FrightStarted`, `FrightFlashing`, `FrightEnded`; tests with a seeded RNG.
 
 ### T408 — Eaten ghosts: eyes and revival
 **Needs:** T407, T406 · **Spec:** MECHANICS 8.4, 9.1, 5.5

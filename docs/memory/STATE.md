@@ -3,8 +3,8 @@
 ## Now
 - Phase: P4 — Ghosts
 - Active task: none
-- Next task: run `tools/doc.py next` (T407 frightened; T409 Elroy needs T406)
-- Waiting for review: T406 (feedback round 1 answered)
+- Next task: run `tools/doc.py next` (T408 eyes needs T407; T409 Elroy)
+- Waiting for review: T407
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -25,8 +25,9 @@
 - T401 adds Ghost(Actor, ABC) and navigation.choose_direction/neighbor. Subclasses implement the `scatter_target` property and `chase_target(ctx)`; `speed_pct` returns normal ghost speed until T405 (D-031).
 - T402 adds ChaserGhost, AmbusherGhost, FlankerGhost, ShyGhost and `factory.create_ghosts() -> dict[GhostId, Ghost]` (MECHANICS 1.2 starts, GhostId order). Ghosts carry no id; the dict key is the id (D-032).
 - T403 adds `ModeController(level)`: `tick() -> ModeChanged | None`, `mode`, `pause()`/`resume()` for fright, `restart(level)` for new level and life lost (D-033).
-- T404: World owns ModeController + ghosts; `ghosts`, `mode`, `ghost_targets()`; ModeChanged calls on_mode_change and is the tick's first event; one TickContext per ghost (D-034). TickContext still has fright_active=False.
+- T404: World owns ModeController + ghosts; `ghosts`, `mode`, `ghost_targets()`; ModeChanged calls on_mode_change and is the tick's first event; one TickContext per ghost (D-034).
 - T404 adds `GhostView(ghost_id, ghost, theme)` and `DebugOverlay(world, theme)` (F1 in PlayScene, `scene.debug_overlay`).
 - T405 adds `ghosts/states.py` (D-035). `Ghost(start, facing, state=None)` delegates speed/step/plan/target to its state; `ghost.release()`, `ghost.on_mode_change()`, `ghost.is_waiting`, `ghost.state` (flags). Factory: chaser Roaming, others WaitingInHouse.
-- Frightened/Eyes/EnteringHouse are stubs for T407/T408 (override `plan`/`step_pixel`).
+- Eyes/EnteringHouse are stubs for T408 (override `plan`/`step_pixel`).
 - T406 adds `GhostHouse(level)` (D-036): world step 4 calls `on_pellet_eaten()` on a pellet tick, else `tick()`, and releases the returned ids. `on_life_lost()`/`restart_level(level)` are not wired yet (no life-lost/level flow in World). T408: call `house.admit(ghost_id)` for revived non-chaser ghosts.
+- T407 adds `FrightController` (`world.fright`; D-037), state hooks `on_energizer(frightens)`/`on_fright_end()`, `ghost.is_frightened`, `TickContext.rng`, `World(maze, level, rng=None)` (re-seeds on construction). `fright.reset(level)` and RNG re-seed after a life lost wait for P5 GameFlow. T408: reset the ghost-eaten combo on `FrightStarted`; revived ghosts are not frightened.

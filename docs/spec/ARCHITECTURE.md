@@ -144,15 +144,17 @@ Actor (ABC)                     position, direction, sub-pixel accumulator,
   `chase_target` (and the chaser its Elroy hooks). No personality checks
   (`if self.id == ...`) outside the personality classes.
 - Actors receive a read-only `TickContext` (maze, level spec, global mode,
-  fright state, player tile and direction, chaser tile, pellets remaining).
+  fright state, player tile and direction, chaser tile, pellets remaining,
+  and the injected `GameRng` that frightened ghosts draw from).
   They never hold a reference to `World`.
 
 ### 4.3 Ghost states (State pattern)
 
 ```
 GhostState (ABC)          speed_pct, step_pixel, plan (on entering a tile),
-│                         target_tile, release, on_mode_change, is_waiting,
-│                         is_frightened, is_lethal, is_edible, can_use_door
+│                         target_tile, release, on_mode_change, on_energizer,
+│                         on_fright_end, is_waiting, is_frightened, is_lethal,
+│                         is_edible, can_use_door
 ├── WaitingInHouse        bounce; leaves when released            MECHANICS 9.2
 ├── LeavingHouse          fixed path to the exit point            9.6
 ├── Roaming               scatter/chase navigation                5, 6, 7

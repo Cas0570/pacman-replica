@@ -8,6 +8,7 @@ from pacman.domain.actors.actor import Actor
 from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.actors.player import Player
 from pacman.domain.enums import GhostId
+from pacman.domain.fright import FrightController
 from pacman.rendering.animation import Animation
 from pacman.rendering.sprite_sheet import SpriteSheet
 from pacman.resources.theme import Theme
@@ -35,9 +36,13 @@ class _MovementClips:
 
     def draw(self, surface: pygame.Surface) -> None:
         """Blit the current frame anchored on the actor's center point (ASSETS 3.2)."""
-        frame = self._clips[self._actor.direction].current_frame
-        position = self._actor.position
-        surface.blit(frame, (position.x - SPRITE_ANCHOR_X, position.y - SPRITE_ANCHOR_Y))
+        _blit_anchored(surface, self._clips[self._actor.direction], self._actor)
+
+
+def _blit_anchored(surface: pygame.Surface, clip: Animation, actor: Actor) -> None:
+    """Blit the clip's current frame anchored on the actor's center point (ASSETS 3.2)."""
+    position = actor.position
+    surface.blit(clip.current_frame, (position.x - SPRITE_ANCHOR_X, position.y - SPRITE_ANCHOR_Y))
 
 
 class PlayerView:
@@ -56,15 +61,34 @@ class PlayerView:
 
 
 class GhostView:
-    """Draw a roaming ghost's ``ghost.<id>.move.<dir>`` clip (ASSETS 3.1)."""
+    """Draw a ghost's ``ghost.<id>.move.<dir>`` clip, or the shared fright clips (ASSETS 3.1).
 
-    def __init__(self, ghost_id: GhostId, ghost: Ghost, theme: Theme) -> None:
+    A frightened ghost shows ``ghost.frightened``; during the flashing window
+    it alternates with ``ghost.flashing`` as the fright timer dictates
+    (MECHANICS 8.3).
+    """
+
+    def __init__(
+        self, ghost_id: GhostId, ghost: Ghost, theme: Theme, fright: FrightController
+    ) -> None:
+        self._ghost = ghost
+        self._fright = fright
         self._clips = _MovementClips(ghost, theme, f"ghost.{ghost_id.name.lower()}.move")
+        sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
+        animations = theme.manifest.animations
+        self._frightened = Animation(sheet, animations["ghost.frightened"])
+        self._flashing = Animation(sheet, animations["ghost.flashing"])
 
     def update(self) -> None:
-        """Advance the clip once per tick, only while the ghost actually moves."""
+        """Advance the movement clip while the ghost moves and the fright clips every tick."""
         self._clips.update()
+        self._frightened.tick()
+        self._flashing.tick()
 
     def draw(self, surface: pygame.Surface) -> None:
         """Blit the current frame anchored on the ghost's center point (ASSETS 3.2)."""
-        self._clips.draw(surface)
+        if not self._ghost.is_frightened:
+            self._clips.draw(surface)
+            return
+        clip = self._flashing if self._fright.shows_alternate_look else self._frightened
+        _blit_anchored(surface, clip, self._ghost)

@@ -1,8 +1,9 @@
 """Ghost behaviour states (State pattern, ARCHITECTURE 4.3).
 
 A ``Ghost`` delegates its speed, its per-pixel movement, its turn planning,
-its target and its reaction to a scatter/chase change to the current state;
-states decide their own transitions through ``ghost.change_state``.
+its target and its reactions to a scatter/chase change, an energizer and the
+end of a fright to the current state; states decide their own transitions
+through ``ghost.change_state``.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from pacman.config.constants import (
     HOUSE_SPEED_PCT,
 )
 from pacman.core.direction import Direction
-from pacman.domain.actors.ghosts.navigation import choose_direction
+from pacman.domain.actors.ghosts.navigation import choose_direction, choose_random_direction
 
 if TYPE_CHECKING:
     from pacman.core.geometry import TilePos
@@ -74,6 +75,14 @@ class GhostState(ABC):
         """React to a scatter/chase change: a ghost outside the house reverses (5.4)."""
         ghost.request_reversal()
 
+    def on_energizer(self, ghost: Ghost, frightens: bool) -> None:  # noqa: ARG002 - Roaming and house states use it.
+        """React to an energizer; by default nothing changes (eyes, MECHANICS 8.1)."""
+        return  # Eyes and already frightened ghosts are unaffected.
+
+    def on_fright_end(self, ghost: Ghost) -> None:  # noqa: ARG002 - Frightened and house states use it.
+        """React to the end of a fright; by default nothing changes (MECHANICS 8.3)."""
+        return  # Only frightened ghosts return to scatter/chase.
+
     @property
     def is_waiting(self) -> bool:
         """Return whether the ghost waits in the house for its release."""
@@ -106,10 +115,15 @@ class GhostState(ABC):
 
 
 class _InsideHouse(GhostState, ABC):
-    """A state inside the house: half speed, remembers mode changes (5.4, 9.6)."""
+    """A state inside the house: half speed, remembers mode changes (5.4, 9.6).
 
-    def __init__(self, mode_changed: bool = False) -> None:
+    A ghost in the house also turns frightened on an energizer but stays inside
+    until released (MECHANICS 8.1).
+    """
+
+    def __init__(self, mode_changed: bool = False, frightened: bool = False) -> None:
         self._mode_changed = mode_changed
+        self._frightened = frightened
 
     @property
     def mode_changed(self) -> bool:
@@ -125,6 +139,31 @@ class _InsideHouse(GhostState, ABC):
     def on_mode_change(self, ghost: Ghost) -> None:
         # MECHANICS 5.4: no reversal inside the house, only the memory of 9.6.
         self._mode_changed = True
+
+    @override
+    def on_energizer(self, ghost: Ghost, frightens: bool) -> None:
+        # MECHANICS 8.1: frightened too, but no reversal and no exit.
+        if frightens:
+            self._frightened = True
+
+    @override
+    def on_fright_end(self, ghost: Ghost) -> None:
+        self._frightened = False
+
+    @property
+    @override
+    def is_frightened(self) -> bool:
+        return self._frightened
+
+    @property
+    @override
+    def is_lethal(self) -> bool:
+        return not self._frightened
+
+    @property
+    @override
+    def is_edible(self) -> bool:
+        return self._frightened
 
 
 class WaitingInHouse(_InsideHouse):
@@ -142,7 +181,7 @@ class WaitingInHouse(_InsideHouse):
 
     @override
     def release(self, ghost: Ghost) -> None:
-        ghost.change_state(LeavingHouse(self._mode_changed))
+        ghost.change_state(LeavingHouse(self._mode_changed, self._frightened))
 
     @property
     @override
@@ -163,7 +202,8 @@ class LeavingHouse(_InsideHouse):
         if ghost.position == HOUSE_EXIT:
             # MECHANICS 9.6: LEFT, or RIGHT after a mode change while inside.
             ghost.restart_navigation(Direction.RIGHT if self._mode_changed else Direction.LEFT)
-            ghost.change_state(Roaming())
+            # MECHANICS 8.1: a ghost released during a fright leaves frightened.
+            ghost.change_state(Frightened() if self._frightened else Roaming())
 
     @property
     @override
@@ -181,9 +221,16 @@ class Roaming(GhostState):
             return ctx.level.ghost_tunnel_speed_pct
         return ctx.level.ghost_speed_pct
 
+    @override
+    def on_energizer(self, ghost: Ghost, frightens: bool) -> None:
+        # MECHANICS 8.1, 5.4: reverse; on levels with a fright also turn frightened.
+        ghost.request_reversal()
+        if frightens:
+            ghost.change_state(Frightened())
+
 
 class Frightened(GhostState):
-    """Wander slowly and edible (MECHANICS 8). Stub: T407 adds the random choice."""
+    """Wander at random, slowly and edible (MECHANICS 8)."""
 
     @override
     def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
@@ -191,6 +238,16 @@ class Frightened(GhostState):
         if ctx.maze.is_tunnel(ghost.tile):
             return ctx.level.ghost_tunnel_speed_pct
         return ctx.level.fright_ghost_speed_pct
+
+    @override
+    def plan(self, ghost: Ghost, tile: TilePos, current: Direction, ctx: TickContext) -> Direction:
+        # MECHANICS 8.2: random clockwise choice; no-up tiles are ignored.
+        return choose_random_direction(ctx.maze, tile, current, ctx.rng)
+
+    @override
+    def on_fright_end(self, ghost: Ghost) -> None:
+        # MECHANICS 8.3: back to the current scatter/chase mode without reversing.
+        ghost.change_state(Roaming())
 
     @property
     @override
@@ -206,11 +263,6 @@ class Frightened(GhostState):
     @override
     def is_edible(self) -> bool:
         return True
-
-    @property
-    @override
-    def _obeys_no_up_tiles(self) -> bool:
-        return False
 
 
 class Eyes(GhostState):
@@ -253,6 +305,10 @@ class EnteringHouse(_InsideHouse):
             ghost.walk_pixel(Direction.DOWN)
         else:
             ghost.change_state(WaitingInHouse(self._mode_changed))
+
+    @override
+    def on_energizer(self, ghost: Ghost, frightens: bool) -> None:
+        return  # MECHANICS 8.1: eyes are unaffected.
 
     @property
     @override

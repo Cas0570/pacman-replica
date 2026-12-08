@@ -1,10 +1,16 @@
 import pytest
 
 from pacman.config.constants import SCREEN_COLS, TUNNEL_HIDDEN_TILES, TUNNEL_ROW
-from pacman.core.direction import Direction
+from pacman.core.direction import CLOCKWISE_ORDER, Direction
 from pacman.core.geometry import TilePos
-from pacman.domain.actors.ghosts.navigation import choose_direction, neighbor
+from pacman.core.rng import GameRng
+from pacman.domain.actors.ghosts.navigation import (
+    choose_direction,
+    choose_random_direction,
+    neighbor,
+)
 from pacman.domain.maze import Maze
+from tests.domain.actors.ghosts.fakes import FixedRng
 
 CROSS = Maze.from_rows(["#####", "## ##", "#   #", "## ##", "#####"], row_offset=0)
 JUNCTION = TilePos(2, 2)
@@ -85,3 +91,60 @@ def test_tunnel_edge_stays_passable_through_the_wrap() -> None:
     left_edge = TilePos(-TUNNEL_HIDDEN_TILES, TUNNEL_ROW)
     choice = choose_direction(maze, left_edge, Direction.LEFT, TilePos(0, 0), block_up=False)
     assert choice is Direction.LEFT
+
+
+@pytest.mark.parametrize(
+    ("draw", "expected"),
+    [
+        (0, Direction.UP),
+        (1, Direction.RIGHT),
+        (2, Direction.LEFT),  # DOWN is the reverse: next clockwise is LEFT
+        (3, Direction.LEFT),
+    ],
+)
+def test_random_choice_starts_at_the_drawn_clockwise_direction(
+    draw: int, expected: Direction
+) -> None:
+    # MECHANICS 8.2: clockwise list UP, RIGHT, DOWN, LEFT; the reverse is skipped.
+    choice = choose_random_direction(CROSS, JUNCTION, Direction.UP, FixedRng(draw))
+    assert choice is expected
+
+
+@pytest.mark.parametrize("draw", range(4))
+def test_random_choice_skips_blocked_directions_clockwise(draw: int) -> None:
+    # MECHANICS 8.2: in a corridor heading RIGHT only RIGHT qualifies.
+    corridor = Maze.from_rows(["#####", "#   #", "#####"], row_offset=0)
+    choice = choose_random_direction(corridor, TilePos(2, 1), Direction.RIGHT, FixedRng(draw))
+    assert choice is Direction.RIGHT
+
+
+def test_random_choice_wraps_from_left_to_up() -> None:
+    # MECHANICS 8.2: LEFT is the last entry; the next one clockwise is UP.
+    corner = Maze.from_rows(["## ##", "## ##", "##  #", "#####"], row_offset=0)
+    choice = choose_random_direction(corner, TilePos(2, 2), Direction.LEFT, FixedRng(3))
+    assert choice is Direction.UP
+
+
+def test_random_choice_ignores_no_up_tiles() -> None:
+    # MECHANICS 8.2: no-up tiles are ignored while frightened.
+    maze = Maze.classic()
+    no_up = TilePos(12, 14)
+    assert maze.is_no_up(no_up)
+
+    choice = choose_random_direction(maze, no_up, Direction.LEFT, FixedRng(0))
+
+    assert choice is Direction.UP
+
+
+def test_random_choice_draws_once_per_decision_from_the_seeded_rng() -> None:
+    # MECHANICS 8.2: the game RNG makes the choice reproducible.
+    rng, mirror = GameRng(1980), GameRng(1980)
+
+    choices = [choose_random_direction(CROSS, JUNCTION, Direction.UP, rng) for _ in range(20)]
+
+    expected = []
+    for _ in range(20):
+        start = CLOCKWISE_ORDER[mirror.randrange(4)]
+        expected.append(Direction.LEFT if start is Direction.DOWN else start)
+    assert choices == expected
+    assert set(choices) == {Direction.UP, Direction.RIGHT, Direction.LEFT}

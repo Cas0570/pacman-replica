@@ -9,16 +9,19 @@ from pacman.config.constants import (
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
     PLAYER_START,
+    RNG_SEED,
 )
 from pacman.core.direction import Direction
 from pacman.core.geometry import TilePos
 from pacman.core.intent import Intent
+from pacman.core.rng import GameRng
 from pacman.domain.actors.ghosts.factory import create_ghosts
 from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.actors.player import Player
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import DomainEvent, EnergizerEaten, PelletEaten
+from pacman.domain.fright import FrightController
 from pacman.domain.ghost_house import GhostHouse
 from pacman.domain.levels import LevelSpec, level_spec
 from pacman.domain.maze import Maze
@@ -35,18 +38,23 @@ _PAUSE_TICKS = MappingProxyType(
 class World:
     """Aggregate the maze, pellets, player and ghosts and run one PLAYING tick at a time."""
 
-    def __init__(self, maze: Maze, level: int = 1) -> None:
+    def __init__(self, maze: Maze, level: int = 1, rng: GameRng | None = None) -> None:
         """Fill the maze's pellets and place the player and ghosts at their start poses.
 
         Args:
             maze: The maze layout to play in.
             level: The 1-based level number.
+            rng: The game RNG; a ``GameRng(RNG_SEED)`` when omitted. It is
+                re-seeded here, at the start of the level (MECHANICS 8.2).
         """
         self.__maze = maze
         self.__level = level_spec(level)
+        self.__rng = rng if rng is not None else GameRng(RNG_SEED)
+        self.__rng.reseed()
         self.__pellets = PelletField.from_maze(maze)
         self.__player = Player(PLAYER_START, Direction.LEFT)
         self.__modes = ModeController(level)
+        self.__fright = FrightController(level)
         self.__ghosts = create_ghosts()
         self.__house = GhostHouse(level)
         self.__score = 0
@@ -81,6 +89,11 @@ class World:
         """Return the current scheduled scatter/chase mode."""
         return self.__modes.mode
 
+    @property
+    def fright(self) -> FrightController:
+        """Return the fright timer, for views that show frightened and flashing ghosts."""
+        return self.__fright
+
     def ghost_targets(self) -> Mapping[GhostId, TilePos]:
         """Return each ghost's current target tile for this tick's state."""
         ctx = self.__context()
@@ -98,16 +111,12 @@ class World:
         # MECHANICS 2.1 step 1: read the input intent.
         if intent.direction is not None:
             self.__player.set_desired(intent.direction)
-        # Step 2: advance the scatter/chase timer; a change reverses the ghosts outside
-        # the house and is remembered by those inside (MECHANICS 5.4, 9.6).
-        events: list[DomainEvent] = []
-        mode_change = self.__modes.tick()
-        if mode_change is not None:
-            for ghost in self.__ghosts.values():
-                ghost.on_mode_change()
-            events.append(mode_change)
+        # Step 2: advance the fright timer, or the scatter/chase timer when no fright
+        # runs (the mode timer is paused meanwhile, MECHANICS 7).
+        events = self.__advance_mode_timer()
+        events.extend(self.__advance_fright_timer())
         # Step 3: move the player (Player skips movement during eating pauses)
-        # and eat the pellet on his tile.
+        # and eat the pellet on his tile; an energizer starts a fright (8.1).
         self.__player.tick(self.__context())
         pellet_events = self.__eat_pellet()
         events.extend(pellet_events)
@@ -122,6 +131,36 @@ class World:
         # Step 8: emit the tick's events.
         return events
 
+    def __advance_mode_timer(self) -> list[DomainEvent]:
+        """Tick the scatter/chase timer; a change reverses or is remembered (5.4, 9.6)."""
+        mode_change = self.__modes.tick()
+        if mode_change is None:
+            return []
+        for ghost in self.__ghosts.values():
+            ghost.on_mode_change()
+        return [mode_change]
+
+    def __advance_fright_timer(self) -> list[DomainEvent]:
+        """Tick a running fright; at its end the ghosts and the mode timer resume (8.3)."""
+        event = self.__fright.tick()
+        if event is None:
+            return []
+        if not self.__fright.is_active:
+            for ghost in self.__ghosts.values():
+                ghost.on_fright_end()
+            self.__modes.resume()
+        return [event]
+
+    def __start_fright(self) -> list[DomainEvent]:
+        """Start or restart the fright and reverse the ghosts (MECHANICS 8.1, 5.4)."""
+        started = self.__fright.start()
+        for ghost in self.__ghosts.values():
+            ghost.on_energizer(frightens=started is not None)
+        if started is None:
+            return []  # MECHANICS 8.1: no fright on this level; the ghosts only reverse.
+        self.__modes.pause()
+        return [started]
+
     def __eat_pellet(self) -> list[DomainEvent]:
         """Eat the pellet on the player's tile, if any (MECHANICS 4.5, 11.1)."""
         kind = self.__pellets.eat(self.__player.tile)
@@ -134,18 +173,19 @@ class World:
         events: list[DomainEvent] = [PelletEaten(kind, points, position)]
         if kind is PelletKind.ENERGIZER:
             events.append(EnergizerEaten(position))
+            events.extend(self.__start_fright())
         return events
 
     def __context(self) -> TickContext:
         """Build the read-only view the actors see this tick."""
-        # No frights until T405.
         return TickContext(
             maze=self.__maze,
             level=self.__level,
             global_mode=self.__modes.mode,
-            fright_active=False,
+            fright_active=self.__fright.is_active,
             player_tile=self.__player.tile,
             player_direction=self.__player.direction,
             chaser_tile=self.__ghosts[GhostId.CHASER].tile,
             pellets_remaining=self.__pellets.remaining,
+            rng=self.__rng,
         )

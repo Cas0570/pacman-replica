@@ -39,6 +39,11 @@ class Ghost(Actor, ABC):
         return self.__state.is_waiting
 
     @property
+    def is_frightened(self) -> bool:
+        """Return whether the ghost is frightened, inside or outside the house (MECHANICS 8.1)."""
+        return self.__state.is_frightened
+
+    @property
     def planned_direction(self) -> Direction:
         """Return the direction planned for the center of the next tile."""
         return self.__planned
@@ -82,6 +87,14 @@ class Ghost(Actor, ABC):
     def on_mode_change(self) -> None:
         """React to a scatter/chase change: reverse outside, remember inside (5.4, 9.6)."""
         self.__state.on_mode_change(self)
+
+    def on_energizer(self, frightens: bool) -> None:
+        """React to an energizer: reverse and, if ``frightens``, turn frightened (8.1)."""
+        self.__state.on_energizer(self, frightens)
+
+    def on_fright_end(self) -> None:
+        """Return a frightened ghost to scatter/chase without reversing (MECHANICS 8.3)."""
+        self.__state.on_fright_end(self)
 
     def request_reversal(self) -> None:
         """Order a reversal that takes effect on entering the next tile (MECHANICS 5.4)."""

@@ -4,6 +4,7 @@ import pytest
 
 from pacman.core.direction import Direction
 from pacman.core.geometry import PixelPos, TilePos
+from pacman.core.rng import GameRng
 from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostMode
@@ -38,6 +39,7 @@ def make_ctx(maze: Maze, mode: GhostMode = GhostMode.CHASE) -> TickContext:
         player_direction=Direction.RIGHT,
         chaser_tile=TilePos(0, 0),
         pellets_remaining=0,
+        rng=GameRng(1),
     )
 
 

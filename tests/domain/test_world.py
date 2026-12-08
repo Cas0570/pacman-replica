@@ -6,6 +6,7 @@ from pacman.config.constants import (
     ENERGIZER_COUNT,
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
+    FRIGHT_FLASH_TICKS_PER_FLASH,
     HOUSE_EXIT,
     HOUSE_SLOT_CENTER,
     HOUSE_SLOT_LEFT,
@@ -20,9 +21,18 @@ from pacman.config.constants import (
 from pacman.core.direction import TIE_BREAK_ORDER, Direction
 from pacman.core.geometry import TilePos
 from pacman.core.intent import NO_INTENT, Intent
-from pacman.domain.actors.ghosts.states import Roaming
+from pacman.core.rng import GameRng
+from pacman.domain.actors.ghosts.states import Frightened, Roaming
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
-from pacman.domain.events import DomainEvent, EnergizerEaten, ModeChanged, PelletEaten
+from pacman.domain.events import (
+    DomainEvent,
+    EnergizerEaten,
+    FrightEnded,
+    FrightFlashing,
+    FrightStarted,
+    ModeChanged,
+    PelletEaten,
+)
 from pacman.domain.levels import RELEASE_ORDER, house_dot_limit
 from pacman.domain.maze import Maze
 from pacman.domain.world import World
@@ -90,6 +100,7 @@ def test_energizer_scores_fifty_and_pauses_three_ticks() -> None:
     assert events == [
         PelletEaten(PelletKind.ENERGIZER, ENERGIZER_POINTS, eaten_at),
         EnergizerEaten(eaten_at),
+        FrightStarted(duration_ticks=6 * TICK_RATE),
     ]
     assert world.score == ENERGIZER_POINTS
     assert paused == [eaten_at] * ENERGIZER_PAUSE_TICKS
@@ -321,3 +332,168 @@ def test_chase_targets_follow_the_player() -> None:
         world.step(NO_INTENT)
 
     assert world.ghost_targets()[GhostId.CHASER] == world.player.tile
+
+
+# ------------------------------------------------------------------ fright
+
+_FRIGHT_TICKS_L1 = 6 * TICK_RATE  # MECHANICS 3.1: 6 s on level 1
+_FLASH_TICKS_L1 = 5 * FRIGHT_FLASH_TICKS_PER_FLASH  # MECHANICS 8.3: 5 flashes
+_NO_FRIGHT_LEVEL = 17  # MECHANICS 3.1
+# From the start tile to the bottom-left energizer at (1, 26) of the classic maze.
+_ENERGIZER_ROUTE = (
+    (Direction.LEFT, TilePos(6, 26)),
+    (Direction.DOWN, TilePos(6, 29)),
+    (Direction.LEFT, TilePos(3, 29)),
+    (Direction.UP, TilePos(3, 26)),
+    (Direction.LEFT, TilePos(1, 26)),
+)
+_TWO_ENERGIZER_ROW = "#" + " " * 6 + "o" + " " * 5 + "o" + "  " + " " * 12 + "#"
+
+
+def _eat_first_energizer(
+    world: World,
+) -> tuple[int, list[DomainEvent], dict[GhostId, Direction]]:
+    """Steer to an energizer; return that tick, its events and the ghost directions before it."""
+    ticks = 0
+    for direction, tile in _ENERGIZER_ROUTE:
+        while world.player.tile != tile:
+            before = {ghost_id: ghost.direction for ghost_id, ghost in world.ghosts.items()}
+            events = world.step(Intent(direction=direction))
+            ticks += 1
+            if any(isinstance(event, EnergizerEaten) for event in events):
+                return ticks, events, before
+            assert ticks < _TICK_LIMIT
+    raise AssertionError("the route missed the energizer")
+
+
+def _run(world: World, ticks: int) -> dict[int, list[DomainEvent]]:
+    """Step ``ticks`` times and return the non-empty event lists by 1-based tick."""
+    return {tick: events for tick in range(1, ticks + 1) if (events := world.step(NO_INTENT))}
+
+
+def test_energizer_frightens_every_ghost_and_reverses_those_outside() -> None:
+    # MECHANICS 8.1, 5.4
+    world = World(Maze.classic())
+
+    _, events, before = _eat_first_energizer(world)
+
+    assert FrightStarted(duration_ticks=_FRIGHT_TICKS_L1) in events
+    assert world.fright.is_active
+    assert all(ghost.is_frightened for ghost in world.ghosts.values())
+    assert _waiting_ids(world) == [GhostId.FLANKER, GhostId.SHY]
+    for ghost_id in (GhostId.CHASER, GhostId.AMBUSHER):
+        ghost = world.ghosts[ghost_id]
+        assert isinstance(ghost.state, Frightened)
+        assert ghost.reversal_pending or ghost.direction is before[ghost_id].opposite
+
+
+def test_fright_pauses_the_mode_timer_then_flashes_and_ends() -> None:
+    # MECHANICS 7, 8.3, 2.1 step 2
+    world = World(Maze.classic())
+    eaten_at, _, _ = _eat_first_energizer(world)
+
+    events = _run(world, _SCATTER_TICKS_L1 + _FRIGHT_TICKS_L1 - eaten_at)
+
+    flashing_at = _FRIGHT_TICKS_L1 - _FLASH_TICKS_L1
+    fright_events = {
+        tick: event
+        for tick, tick_events in events.items()
+        for event in tick_events
+        if isinstance(event, FrightFlashing | FrightEnded | ModeChanged)
+    }
+    assert fright_events == {
+        flashing_at: FrightFlashing(),
+        _FRIGHT_TICKS_L1: FrightEnded(),
+        _SCATTER_TICKS_L1 + _FRIGHT_TICKS_L1 - eaten_at: ModeChanged(GhostMode.CHASE),
+    }
+
+
+def test_ghosts_return_to_scatter_chase_when_the_fright_ends() -> None:
+    # MECHANICS 8.3: survivors resume the current mode without reversing.
+    world = World(Maze.classic())
+    _eat_first_energizer(world)
+    _run(world, _FRIGHT_TICKS_L1 - 1)
+    active_before = world.fright.is_active
+
+    events = world.step(NO_INTENT)
+
+    assert FrightEnded() in events
+    assert (active_before, world.fright.is_active) == (True, False)
+    assert not any(ghost.is_frightened for ghost in world.ghosts.values())
+    assert not any(ghost.reversal_pending for ghost in world.ghosts.values())
+    assert isinstance(world.ghosts[GhostId.CHASER].state, Roaming)
+
+
+def test_second_energizer_restarts_the_fright() -> None:
+    # MECHANICS 8.1: starts or restarts with the full duration.
+    world = _world(_TWO_ENERGIZER_ROW)
+
+    events = _run(world, 200)
+    started = [
+        tick
+        for tick, tick_events in events.items()
+        if FrightStarted(duration_ticks=_FRIGHT_TICKS_L1) in tick_events
+    ]
+    assert len(started) == 2
+    assert not any(FrightEnded() in tick_events for tick_events in events.values())
+    more = _run(world, _FRIGHT_TICKS_L1)
+    ended = [tick for tick, tick_events in more.items() if FrightEnded() in tick_events]
+    assert ended == [started[1] + _FRIGHT_TICKS_L1 - 200]
+
+
+def test_energizer_on_a_level_without_fright_only_reverses() -> None:
+    # MECHANICS 8.1: on levels with no fright, ghosts only reverse.
+    world = World(Maze.classic(), level=_NO_FRIGHT_LEVEL)
+
+    _, events, before = _eat_first_energizer(world)
+
+    assert not any(isinstance(event, FrightStarted) for event in events)
+    assert not world.fright.is_active
+    assert not any(ghost.is_frightened for ghost in world.ghosts.values())
+    chaser = world.ghosts[GhostId.CHASER]
+    assert chaser.reversal_pending or chaser.direction is before[GhostId.CHASER].opposite
+
+
+def test_the_player_runs_at_fright_speed_during_a_fright() -> None:
+    # MECHANICS 4.6: level 1 fright player speed 90 % instead of 80 %.
+    def distance_after_eating(row: str) -> int:
+        world = _world(row)
+        _step_until_event(world)
+        _run(world, 10)
+        start = world.player.position.x
+        _run(world, 50)
+        return start - world.player.position.x
+
+    open_row = "#" + " " * 26 + "#"
+    energizer_row = open_row[:12] + "o" + open_row[13:]
+    dot_row = open_row[:12] + "." + open_row[13:]
+
+    # 50 ticks: 50 x 1.2626 x 0.9 = 56.8 px versus 50 x 1.2626 x 0.8 = 50.5 px.
+    assert (distance_after_eating(energizer_row), distance_after_eating(dot_row)) in {
+        (fright, normal) for fright in (56, 57) for normal in (50, 51)
+    }
+
+
+def _ghost_trail(rng: GameRng) -> list[tuple[int, int]]:
+    world = World(Maze.classic(), rng=rng)
+    _eat_first_energizer(world)
+    trail: list[tuple[int, int]] = []
+    for _ in range(_FRIGHT_TICKS_L1):
+        world.step(NO_INTENT)
+        trail.extend((ghost.position.x, ghost.position.y) for ghost in world.ghosts.values())
+    return trail
+
+
+def test_frightened_ghosts_wander_reproducibly_with_the_seeded_rng() -> None:
+    # MECHANICS 8.2, ARCHITECTURE 7: same seed and inputs give the same play.
+    assert _ghost_trail(GameRng(5)) == _ghost_trail(GameRng(5))
+    assert _ghost_trail(GameRng(5)) != _ghost_trail(GameRng(6))
+
+
+def test_world_reseeds_the_rng_at_the_start_of_the_level() -> None:
+    # MECHANICS 8.2: the RNG is re-seeded at the start of every level.
+    used = GameRng(5)
+    for _ in range(10):
+        used.randrange(4)
+
+    assert _ghost_trail(used) == _ghost_trail(GameRng(5))

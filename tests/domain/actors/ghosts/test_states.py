@@ -1,4 +1,5 @@
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -15,6 +16,7 @@ from pacman.config.constants import (
 )
 from pacman.core.direction import Direction
 from pacman.core.geometry import PixelPos, TilePos
+from pacman.core.rng import GameRng
 from pacman.domain.actors.ghosts.factory import create_ghosts
 from pacman.domain.actors.ghosts.flanker import FlankerGhost
 from pacman.domain.actors.ghosts.ghost import Ghost
@@ -32,6 +34,7 @@ from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostId, GhostMode
 from pacman.domain.levels import level_spec
 from pacman.domain.maze import Maze
+from tests.domain.actors.ghosts.fakes import FixedRng
 
 MAZE = Maze.classic()
 MAX_TICKS = 2000
@@ -49,6 +52,7 @@ def make_ctx(level: int = 1, mode: GhostMode = GhostMode.SCATTER) -> TickContext
         player_direction=Direction.LEFT,
         chaser_tile=HOUSE_EXIT.tile,
         pellets_remaining=244,
+        rng=GameRng(1),
     )
 
 
@@ -57,14 +61,14 @@ def waiting(start: PixelPos = HOUSE_SLOT_LEFT, facing: Direction = Direction.UP)
 
 
 def exit_trail(ghost: Ghost, ctx: TickContext) -> list[tuple[PixelPos, Direction]]:
-    """Tick until the ghost roams and return its pose after every pixel it moved."""
+    """Tick until the ghost has left the house and return its pose after every pixel moved."""
     trail = []
     for _ in range(MAX_TICKS):
         before = ghost.position
         ghost.tick(ctx)
         if ghost.position != before:
             trail.append((ghost.position, ghost.direction))
-        if isinstance(ghost.state, Roaming):
+        if not isinstance(ghost.state, LeavingHouse):
             return trail
     pytest.fail("ghost never left the house")
 
@@ -307,3 +311,159 @@ def test_eyes_target_the_house_exit_tile() -> None:
     ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT, Eyes())
 
     assert ghost.target_tile(make_ctx(mode=GhostMode.CHASE)) == EYES_TARGET_TILE
+
+
+# ---------------------------------------------------------------- frightened
+
+
+def test_energizer_reverses_a_roaming_ghost_and_frightens_it() -> None:
+    # MECHANICS 8.1, 5.4
+    ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT)
+
+    ghost.on_energizer(frightens=True)
+
+    assert isinstance(ghost.state, Frightened)
+    assert (ghost.is_frightened, ghost.reversal_pending) == (True, True)
+
+
+def test_energizer_without_fright_only_reverses() -> None:
+    # MECHANICS 8.1: levels with no fright
+    ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT)
+
+    ghost.on_energizer(frightens=False)
+
+    assert isinstance(ghost.state, Roaming)
+    assert (ghost.is_frightened, ghost.reversal_pending) == (False, True)
+
+
+def test_energizer_during_a_fright_does_not_reverse_a_frightened_ghost() -> None:
+    # MECHANICS 8.1, 5.4: only ghosts in scatter/chase reverse.
+    state = Frightened()
+    ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT, state)
+
+    ghost.on_energizer(frightens=True)
+
+    assert (ghost.state is state, ghost.reversal_pending) == (True, False)
+
+
+@pytest.mark.parametrize("state", [Eyes(), EnteringHouse()])
+def test_energizer_leaves_eyes_unaffected(state: GhostState) -> None:
+    # MECHANICS 8.1: eyes are unaffected.
+    ghost = FlankerGhost(HOUSE_EXIT, Direction.DOWN, state)
+
+    ghost.on_energizer(frightens=True)
+
+    assert (ghost.state is state, ghost.is_frightened, ghost.reversal_pending) == (
+        True,
+        False,
+        False,
+    )
+
+
+def test_waiting_ghost_turns_frightened_but_stays_inside() -> None:
+    # MECHANICS 8.1: ghosts in the house become frightened but stay inside.
+    ghost = waiting()
+    ctx = make_ctx()
+
+    ghost.on_energizer(frightens=True)
+    for _ in range(60):
+        ghost.tick(ctx)
+
+    assert (ghost.is_waiting, ghost.is_frightened, ghost.reversal_pending) == (True, True, False)
+    assert (ghost.state.is_lethal, ghost.state.is_edible) == (False, True)
+    assert ghost.speed_pct(ctx) == HOUSE_SPEED_PCT
+
+
+def test_energizer_inside_is_not_a_mode_change() -> None:
+    # MECHANICS 9.6: only a scatter/chase change makes the ghost exit facing right.
+    ghost = waiting()
+    ghost.on_energizer(frightens=True)
+    ghost.release()
+
+    trail = exit_trail(ghost, make_ctx())
+
+    assert trail[-1] == (HOUSE_EXIT, Direction.LEFT)
+
+
+def test_ghost_released_during_a_fright_leaves_frightened() -> None:
+    # MECHANICS 8.1, 9.6
+    ghost = waiting()
+    ghost.on_energizer(frightens=True)
+    ghost.release()
+    assert ghost.is_frightened
+
+    exit_trail(ghost, make_ctx())
+
+    assert isinstance(ghost.state, Frightened)
+
+
+def test_fright_end_while_inside_restores_the_normal_look() -> None:
+    # MECHANICS 8.3
+    ghost = waiting()
+    ghost.on_energizer(frightens=True)
+    ghost.release()
+
+    ghost.on_fright_end()
+    exit_trail(ghost, make_ctx())
+
+    assert (ghost.is_frightened, ghost.state.is_lethal) == (False, True)
+
+
+def test_fright_end_returns_to_scatter_chase_without_reversing() -> None:
+    # MECHANICS 8.3
+    ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT, Frightened())
+
+    ghost.on_fright_end()
+
+    assert isinstance(ghost.state, Roaming)
+    assert (ghost.is_frightened, ghost.reversal_pending) == (False, False)
+
+
+def test_fright_end_does_not_touch_other_states() -> None:
+    state = Roaming()
+    ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT, state)
+
+    ghost.on_fright_end()
+
+    assert ghost.state is state
+
+
+def test_frightened_plan_ignores_no_up_tiles() -> None:
+    # MECHANICS 8.2: no-up tiles are ignored; roaming ghosts obey them (1.3).
+    no_up = TilePos(12, 14)
+    ctx = replace(make_ctx(), rng=FixedRng(0))
+    ghost = FlankerGhost(no_up.center, Direction.LEFT)
+
+    frightened = Frightened().plan(ghost, no_up, Direction.LEFT, ctx)
+    roaming = Roaming().plan(ghost, no_up, Direction.LEFT, ctx)
+
+    assert (frightened, roaming is Direction.UP) == (Direction.UP, False)
+
+
+def frightened_trail(seed: int) -> list[PixelPos]:
+    ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT, Frightened())
+    ctx = replace(make_ctx(), rng=GameRng(seed))
+    trail = []
+    for _ in range(600):
+        ghost.tick(ctx)
+        trail.append(ghost.position)
+    return trail
+
+
+def test_frightened_wandering_is_reproducible_with_a_seeded_rng() -> None:
+    # MECHANICS 8.2: the same seed gives the same path; another seed another path.
+    assert frightened_trail(1980) == frightened_trail(1980)
+    assert frightened_trail(1980) != frightened_trail(7)
+
+
+def test_frightened_ghost_never_turns_back_on_its_own() -> None:
+    # MECHANICS 8.2: the reverse is never chosen.
+    ghost = FlankerGhost(OPEN_TILE.center, Direction.LEFT, Frightened())
+    ctx = replace(make_ctx(), rng=GameRng(3))
+    directions = []
+    for _ in range(600):
+        ghost.tick(ctx)
+        directions.append(ghost.direction)
+
+    reversals = [a for a, b in pairwise(directions) if b is a.opposite]
+    assert reversals == []

@@ -1,8 +1,9 @@
-"""Target-based direction choice for ghosts (MECHANICS 5.2)."""
+"""Direction choice for ghosts: toward a target (MECHANICS 5.2) or at random (8.2)."""
 
 from pacman.config.constants import TUNNEL_ROW
-from pacman.core.direction import TIE_BREAK_ORDER, Direction
+from pacman.core.direction import CLOCKWISE_ORDER, TIE_BREAK_ORDER, Direction
 from pacman.core.geometry import PixelPos, TilePos
+from pacman.core.rng import GameRng
 from pacman.domain.maze import Maze
 
 
@@ -61,3 +62,32 @@ def choose_direction(
         if best_distance is None or distance < best_distance:
             best, best_distance = direction, distance
     return best
+
+
+def choose_random_direction(
+    maze: Maze, tile: TilePos, current: Direction, rng: GameRng
+) -> Direction:
+    """Pick a frightened ghost's direction at the center of ``tile``.
+
+    One draw from ``rng`` picks the starting direction in the clockwise list
+    UP, RIGHT, DOWN, LEFT. A starting direction that is blocked or the reverse
+    of ``current`` passes to the next one clockwise. No-up tiles do not apply.
+
+    Args:
+        maze: The maze that decides passability.
+        tile: The decision tile.
+        current: The ghost's direction of travel into ``tile``.
+        rng: The injected game RNG.
+
+    Returns:
+        The chosen direction, or ``current`` when no direction qualifies.
+    """
+    # MECHANICS 8.2
+    start = rng.randrange(len(CLOCKWISE_ORDER))
+    for offset in range(len(CLOCKWISE_ORDER)):
+        direction = CLOCKWISE_ORDER[(start + offset) % len(CLOCKWISE_ORDER)]
+        if direction is current.opposite:
+            continue
+        if maze.is_passable_for_ghost(neighbor(tile, direction)):
+            return direction
+    return current

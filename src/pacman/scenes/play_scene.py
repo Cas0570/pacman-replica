@@ -19,7 +19,7 @@ _ZERO_SCORE = "00"
 
 
 class PlayScene(Scene):
-    """Play the classic maze: steer the player among roaming ghosts and show the score."""
+    """Play the classic maze: steer the player among the ghosts and show the score."""
 
     def __init__(self, theme: Theme, bus: EventBus | None = None) -> None:
         self._world = World(Maze.classic())
@@ -29,7 +29,8 @@ class PlayScene(Scene):
         self._pellet_view = PelletView(self._world.pellets, theme)
         self._player_view = PlayerView(self._world.player, theme)
         self._ghost_views = [
-            GhostView(ghost_id, ghost, theme) for ghost_id, ghost in self._world.ghosts.items()
+            GhostView(ghost_id, ghost, theme, self._world.fright)
+            for ghost_id, ghost in self._world.ghosts.items()
         ]
         self._debug_overlay = DebugOverlay(self._world, theme)
         self._font = BitmapFont(theme.font, theme.manifest.font)

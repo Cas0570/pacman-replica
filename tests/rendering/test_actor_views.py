@@ -9,11 +9,14 @@ from pacman.config.constants import (
     SPRITE_SIZE,
 )
 from pacman.core.intent import NO_INTENT
+from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.enums import GhostId
 from pacman.domain.maze import Maze
 from pacman.domain.world import World
 from pacman.rendering.actor_views import GhostView, PlayerView
-from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
+from pacman.rendering.animation import Animation
+from pacman.rendering.sprite_sheet import SpriteSheet
+from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader
 
 _WALLS = "#" * 28
 _ANIMATION_TICKS = 12
@@ -77,7 +80,8 @@ def test_ghost_view_draws_each_ghost_anchored_and_animated() -> None:
     theme = ThemeLoader.load(DEFAULT_THEME)
     world = World(Maze.classic())
     views = {
-        ghost_id: GhostView(ghost_id, ghost, theme) for ghost_id, ghost in world.ghosts.items()
+        ghost_id: GhostView(ghost_id, ghost, theme, world.fright)
+        for ghost_id, ghost in world.ghosts.items()
     }
     first = {ghost_id: _drawn(view) for ghost_id, view in views.items()}
 
@@ -97,7 +101,7 @@ def test_ghost_view_changes_frame_as_the_ghost_moves() -> None:
     theme = ThemeLoader.load(DEFAULT_THEME)
     world = World(Maze.classic())
     ghost = world.ghosts[GhostId.CHASER]
-    view = GhostView(GhostId.CHASER, ghost, theme)
+    view = GhostView(GhostId.CHASER, ghost, theme, world.fright)
     before = pygame.image.tobytes(_drawn(view), "RGBA")
 
     for _ in range(_ANIMATION_TICKS):
@@ -105,3 +109,68 @@ def test_ghost_view_changes_frame_as_the_ghost_moves() -> None:
         view.update()
 
     assert pygame.image.tobytes(_drawn(view), "RGBA") != before
+
+
+_ENERGIZER_ROW = "#" + " " * 11 + "o" + " " * 15 + "#"
+
+
+def _first_frame_of(theme: Theme, key: str, ghost: Ghost) -> bytes:
+    sheet = SpriteSheet(theme.sprite_sheet, theme.manifest.sprite_sheet.frame_size)
+    clip = Animation(sheet, theme.manifest.animations[key])
+    surface = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+    position = ghost.position
+    surface.blit(clip.current_frame, (position.x - SPRITE_ANCHOR_X, position.y - SPRITE_ANCHOR_Y))
+    return pygame.image.tobytes(surface, "RGBA")
+
+
+def _frightened_view() -> tuple[World, Ghost, GhostView, Theme]:
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    world = _world(_ENERGIZER_ROW)
+    # The shy ghost waits in the house the whole time, frightened too (MECHANICS 8.1).
+    ghost = world.ghosts[GhostId.SHY]
+    view = GhostView(GhostId.SHY, ghost, theme, world.fright)
+    while not world.fright.is_active:
+        world.step(NO_INTENT)
+    return world, ghost, view, theme
+
+
+def test_ghost_view_shows_the_frightened_clip_during_a_fright() -> None:
+    # ASSETS 3.1 ghost.frightened, MECHANICS 8.1
+    _, ghost, view, theme = _frightened_view()
+
+    drawn = pygame.image.tobytes(_drawn(view), "RGBA")
+
+    assert drawn == _first_frame_of(theme, "ghost.frightened", ghost)
+
+
+def test_ghost_view_alternates_flashing_and_frightened_looks() -> None:
+    # MECHANICS 8.3 (est.): 7 ticks alternate look, then 7 ticks normal look.
+    world, ghost, view, theme = _frightened_view()
+    while not world.fright.shows_alternate_look:
+        world.step(NO_INTENT)
+    alternate = pygame.image.tobytes(_drawn(view), "RGBA")
+    flashing = _first_frame_of(theme, "ghost.flashing", ghost)
+    for _ in range(7):
+        world.step(NO_INTENT)
+
+    normal = pygame.image.tobytes(_drawn(view), "RGBA")
+
+    assert (alternate == flashing, normal == _first_frame_of(theme, "ghost.frightened", ghost)) == (
+        True,
+        True,
+    )
+
+
+def test_ghost_view_returns_to_the_move_clip_after_the_fright() -> None:
+    # MECHANICS 8.3
+    world, ghost, view, theme = _frightened_view()
+    while world.fright.is_active:
+        world.step(NO_INTENT)
+
+    drawn = pygame.image.tobytes(_drawn(view), "RGBA")
+
+    move_clip = pygame.image.tobytes(
+        _drawn(GhostView(GhostId.SHY, ghost, theme, world.fright)), "RGBA"
+    )
+    assert (ghost.is_waiting, drawn == move_clip) == (True, True)
+    assert drawn != _first_frame_of(theme, "ghost.frightened", ghost)

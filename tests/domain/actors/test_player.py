@@ -14,6 +14,7 @@ from pacman.config.constants import (
 )
 from pacman.core.direction import Direction
 from pacman.core.geometry import PixelPos, TilePos
+from pacman.core.rng import GameRng
 from pacman.domain.actors.player import Player
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostMode
@@ -32,6 +33,7 @@ def ctx() -> TickContext:
         player_direction=Direction.RIGHT,
         chaser_tile=TilePos(3, 1),
         pellets_remaining=0,
+        rng=GameRng(1),
     )
 
 
