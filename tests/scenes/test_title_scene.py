@@ -91,6 +91,14 @@ def test_p_pauses_and_resumes_everything() -> None:
     assert not scene.is_paused
 
 
+def test_p_is_ignored_during_ready() -> None:
+    scene = PlayScene(ThemeLoader.load(DEFAULT_THEME), player=FakePlayer())
+    scene.update()
+    scene.handle_event(_key(pygame.K_p))
+    scene.update()
+    assert not scene.is_paused
+
+
 def test_pause_stops_the_loop_sound() -> None:
     player = FakePlayer()
     scene = PlayScene(ThemeLoader.load(DEFAULT_THEME), player=player)

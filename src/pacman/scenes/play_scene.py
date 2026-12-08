@@ -9,6 +9,7 @@ from pacman.audio.sound_player import PygameSoundPlayer, SoundPlayer
 from pacman.config.constants import SCREEN_COLS
 from pacman.controls.keyboard import KeyboardController
 from pacman.core.events import EventBus
+from pacman.domain.enums import GamePhaseKind
 from pacman.domain.game_flow import GameFlow
 from pacman.domain.maze import Maze
 from pacman.domain.scoring import ScoreKeeper
@@ -118,7 +119,7 @@ class PlayScene(Scene):
     def update(self) -> None:
         """Run one game-flow tick, publish its events and toggle the debug overlay on F1.
 
-        P pauses and resumes; while paused nothing advances. ESC and the end of
+        P pauses and resumes (not during READY!); while paused nothing advances. ESC and the end of
         GAME_OVER call ``on_exit`` (back to the title).
         """
         intent = self._controls.intent()
@@ -129,7 +130,7 @@ class PlayScene(Scene):
         if intent.quit and self._on_exit is not None:
             self._on_exit()
             return
-        if intent.pause:
+        if intent.pause and (self._paused or self._flow.phase.kind is not GamePhaseKind.READY):
             self._paused = not self._paused
             if self._paused:
                 self._sounds.silence_loop()
