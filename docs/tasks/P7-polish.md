@@ -25,9 +25,9 @@
 **Needs:** T504 · **Spec:** ARCHITECTURE 7 · MECHANICS 8.2
 
 **Done when:**
-- [ ] `InputRecorder` / `InputReplayer` (intents per tick).
-- [ ] Replaying a recording gives an identical world-state hash.
-- [ ] A golden test: a scripted 3000-tick run of level 1 matches a stored hash; docs say how to update it on purpose.
+- [x] `InputRecorder` / `InputReplayer` (intents per tick).
+- [x] Replaying a recording gives an identical world-state hash.
+- [x] A golden test: a scripted 3000-tick run of level 1 matches a stored hash; docs say how to update it on purpose.
 
 ### T704 — Fidelity audit
 **Needs:** T506, T602, T703 · **Spec:** MECHANICS 12, 14

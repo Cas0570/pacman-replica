@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T703 (review)
+- `domain/replay.py` (recorder, replayer, SHA-256 state hash) and a golden 3000-tick level-1 hash test (seeded random-walk script: 2 deaths, 2 energizers, 1 bonus). 691 tests pass.
+
 ## 2026-12-08 — T702 (review)
 - Settings JSON (scale, fullscreen, volume, theme, key bindings) with logged fallbacks; F11 fullscreen; CLI overrides unsaved. Autouse conftest fixture isolates the settings path. 684 tests pass.
 
@@ -49,52 +52,18 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - User saw eaten ghosts drawn with their normal sprite. Added `GhostState.is_eyes`/`Ghost.is_eyes` (Eyes, EnteringHouse) and the `ghost.eyes.<dir>` clip in GhostView (D-041, pulled from T506).
 - Quick re-release after revival is per MECHANICS 9.1/9.6 (chaser at once; others' personal counters are already at their limits). Gate passed with 548 tests.
 
-## 2026-12-08 — T501 (review)
-- Marked T409 done. `domain/collision.py`: `touches()` (same tile or swapped tiles) and `CollisionResolver` (personality order; edible → `eat()` + `GhostEaten`, lethal → `PlayerDied` and stop; waiting/eyes/entering ignored) with the per-energizer combo (D-040).
-- World step 6 resolves after ghost movement using start-of-tick tiles; the energizer resets the combo. Score does not add ghost points yet (T502). Gate passed with 548 tests.
-
-## 2026-12-08 — T409 (review)
-- Marked T408 done. Elroy hooks on `Ghost` (`elroy_level`, `suspend_elroy`, `resume_elroy`, `roaming_speed_pct`), overridden by `ChaserGhost` from pellets remaining and the level's E1/E2 thresholds (D-039).
-- Elroy keeps the chase target in scatter; Roaming uses `roaming_speed_pct` after the tunnel rule. `World.suspend_elroy()` (P5 calls it on life lost); releasing the shy ghost resumes it. Gate passed with 536 tests.
-
-## 2026-12-08 — T408 (review)
-- Marked T407 done. `ghost.eat()` turns a frightened ghost into `Eyes` (keeps the current turn, re-plans the next tile); Eyes enter on row 14 at x = 111; `EnteringHouse` goes down to y = 140, sideways to `ghost.house_slot`, then `ghost.revive()` → `WaitingInHouse` (D-038).
-- World step 5 admits newly waiting ghosts to `GhostHouse.admit`, which now returns the chaser at once instead of raising. EnteringHouse moves at eyes speed (5.5 rule 1). Gate passed with 509 tests.
-
-## 2026-12-08 — T407 (review)
-- Marked T406 done. Added `domain/fright.py` (`FrightController`): start/restart, flashing window flashes x 14 (7 alternate + 7 normal), FrightStarted/Flashing/Ended; mode timer paused meanwhile (D-037).
-- `Frightened` plans with `choose_random_direction` (clockwise fallback, no-up ignored) via `TickContext.rng`; house ghosts turn frightened in place; no-fright levels only reverse. `GhostView` draws the fright clips. Gate passed with 467 tests.
-
-## 2026-12-08 — T406 (feedback 1)
-- User saw the ambusher leave at once and doubted the flanker's 4 s idle release. Simulated World: ambusher tick 0 (level-1 limit 0), flanker on pellet 30 or 240 ticks after the last pellet, shy on pellet 90 or 240 ticks later. Matches MECHANICS 9.3/9.5; no code change.
-- Added a world test for steady eating (flanker at 30, shy at 30 + 60 pellets). Gate passed with 397 tests.
-
-## 2026-12-08 — T406 (review)
-- Marked T405 done. Added `domain/ghost_house.py` (`GhostHouse`): personal counters, global counter 7/17/32 off at 32 regardless (bug fix 12), idle timer 240/180, `admit()` for T408 (D-036).
-- World uses the house in tick step 4; temporary 4 s release rule removed; world tests now follow the real release ticks. Gate passed with 396 tests.
-
-## 2026-12-08 — T405 (review)
-- Marked T404 done. Added `ghosts/states.py`: `GhostState` + WaitingInHouse (bounce), LeavingHouse (9.6 path, LEFT/RIGHT memory), Roaming, stubs Frightened/Eyes/EnteringHouse; `Ghost` delegates speed, pixel step, plan, target (D-035).
-- Factory starts ambusher/flanker/shy waiting; World releases one waiting ghost every 4 s (temporary, remove in T406). Gate passed with 369 tests.
-
-## 2026-12-08 — T404 (review)
-- Marked T403 done. World runs the mode controller and four ghosts from the exit point (MECHANICS 2.1 order, reversals on mode change), exposes `ghosts`, `mode`, `ghost_targets()` (D-034).
-- Added `GhostView`, `DebugOverlay` (grid, target crosses, mode) toggled with F1 in `PlayScene`. Gate passed with 343 tests.
-
-## 2026-12-08 — T403 (review)
-- Marked T402 done. Added `domain/mode_controller.py` (`ModeController`) following `mode_schedule(level)` with pause/resume/restart (D-033).
-- Tests cover level 1 switch ticks, level 5 and levels 2-4 1-tick scatter, pause shifting, restart. Gate passed with 332 tests.
-
-## 2026-12-08 — T402 (review)
-- Marked T401 done. Added the four personality classes (only `scatter_target` + `chase_target`) and `create_ghosts()` in `ghosts/factory.py` (D-032).
-- Tests cover all four player directions (UP straight up, MECHANICS 12), flanker vector on several sides, shy 61/64 boundary (63 unreachable). Gate passed with 320 tests.
-
-## 2026-12-08 — T401 (review)
-- Marked T303 done. Added `navigation.choose_direction` / `neighbor` (tunnel wrap) and `Ghost(Actor, ABC)` with one-tile look-ahead, center turns and forced reversal at the next tile edge (D-031).
-- Mini-maze tests cover tie-breaks, no voluntary reversal, no-up tiles and reversal timing. Quality gate passed with 280 tests.
-
 ## Archive
-
+- 2026-12-08 — T501 (review): CollisionResolver with swap check and per-energizer combo (D-040); 548 tests.
+- 2026-12-08 — T409 (review): Elroy hooks on Ghost, overridden by ChaserGhost (D-039); 536 tests.
+- 2026-12-08 — T408 (review): ghost.eat() → Eyes → EnteringHouse → revive; house.admit (D-038); 509 tests.
+- 2026-12-08 — T407 (review): FrightController, Frightened random turns via TickContext.rng (D-037); 467 tests.
+- 2026-12-08 — T406 (feedback 1): Release timing checked against MECHANICS 9.3/9.5, no code change; 397 tests.
+- 2026-12-08 — T406 (review): GhostHouse counters, global counter, idle timer (D-036); 396 tests.
+- 2026-12-08 — T405 (review): Ghost states (State pattern), Ghost delegates to its state (D-035); 369 tests.
+- 2026-12-08 — T404 (review): World runs mode controller and ghosts; GhostView, DebugOverlay (D-034); 343 tests.
+- 2026-12-08 — T403 (review): ModeController with pause/resume/restart (D-033); 332 tests.
+- 2026-12-08 — T402 (review): Four ghost personalities and create_ghosts() (D-032); 320 tests.
+- 2026-12-08 — T401 (review): navigation.choose_direction/neighbor and Ghost(Actor, ABC) (D-031); 280 tests.
 - 2026-12-08 — T303 (review): Marked T302 done and added `World`, `Intent`, `KeyboardController`, `PlayerView` and `PlayScene` (D-030). Quality gate passed with 255 tests.
 - 2026-12-08 — Switch to Claude Code (no task): AGENTS.md → CLAUDE.md (D-028), GitHub MCP, `pygame-core` skill, per-task agents and routing table (D-029).
 - 2026-12-01 — T302 (review): Marked T301 done and added buffered player movement, cornering, eating pauses and level-dependent speed. Quality gate passed with 227 tests.

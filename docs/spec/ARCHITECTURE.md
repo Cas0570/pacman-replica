@@ -76,7 +76,8 @@ src/pacman/
 │   ├── bonus.py                 BonusItem                                          T503
 │   ├── world.py                 World (aggregate, one PLAYING tick)               T303+
 │   ├── game_phases.py           GamePhase (ABC) and its states (Ready, ...)        T504
-│   └── game_flow.py             GameFlow (owns World and the active phase)        T504
+│   ├── game_flow.py             GameFlow (owns World and the active phase)        T504
+│   └── replay.py                InputRecorder, InputReplayer, world_state_hash     T703
 ├── controls/keyboard.py         KeyboardController → Intent                        T303
 ├── resources/
 │   ├── manifest.py              ThemeManifest dataclasses + JSON validation       T201
@@ -221,8 +222,12 @@ publishes them on the `core.events.EventBus` for audio and visual effects.
 - No wall clock and no global `random` in the domain. `GameRng` is injected
   and re-seeded per MECHANICS 8.2.
 - Iteration order is fixed (ghost personality order).
-- Same seed + same per-tick inputs ⇒ same state. T703 adds a replay test
-  that hashes the world state after a scripted run.
+- Same seed + same per-tick inputs ⇒ same state. `domain/replay.py` records
+  and replays intents per tick and hashes the game state (`world_state_hash`).
+- `tests/domain/test_replay.py` holds a golden hash of a scripted 3000-tick
+  level-1 run. Update it only for an intended gameplay change: run
+  `uv run python -m tests.domain.test_replay`, paste the printed hash into
+  `GOLDEN_HASH` and name the change in the task summary.
 
 ## 8 Errors and logging
 

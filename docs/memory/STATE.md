@@ -1,10 +1,10 @@
 # STATE — read first, every session (keep ≤ 60 lines)
 
 ## Now
-- Phase: P6 — Audio
+- Phase: P7 — Polish
 - Active task: none
 - Next task: run `tools/doc.py next`
-- Waiting for review: T702
+- Waiting for review: T703
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -44,3 +44,4 @@
 - T602 adds `audio/` `SoundManager(player, bus, flow, volume)` (D-045): `update()` once per tick after publishing events; `toggle_mute()`; `SoundPlayer` Protocol. PlayScene(theme, bus, player, volume) exposes `sounds`. T702 passes the saved volume; the mixer is initialised in `App(audio=True)` only.
 - T701 adds `scenes/title_scene.py` `TitleScene(theme, scores, on_start)`; `Scene.escape_quits` (False in PlayScene: ESC calls `on_exit`); `PlayScene(..., *, scores, on_exit)` with P pause (`is_paused`, `SoundManager.silence_loop`). App owns the shared `ScoreKeeper` and switches Title/Play; `PROMPT_BLINK_TICKS` 30 (est.).
 - T702 adds `config/settings.py` (`Settings`, `load_settings`, `save_settings`; `~/.pacman-replica/settings.json`), `KeyboardController(bindings)`, `PlayScene(key_bindings=)`, `App(settings=, settings_path=, fullscreen=)`; F11 toggles and saves fullscreen; CLI flags (`--scale/--theme/--fullscreen/--no-fullscreen`) override for one run and are not saved. tests/conftest.py redirects the default settings path.
+- T703 adds `domain/replay.py`: `InputRecorder(seed)` → `Recording(seed, intents)`, `InputReplayer(recording).replay(maze)` / `.feed(flow, intents)`, `world_state_hash(flow)`. Golden hash in `tests/domain/test_replay.py` (update procedure: ARCHITECTURE 7).
