@@ -277,6 +277,33 @@ def build_animations() -> dict[str, object]:
     return clips
 
 
+# Title introduction (T710, D-057): the arcade's names, nicknames and font colour blocks
+# (strings only; characters limited to the font's A-Z, 0-9, ! / -). Each ghost lists its
+# lines in display order, original language first, then English.
+_ATTRACT_HEADER = "CHARACTER / NICKNAME"
+_ATTRACT = (
+    ("chaser", 1, (("OIKAKE", "/AKABEI/"), ("SHADOW", "/BLINKY/"))),
+    ("ambusher", 2, (("MACHIBUSE", "/PINKY/"), ("SPEEDY", "/PINKY/"))),
+    ("flanker", 3, (("KIMAGURE", "/AOSUKE/"), ("BASHFUL", "/INKY/"))),
+    ("shy", 4, (("OTOBOKE", "/GUZUTA/"), ("POKEY", "/CLYDE/"))),
+)
+
+
+def build_attract(font: dict[str, object]) -> dict[str, object]:
+    """Return the manifest ``attract`` section with colours from the font blocks."""
+    return {
+        "header": _ATTRACT_HEADER,
+        "ghosts": [
+            {
+                "animation": f"ghost.{ghost}.move.right",
+                "color": _first_block(font, block),
+                "lines": [list(line) for line in lines],
+            }
+            for ghost, block, lines in _ATTRACT
+        ],
+    }
+
+
 def _first_block(font: dict[str, object], index: int) -> str:
     """Return the colour of the ``index``-th font block."""
     blocks: dict[str, int] = font["blocks"]  # type: ignore[assignment]
@@ -301,6 +328,7 @@ def build_manifest(
     manifest.pop("pellets", None)
     manifest["pellet_sprites"] = pellets
     manifest["font"] = font
+    manifest["attract"] = build_attract(font)
     manifest["points"] = {value: list(rect) for value, rect in _POINTS_RECTS.items()}
     colors = dict(base["colors"])  # type: ignore[call-overload]
     colors.update(

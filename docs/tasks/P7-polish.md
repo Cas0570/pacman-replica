@@ -100,3 +100,17 @@
 - [x] The `original` theme's `font.png` and font manifest map every glyph the game draws (letters, digits, the punctuation it uses) and the arcade colour rows to the theme's text colours (white text, the accent colour used for READY!, the 1UP/HIGH SCORE colours and so on), cut on the exact source grid, without the logo; unused glyphs may be blanked like unused sprites.
 - [x] `BitmapFont`/`HudView`/`TitleScene`/`PointsPopup` fallback text and every other text draw use the theme font; the placeholder theme keeps its own generated font and is unchanged; text that the original font has no glyph for degrades gracefully (no crash, a logged warning once).
 - [x] The full suite passes without the local theme; screenshots of the title, READY!, GAME OVER, PAUSED and the HUD stay outside `docs/` for the original theme.
+
+### T710 — Start screen: character introduction and 2UP
+**Needs:** T709, T701 · **Spec:** ASSETS 1, 3 · MECHANICS 13 · ARCHITECTURE 4.5
+
+**Files:** `scenes/title_scene.py` (or a new attract scene it hands over to), `rendering/hud_view.py`, theme manifest (an optional `attract` section with the names), tests.
+
+**User decision:** the user wants the arcade's iconic start screen: a "CHARACTER / NICKNAME" introduction where each ghost's sprite appears with its name and nickname in its own colour, first in the original (Japanese, romanised) language and afterwards in English, plus a `2UP` label next to `1UP` and the high score. Hard rule 4 / D-004 still say tracked files use behaviour names, so **the names and nicknames live in the theme manifest, not in tracked code or tests**: the packaged `placeholder` theme supplies behaviour-based names (chaser, ambusher, flanker, shy) in both language lines, and the gitignored `original` theme supplies the arcade names. Record this in DECISIONS (it extends D-050/D-052/D-056 to those strings for the local theme).
+
+**Done when:**
+- [x] Optional theme manifest section `attract` (header text, and per ghost: sprite animation key, colour, original-language name and nickname, English name and nickname); the scene reads only this, so no character names appear in tracked source or tests; a theme without the section keeps the current plain title.
+- [x] The title/attract scene shows the header, then each ghost in order (chaser, ambusher, flanker, shy): its sprite appears, then its name and nickname in its own colour, first in the original language and after that in English (document the exact sequence and timing as named presentation constants; if the arcade order is known and differs from this reading, say so), then returns to the `PRESS ENTER` prompt; Enter starts the game at any moment of the sequence.
+- [x] A `2UP` label is drawn next to `1UP` and `HIGH SCORE` in the header (title scene and in-game HUD), static, with no score value (single player); the existing blinking 1UP and the hidden zero high score keep working.
+- [x] The `original` theme's manifest gets the arcade names and nicknames and ghost colours from the arcade font colour blocks, built by `tools/make_original_theme.py` (strings only, no image data in tracked files); the placeholder gets its behaviour names.
+- [x] Tests with synthetic theme data (sequence timing, Enter skips, theme without `attract`, 2UP drawn); the suite passes without the local theme; screenshots of several moments of the sequence for both themes (original ones outside `docs/`).

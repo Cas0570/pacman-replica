@@ -29,6 +29,13 @@ _GHOST_POINTS_COLOR = "#84DBFF"
 _BONUS_POINTS_COLOR = "#F59CC7"
 _POINTS_HEIGHT = 7
 _POINTS_STRIDE = 6  # 5 px glyph plus a 1 px gap
+# Title introduction (T710): behaviour names, then descriptive nicknames in both "languages".
+_ATTRACT_LINES = {
+    GhostId.CHASER: (("CHASER", "/HUNTER/"), ("CHASER", "/STALKER/")),
+    GhostId.AMBUSHER: (("AMBUSHER", "/TRAPPER/"), ("AMBUSHER", "/LURKER/")),
+    GhostId.FLANKER: (("FLANKER", "/CIRCLER/"), ("FLANKER", "/PINCER/")),
+    GhostId.SHY: (("SHY", "/TIMID/"), ("SHY", "/FICKLE/")),
+}
 _COLORS = {
     "background": "#0D1421",
     "wall": "#537AD0",
@@ -342,6 +349,17 @@ def _write_theme(folder: Path, clips: Sequence[_Clip]) -> None:
         "font": {"file": "font.png", "glyph_size": [_GLYPH, _GLYPH], "charset": "".join(_GLYPHS)},
         "points": {value: list(rect) for value, rect in points.items()},
         "pellet_sprites": pellet_sprites(pellet_top),
+        "attract": {
+            "header": "CHARACTER / NICKNAME",
+            "ghosts": [
+                {
+                    "animation": f"ghost.{ghost.name.lower()}.move.right",
+                    "color": _GHOST_ART[ghost][0],
+                    "lines": [list(line) for line in _ATTRACT_LINES[ghost]],
+                }
+                for ghost in GhostId
+            ],
+        },
         "colors": _COLORS,
         "sounds": {key: f"{key}.wav" for key in SOUND_KEYS},
     }

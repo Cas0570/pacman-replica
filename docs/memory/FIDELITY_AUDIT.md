@@ -93,6 +93,7 @@ since D-049 (they live next to the code that uses them, not in `config/constants
 |---|---|---|---|
 | `SIREN_LEVEL_LIMITS` | ≤160/100/60/20 pellets → siren 2/3/4/5 | `audio/sound_manager.py` | siren pitch steps (T602); kept |
 | `PROMPT_BLINK_TICKS` | 30 | `scenes/title_scene.py` | "PRESS ENTER" blink on the title (T701); kept |
+| `ATTRACT_*_TICKS` (7 constants) | 30/30/120/60/90/60 | `scenes/title_scene.py` | title ghost introduction timing (T710, D-057); new (est.) |
 
 `test_section_14_presentation_values_match_their_modules` checks this table
 against the two modules.

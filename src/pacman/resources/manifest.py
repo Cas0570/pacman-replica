@@ -139,6 +139,36 @@ class PelletSprites:
 
 
 @dataclass(frozen=True, slots=True)
+class AttractLine:
+    """One language's name and nickname for a ghost in the title introduction."""
+
+    name: str
+    nickname: str
+
+
+@dataclass(frozen=True, slots=True)
+class AttractGhost:
+    """One ghost of the title introduction: sprite clip, text colour, text per language."""
+
+    animation: str
+    color: str
+    lines: tuple[AttractLine, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class AttractManifest:
+    """Optional title introduction (T710, D-057): a header and one entry per ghost.
+
+    Every ghost has one line per language; the lines are shown in list order
+    (the manifest decides which language comes first). All text uses charset
+    characters only.
+    """
+
+    header: str
+    ghosts: tuple[AttractGhost, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class ThemeManifest:
     """Hold validated asset references and presentation settings.
 
@@ -168,6 +198,7 @@ class ThemeManifest:
     )
     pellets: PelletStyle = field(default_factory=PelletStyle)
     pellet_sprites: PelletSprites = field(default_factory=PelletSprites)
+    attract: AttractManifest | None = None
 
     @classmethod
     def from_dict(cls, data: object, base_path: Traversable) -> "ThemeManifest":
@@ -194,6 +225,7 @@ class ThemeManifest:
         points = validator.points(root.get("points"), sheet_size)
         pellets = validator.pellets(root.get("pellets"))
         pellet_sprites = validator.pellet_sprites(root.get("pellet_sprites"), sheet_size)
+        attract = validator.attract(root.get("attract"), set(animations), font.charset)
         sounds = {
             key: validator.asset(value, f"sounds.{key}")
             for key, value in validator.entries(root.get("sounds"), "sounds", _SOUNDS).items()
@@ -214,6 +246,7 @@ class ThemeManifest:
             MappingProxyType(points),
             pellets,
             pellet_sprites,
+            attract,
         )
 
 
@@ -405,6 +438,56 @@ class _Validator:
             )
             return None
         return PelletSprite((x, y, width, height), offset)
+
+    def attract(
+        self, value: object, animation_keys: set[str], charset: str
+    ) -> AttractManifest | None:
+        if value is None:
+            return None
+        table = self.table(value, "attract")
+        header = self.text(table.get("header"), "attract.header", charset)
+        ghosts: list[AttractGhost] = []
+        raw = table.get("ghosts")
+        if not isinstance(raw, list) or not raw:
+            self.problems.append("attract.ghosts: expected a non-empty list")
+            raw = []
+        for index, item in enumerate(raw):
+            label = f"attract.ghosts[{index}]"
+            entry = self.table(item, label)
+            animation = entry.get("animation")
+            if not isinstance(animation, str) or animation not in animation_keys:
+                self.problems.append(f"{label}.animation: expected a known animation key")
+                animation = ""
+            color = entry.get("color")
+            if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+                self.problems.append(f"{label}.color: expected a #RRGGBB color")
+                color = "#FFFFFF"
+            lines: list[AttractLine] = []
+            raw_lines = entry.get("lines")
+            if not isinstance(raw_lines, list) or not raw_lines:
+                self.problems.append(f"{label}.lines: expected a non-empty list")
+                raw_lines = []
+            for number, pair in enumerate(raw_lines):
+                where = f"{label}.lines[{number}]"
+                if isinstance(pair, list) and len(pair) == _COORDINATE_LENGTH:
+                    lines.append(
+                        AttractLine(
+                            self.text(pair[0], f"{where}[0]", charset),
+                            self.text(pair[1], f"{where}[1]", charset),
+                        )
+                    )
+                else:
+                    self.problems.append(f"{where}: expected [name, nickname]")
+            ghosts.append(AttractGhost(animation, color.upper(), tuple(lines)))
+        if len({len(ghost.lines) for ghost in ghosts}) > 1:
+            self.problems.append("attract.ghosts: every ghost needs the same number of lines")
+        return AttractManifest(header, tuple(ghosts))
+
+    def text(self, value: object, label: str, charset: str) -> str:
+        if isinstance(value, str) and value and all(char in charset for char in value):
+            return value
+        self.problems.append(f"{label}: expected a non-empty string of font characters")
+        return ""
 
     def font(self, value: object) -> FontManifest:
         table = self.table(value, "font")

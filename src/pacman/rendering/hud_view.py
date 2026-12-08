@@ -29,6 +29,7 @@ _SCORE_LABEL_COL: Final = 3
 _SCORE_RIGHT_COL: Final = 7  # one past the score's last digit
 _HIGH_LABEL_COL: Final = 9
 _HIGH_RIGHT_COL: Final = 17
+_TWO_UP_COL: Final = 22  # static label, single player (T710)
 _MESSAGE_ROW: Final = 20  # MECHANICS 1: the row of the bonus tile, READY! and GAME OVER
 _MESSAGE_CENTER_COL: Final = 14  # the 28 columns centre between columns 13 and 14
 _BOTTOM_Y: Final = (SCREEN_ROWS - 2) * TILE_SIZE  # rows 34-35 are the bottom HUD strip
@@ -86,6 +87,7 @@ class HudView:
         scores = self._flow.world.scores
         if tick // ONE_UP_BLINK_TICKS % 2 == 0:
             self._font.draw(surface, "1UP", _SCORE_LABEL_COL, _LABEL_ROW, self._text_color)
+        self._font.draw(surface, "2UP", _TWO_UP_COL, _LABEL_ROW, self._text_color)
         self._font.draw(surface, "HIGH SCORE", _HIGH_LABEL_COL, _LABEL_ROW, self._text_color)
         text = str(scores.score) if scores.score else _ZERO_SCORE
         self._font.draw(surface, text, _SCORE_RIGHT_COL - len(text), _VALUE_ROW, self._text_color)

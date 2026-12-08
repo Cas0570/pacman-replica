@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T710 — title introduction and 2UP (2026-12-08)
+- Optional manifest `attract` (D-057) read by `TitleScene` (sprite, name, nickname per ghost, language 1 then 2, then PRESS ENTER; `ATTRACT_*` est. timings); `2UP` label in title and HUD; both theme generators write the section. Screenshots `docs/screenshots/T710_title_placeholder.png`, `user_data/screenshots/T710_title_original.png`.
+
 ## T709 — original font and zip build (2026-12-08)
 - `make_original_theme` takes a zip/folder (sprites.png + font.png), builds in a temp dir and swaps on success; font cut by block into `font.blocks` (D-056); `BitmapFont` copies exact-colour blocks and warns once per unknown glyph. Local theme rebuilt from `~/Downloads/theme/{sprites,font}.png` (zip made in scratchpad). Screenshots `user_data/screenshots/t709_*.png`.
 

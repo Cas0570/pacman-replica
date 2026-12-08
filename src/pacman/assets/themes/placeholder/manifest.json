@@ -546,6 +546,67 @@
       ]
     }
   },
+  "attract": {
+    "header": "CHARACTER / NICKNAME",
+    "ghosts": [
+      {
+        "animation": "ghost.chaser.move.right",
+        "color": "#F26875",
+        "lines": [
+          [
+            "CHASER",
+            "/HUNTER/"
+          ],
+          [
+            "CHASER",
+            "/STALKER/"
+          ]
+        ]
+      },
+      {
+        "animation": "ghost.ambusher.move.right",
+        "color": "#B390F4",
+        "lines": [
+          [
+            "AMBUSHER",
+            "/TRAPPER/"
+          ],
+          [
+            "AMBUSHER",
+            "/LURKER/"
+          ]
+        ]
+      },
+      {
+        "animation": "ghost.flanker.move.right",
+        "color": "#48CDBB",
+        "lines": [
+          [
+            "FLANKER",
+            "/CIRCLER/"
+          ],
+          [
+            "FLANKER",
+            "/PINCER/"
+          ]
+        ]
+      },
+      {
+        "animation": "ghost.shy.move.right",
+        "color": "#F8B956",
+        "lines": [
+          [
+            "SHY",
+            "/TIMID/"
+          ],
+          [
+            "SHY",
+            "/FICKLE/"
+          ]
+        ]
+      }
+    ]
+  },
   "colors": {
     "background": "#0D1421",
     "wall": "#537AD0",
