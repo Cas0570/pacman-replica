@@ -100,6 +100,16 @@ def test_manifest_reports_independent_problems_together(theme_folder: Path) -> N
         assert problem in str(error.value)
 
 
+def test_manifest_door_offset_is_optional_and_validated(theme_folder: Path) -> None:
+    data = json.loads((theme_folder / "manifest.json").read_text(encoding="utf-8"))
+    assert ThemeManifest.from_dict(data, theme_folder).door_offset_y == 0
+    data["door_offset_y"] = 2
+    assert ThemeManifest.from_dict(data, theme_folder).door_offset_y == 2
+    data["door_offset_y"] = 8
+    with pytest.raises(ThemeError, match="door_offset_y"):
+        ThemeManifest.from_dict(data, theme_folder)
+
+
 def test_manifest_rejects_a_font_without_room_for_its_charset(theme_folder: Path) -> None:
     pygame.image.save(pygame.Surface((8, 8)), theme_folder / "font.png")
     data = json.loads((theme_folder / "manifest.json").read_text(encoding="utf-8"))

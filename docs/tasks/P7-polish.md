@@ -65,7 +65,22 @@
 
 **Done when:**
 - [x] DECISIONS entry records the exception and its limits: local theme only, gitignored, never committed, never packaged, never in screenshots under `docs/`.
-- [x] A local theme folder (e.g. `src/pacman/assets/themes/maze_art/`, in `.gitignore`) is found by the theme loader and selectable with `--theme NAME` and in settings; a missing local theme falls back to the default with a logged warning.
+- [x] A local theme folder (e.g. `src/pacman/assets/themes/original/`, in `.gitignore`) is found by the theme loader and selectable with `--theme NAME` and in settings; a missing local theme falls back to the default with a logged warning.
 - [x] The local theme's maze image reproduces the reference screenshot's wall artwork on our maze layout (same tile grid; compare against the reference), including the pellet and energizer positions as they look in the reference.
 - [x] Nothing derived from the reference image is tracked by git, included in the wheel (`uv build`) or needed by the tests; the packaged placeholder theme and its rendering are unchanged and the full test suite passes without the local theme.
 - [x] Screenshots of the result stay outside `docs/` (not committed).
+
+### T708 — Original theme: house door line and 1:1 sprites
+**Needs:** T707 · **Spec:** ASSETS 1, 2, 3 · ARCHITECTURE 5
+
+**Files:** the local `original` theme (gitignored), its build script in `tools/` (no image data), theme manifest handling if needed, tests.
+
+**User decision:** the user explicitly wants the local `original` theme to use the arcade artwork from https://www.spriters-resource.com/arcade/pacman/asset/52631/ : the ghost-house door line drawn correctly, and the sprites exactly 1:1 with that source. This extends D-050 (maze walls only) to the sprites of that one source, for the local, gitignored theme only. Amend D-050 (or add a decision) with the extension and its limits.
+
+**Done when:**
+- [x] DECISIONS records the extension. Limits stay: only the gitignored `original` theme folder holds the art; nothing derived from the source is tracked by git, put in the wheel, shown in `docs/` or needed by tests; sounds, fonts and logos stay out of scope; the build script holds no image data and reads the source from a path argument.
+- [x] The source image is obtained for the user's local use. If it cannot be downloaded automatically (site blocks automated access, needs a browser), stop and ask the user to save it locally and give the path; do not work around access controls.
+- [x] The house door line in the `original` maze art is correct (position, length, colour, 1 px weight as in the source) and still works with the door handling in `MazeView`.
+- [x] The `original` theme's sprite sheet and manifest use the source sprites 1:1 (player, ghosts and their frightened/flashing/eyes looks, bonus items, death animation), cut on the exact source pixel grid with matching frame order and sizes, so anchors and the animation keys in the manifest keep working.
+- [x] The packaged placeholder theme and its tests are unchanged and the full suite passes without the local theme.
+- [x] Screenshots of the result stay outside `docs/`.

@@ -135,3 +135,20 @@ def test_placeholder_maze_png_renders_like_the_generated_walls() -> None:
     MazeView(maze, packaged).draw(from_png)
     MazeView(maze, generated).draw(from_code)
     assert pygame.image.tobytes(from_png, "RGB") == pygame.image.tobytes(from_code, "RGB")
+
+
+def test_manifest_door_offset_moves_the_door_bar_down() -> None:
+    maze = Maze.from_rows(("#####", "#. .#", "##-##", "##H##"), row_offset=0)
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    shifted = dataclasses.replace(
+        theme, manifest=dataclasses.replace(theme.manifest, door_offset_y=2), maze_image=None
+    )
+    surface = VirtualScreen().surface
+
+    MazeView(maze, shifted).draw(surface)
+
+    door = shifted.colors["door"]
+    assert surface.get_at((20, 19))[:3] != door
+    assert surface.get_at((20, 21))[:3] == door
+    assert surface.get_at((20, 22))[:3] == door
+    assert surface.get_at((20, 23))[:3] != door

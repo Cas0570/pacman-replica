@@ -1,0 +1,5 @@
+On the original maze art the house door/line is too high.
+Add the replay function
+Add a settings screen where you can change your keybinds, volume and all the other settings.
+
+When game starts and player has 0 points highscore points should not show 00 but show nothing until first points are scored

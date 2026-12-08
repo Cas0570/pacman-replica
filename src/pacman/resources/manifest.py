@@ -10,6 +10,7 @@ from typing import cast
 from pacman.core.direction import Direction
 
 _COORDINATE_LENGTH = 2
+_DOOR_OFFSET_LIMIT = 7  # door bar is 2 px tall inside an 8 px tile
 _FRAME_SIZE = (16, 16)
 _GLYPH_SIZE = (8, 8)
 _CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./: "
@@ -82,7 +83,11 @@ class FontManifest:
 
 @dataclass(frozen=True, slots=True)
 class ThemeManifest:
-    """Hold validated asset references and presentation settings."""
+    """Hold validated asset references and presentation settings.
+
+    ``door_offset_y`` (optional manifest key) moves the ghost-house door bar down
+    from the default position (tile centre minus one pixel) to match wall art.
+    """
 
     name: str
     version: int
@@ -91,6 +96,7 @@ class ThemeManifest:
     font: FontManifest
     colors: Mapping[str, str]
     sounds: Mapping[str, str]
+    door_offset_y: int = 0
 
     @classmethod
     def from_dict(cls, data: object, base_path: Traversable) -> "ThemeManifest":
@@ -110,6 +116,10 @@ class ThemeManifest:
         animations = validator.animations(root.get("animations"), sheet_size)
         font = validator.font(root.get("font"))
         colors = validator.colors(root.get("colors"))
+        door_offset_y = root.get("door_offset_y", 0)
+        if type(door_offset_y) is not int or not 0 <= door_offset_y < _DOOR_OFFSET_LIMIT:
+            validator.problems.append("door_offset_y: expected an integer from 0 to 6")
+            door_offset_y = 0
         sounds = {
             key: validator.asset(value, f"sounds.{key}")
             for key, value in validator.entries(root.get("sounds"), "sounds", _SOUNDS).items()
@@ -126,6 +136,7 @@ class ThemeManifest:
             font,
             MappingProxyType(colors),
             MappingProxyType(sounds),
+            door_offset_y,
         )
 
 

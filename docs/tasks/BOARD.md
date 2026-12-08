@@ -82,3 +82,4 @@ Next ready task: `uv run python tools/doc.py next`.
 | T705 | Performance, packaging and README | todo | T704, T702 |
 | T706 | Invincibility debug key | done | T504 |
 | T707 | Local maze-art theme (gitignored) | review | T204 |
+| T708 | Original theme: house door line and 1:1 sprites | review | T707 |

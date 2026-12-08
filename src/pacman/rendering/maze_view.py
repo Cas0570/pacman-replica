@@ -146,7 +146,7 @@ class MazeView:
                             colors["door"],
                             (
                                 col * TILE_SIZE,
-                                tile.center.y - _DOOR_HEIGHT // 2,
+                                tile.center.y - _DOOR_HEIGHT // 2 + theme.manifest.door_offset_y,
                                 TILE_SIZE,
                                 _DOOR_HEIGHT,
                             ),

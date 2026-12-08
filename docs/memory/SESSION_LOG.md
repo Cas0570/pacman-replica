@@ -3,11 +3,14 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T708 (review)
+- User saved the source sheet; `tools/make_original_theme.py` now builds maze walls (+24 px), sprites (source 16 px grid) and manifest. New optional manifest key `door_offset_y` (original: 2) fixes the door line. Stale theme/tool names fixed.
+
 ## 2026-12-08 — T707 feedback (review)
-- Placeholder theme gets a generated `maze.png` (D-051, `render_wall_art`); local theme moved to `assets/themes/maze_art/` (gitignored, not in wheel), `local_root` removed.
+- Placeholder theme gets a generated `maze.png` (D-051, `render_wall_art`); local theme moved to `assets/themes/original/` (gitignored, not in wheel), `local_root` removed.
 
 ## 2026-12-08 — T707 (review)
-- Local theme folder `local_themes/<name>` (gitignored, D-050) found first by `ThemeLoader`; optional `maze.png` = `Theme.maze_image` drawn by MazeView; missing theme falls back with a warning. Build: `uv run python -m tools.make_local_maze_theme <reference.png>` then `--theme maze_art`.
+- Local theme folder `local_themes/<name>` (gitignored, D-050) found first by `ThemeLoader`; optional `maze.png` = `Theme.maze_image` drawn by MazeView; missing theme falls back with a warning. Build: `uv run python -m tools.make_original_theme <source.png>` then `--theme original`.
 
 ## 2026-12-08 — T204 feedback 4 (review)
 - Wall outline drawn `_WALL_INSET` (=1) px deeper into wall tiles: 10 px visible corridor, tile grid unchanged, dots/sprites stay centred. `_tile_outline` now computes line ends (convex/concave/straight). Screenshots T204_spacious_*.png, before/alt in T204_before_*, T204_inset2_*.
