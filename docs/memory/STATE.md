@@ -3,8 +3,8 @@
 ## Now
 - Phase: P4 — Ghosts
 - Active task: none
-- Next task: run `tools/doc.py next` (T404 ghosts in the world; needs T402 + T403)
-- Waiting for review: T403
+- Next task: run `tools/doc.py next` (T405 ghost state machine; needs T404)
+- Waiting for review: T404
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -25,4 +25,5 @@
 - T401 adds Ghost(Actor, ABC) and navigation.choose_direction/neighbor. Subclasses implement the `scatter_target` property and `chase_target(ctx)`; `speed_pct` returns normal ghost speed until T405 (D-031).
 - T402 adds ChaserGhost, AmbusherGhost, FlankerGhost, ShyGhost and `factory.create_ghosts() -> dict[GhostId, Ghost]` (MECHANICS 1.2 starts, GhostId order). Ghosts carry no id; the dict key is the id (D-032).
 - T403 adds `ModeController(level)`: `tick() -> ModeChanged | None`, `mode`, `pause()`/`resume()` for fright, `restart(level)` for new level and life lost (D-033).
-- World's TickContext uses placeholder SCATTER / no fright / chaser tile = house exit until P4 adds ghosts.
+- T404: World owns ModeController + ghosts (all reset to HOUSE_EXIT facing LEFT, temporary until T405/T406); `ghosts`, `mode`, `ghost_targets()`; ModeChanged requests reversals and is the tick's first event; one TickContext per ghost (D-034). TickContext still has fright_active=False.
+- T404 adds `GhostView(ghost_id, ghost, theme)` and `DebugOverlay(world, theme)` (F1 in PlayScene, `scene.debug_overlay`).

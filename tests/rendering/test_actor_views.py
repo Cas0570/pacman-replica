@@ -9,9 +9,10 @@ from pacman.config.constants import (
     SPRITE_SIZE,
 )
 from pacman.core.intent import NO_INTENT
+from pacman.domain.enums import GhostId
 from pacman.domain.maze import Maze
 from pacman.domain.world import World
-from pacman.rendering.actor_views import PlayerView
+from pacman.rendering.actor_views import GhostView, PlayerView
 from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
 
 _WALLS = "#" * 28
@@ -23,7 +24,7 @@ def _world(start_row: str) -> World:
     return World(Maze.from_rows((_WALLS, start_row, _WALLS), row_offset=25))
 
 
-def _drawn(view: PlayerView) -> pygame.Surface:
+def _drawn(view: PlayerView | GhostView) -> pygame.Surface:
     surface = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
     view.draw(surface)
     return surface
@@ -69,3 +70,38 @@ def test_player_view_animates_while_moving() -> None:
     view_frame = pygame.image.tobytes(_drawn(view), "RGBA")
 
     assert view_frame != first_frame
+
+
+def test_ghost_view_draws_each_ghost_anchored_and_animated() -> None:
+    # ASSETS 3.1 ghost.<id>.move.<dir>, ASSETS 3.2 anchor.
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    world = World(Maze.classic())
+    views = {
+        ghost_id: GhostView(ghost_id, ghost, theme) for ghost_id, ghost in world.ghosts.items()
+    }
+    first = {ghost_id: _drawn(view) for ghost_id, view in views.items()}
+
+    for ghost_id, surface in first.items():
+        position = world.ghosts[ghost_id].position
+        sprite = pygame.Rect(
+            position.x - SPRITE_ANCHOR_X, position.y - SPRITE_ANCHOR_Y, SPRITE_SIZE, SPRITE_SIZE
+        )
+        bounds = surface.get_bounding_rect()
+        assert bounds.width > 0
+        assert sprite.contains(bounds)
+    images = {pygame.image.tobytes(surface, "RGBA") for surface in first.values()}
+    assert len(images) == len(GhostId)
+
+
+def test_ghost_view_changes_frame_as_the_ghost_moves() -> None:
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    world = World(Maze.classic())
+    ghost = world.ghosts[GhostId.CHASER]
+    view = GhostView(GhostId.CHASER, ghost, theme)
+    before = pygame.image.tobytes(_drawn(view), "RGBA")
+
+    for _ in range(_ANIMATION_TICKS):
+        world.step(NO_INTENT)
+        view.update()
+
+    assert pygame.image.tobytes(_drawn(view), "RGBA") != before

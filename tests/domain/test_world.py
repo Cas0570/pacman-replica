@@ -6,6 +6,7 @@ from pacman.config.constants import (
     ENERGIZER_COUNT,
     ENERGIZER_PAUSE_TICKS,
     ENERGIZER_POINTS,
+    HOUSE_EXIT,
     PLAYER_START,
     SCREEN_WIDTH,
     TILE_SIZE,
@@ -15,8 +16,8 @@ from pacman.config.constants import (
 from pacman.core.direction import TIE_BREAK_ORDER, Direction
 from pacman.core.geometry import TilePos
 from pacman.core.intent import NO_INTENT, Intent
-from pacman.domain.enums import PelletKind
-from pacman.domain.events import DomainEvent, EnergizerEaten, PelletEaten
+from pacman.domain.enums import GhostId, GhostMode, PelletKind
+from pacman.domain.events import DomainEvent, EnergizerEaten, ModeChanged, PelletEaten
 from pacman.domain.maze import Maze
 from pacman.domain.world import World
 
@@ -172,3 +173,63 @@ def test_player_can_be_steered_through_the_tunnel() -> None:
     assert world.player.tile.row == TUNNEL_ROW
     assert min(xs) < 0
     assert xs[-1] > SCREEN_WIDTH - TILE_SIZE
+
+
+# T404: ghosts roam the world under the mode controller.
+_SCATTER_TICKS_L1 = 7 * 60  # MECHANICS 7: first scatter phase on level 1
+
+
+def test_world_starts_four_ghosts_at_the_exit_point_in_personality_order() -> None:
+    # MECHANICS 2.1 step 5 order; T404 temporary start: all at the exit point.
+    world = World(Maze.classic())
+
+    poses = [(ghost.position, ghost.direction) for ghost in world.ghosts.values()]
+
+    assert list(world.ghosts) == [GhostId.CHASER, GhostId.AMBUSHER, GhostId.FLANKER, GhostId.SHY]
+    assert poses == [(HOUSE_EXIT, Direction.LEFT)] * 4
+    assert world.mode is GhostMode.SCATTER
+
+
+def test_ghosts_move_every_tick_of_play() -> None:
+    world = World(Maze.classic())
+
+    for _ in range(TILE_SIZE * 4):
+        world.step(NO_INTENT)
+
+    assert all(ghost.position != HOUSE_EXIT for ghost in world.ghosts.values())
+
+
+def test_scatter_targets_are_the_corner_tiles() -> None:
+    # MECHANICS 6.1
+    world = World(Maze.classic())
+
+    assert dict(world.ghost_targets()) == {
+        GhostId.CHASER: TilePos(25, 0),
+        GhostId.AMBUSHER: TilePos(2, 0),
+        GhostId.FLANKER: TilePos(27, 35),
+        GhostId.SHY: TilePos(0, 35),
+    }
+
+
+def test_mode_change_is_emitted_and_reverses_every_ghost() -> None:
+    # MECHANICS 7 and 5.4: the first scatter ends after 7 s with a forced reversal.
+    world = World(Maze.classic())
+    for _ in range(_SCATTER_TICKS_L1 - 1):
+        assert not any(isinstance(event, ModeChanged) for event in world.step(NO_INTENT))
+    before = {ghost_id: ghost.direction for ghost_id, ghost in world.ghosts.items()}
+
+    events = world.step(NO_INTENT)
+
+    assert ModeChanged(GhostMode.CHASE) in events
+    assert world.mode is GhostMode.CHASE
+    for ghost_id, ghost in world.ghosts.items():
+        assert ghost.reversal_pending or ghost.direction is before[ghost_id].opposite
+
+
+def test_chase_targets_follow_the_player() -> None:
+    # MECHANICS 6.2: the chaser targets the player's tile in chase mode.
+    world = World(Maze.classic())
+    for _ in range(_SCATTER_TICKS_L1):
+        world.step(NO_INTENT)
+
+    assert world.ghost_targets()[GhostId.CHASER] == world.player.tile

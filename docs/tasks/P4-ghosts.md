@@ -37,10 +37,10 @@
 **Files:** `domain/world.py`, `rendering/actor_views.py` (`GhostView`), `rendering/debug_overlay.py`.
 
 **Done when:**
-- [ ] The world moves four roaming ghosts in tick order 2.1 under the mode controller (temporary: all start at the exit point; no house or collisions yet).
-- [ ] `GhostView` draws `ghost.<id>.move.<dir>` animations.
-- [ ] F1 toggles `DebugOverlay`: each ghost's target tile as a coloured cross, current mode, tile grid.
-- [ ] Screenshot with overlay attached to the review summary.
+- [x] The world moves four roaming ghosts in tick order 2.1 under the mode controller (temporary: all start at the exit point; no house or collisions yet).
+- [x] `GhostView` draws `ghost.<id>.move.<dir>` animations.
+- [x] F1 toggles `DebugOverlay`: each ghost's target tile as a coloured cross, current mode, tile grid.
+- [x] Screenshot with overlay attached to the review summary.
 
 ### T405 — Ghost state machine
 **Needs:** T404 · **Spec:** MECHANICS 5.5, 9.2, 9.6 · ARCHITECTURE 4.3

@@ -45,8 +45,8 @@ Next ready task: `uv run python tools/doc.py next`.
 |---|---|---|---|
 | T401 | Ghost base class and navigation | done | T301, T004 |
 | T402 | The four personalities | done | T401 |
-| T403 | Scatter/chase mode controller | review | T005 |
-| T404 | Ghosts in the world, ghost views and debug overlay | todo | T402, T403, T303 |
+| T403 | Scatter/chase mode controller | done | T005 |
+| T404 | Ghosts in the world, ghost views and debug overlay | review | T402, T403, T303 |
 | T405 | Ghost state machine | todo | T404 |
 | T406 | Ghost-house release rules | todo | T405 |
 | T407 | Frightened mode | todo | T405 |

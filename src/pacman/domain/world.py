@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
 
 from pacman.config.constants import (
@@ -11,13 +12,17 @@ from pacman.config.constants import (
     PLAYER_START,
 )
 from pacman.core.direction import Direction
+from pacman.core.geometry import TilePos
 from pacman.core.intent import Intent
+from pacman.domain.actors.ghosts.factory import create_ghosts
+from pacman.domain.actors.ghosts.ghost import Ghost
 from pacman.domain.actors.player import Player
 from pacman.domain.context import TickContext
-from pacman.domain.enums import GhostMode, PelletKind
+from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import DomainEvent, EnergizerEaten, PelletEaten
 from pacman.domain.levels import LevelSpec, level_spec
 from pacman.domain.maze import Maze
+from pacman.domain.mode_controller import ModeController
 from pacman.domain.pellets import PelletField
 
 # MECHANICS 11.1 and 4.5
@@ -28,14 +33,24 @@ _PAUSE_TICKS = MappingProxyType(
 
 
 class World:
-    """Aggregate the maze, pellets and player and run one PLAYING tick at a time."""
+    """Aggregate the maze, pellets, player and ghosts and run one PLAYING tick at a time."""
 
     def __init__(self, maze: Maze, level: int = 1) -> None:
-        """Fill the maze's pellets and place the player at his start pose."""
+        """Fill the maze's pellets and place the player and ghosts at their start poses.
+
+        Args:
+            maze: The maze layout to play in.
+            level: The 1-based level number.
+        """
         self.__maze = maze
         self.__level = level_spec(level)
         self.__pellets = PelletField.from_maze(maze)
         self.__player = Player(PLAYER_START, Direction.LEFT)
+        self.__modes = ModeController(level)
+        self.__ghosts = create_ghosts()
+        # Temporary until the ghost house (T405/T406): every ghost roams from the exit point.
+        for ghost in self.__ghosts.values():
+            ghost.reset(HOUSE_EXIT, Direction.LEFT)
         self.__score = 0
 
     @property
@@ -59,6 +74,23 @@ class World:
         return self.__player
 
     @property
+    def ghosts(self) -> Mapping[GhostId, Ghost]:
+        """Return the ghosts by id, in processing order (MECHANICS 2.1 step 5)."""
+        return MappingProxyType(self.__ghosts)
+
+    @property
+    def mode(self) -> GhostMode:
+        """Return the current scheduled scatter/chase mode."""
+        return self.__modes.mode
+
+    def ghost_targets(self) -> Mapping[GhostId, TilePos]:
+        """Return each ghost's current target tile for this tick's state."""
+        ctx = self.__context()
+        return MappingProxyType(
+            {ghost_id: ghost.target_tile(ctx) for ghost_id, ghost in self.__ghosts.items()}
+        )
+
+    @property
     def score(self) -> int:
         """Return the running score."""
         return self.__score
@@ -68,10 +100,22 @@ class World:
         # MECHANICS 2.1 step 1: read the input intent.
         if intent.direction is not None:
             self.__player.set_desired(intent.direction)
-        # Step 3: move the player (Player skips movement during eating pauses).
+        # Step 2: advance the scatter/chase timer; a change forces reversals (MECHANICS 5.4).
+        events: list[DomainEvent] = []
+        mode_change = self.__modes.tick()
+        if mode_change is not None:
+            for ghost in self.__ghosts.values():
+                ghost.request_reversal()
+            events.append(mode_change)
+        # Step 3: move the player (Player skips movement during eating pauses)
+        # and eat the pellet on his tile.
         self.__player.tick(self.__context())
-        # Step 3: eat the pellet on his tile; step 8: emit the tick's events.
-        return self.__eat_pellet()
+        events.extend(self.__eat_pellet())
+        # Step 5: move each ghost in personality order; each sees the moves before it.
+        for ghost in self.__ghosts.values():
+            ghost.tick(self.__context())
+        # Step 8: emit the tick's events.
+        return events
 
     def __eat_pellet(self) -> list[DomainEvent]:
         """Eat the pellet on the player's tile, if any (MECHANICS 4.5, 11.1)."""
@@ -89,15 +133,14 @@ class World:
 
     def __context(self) -> TickContext:
         """Build the read-only view the actors see this tick."""
-        # No ghosts yet (P4): scatter is the opening mode (MECHANICS 7) and the
-        # chaser tile is its start tile until ghosts exist.
+        # No frights until T405.
         return TickContext(
             maze=self.__maze,
             level=self.__level,
-            global_mode=GhostMode.SCATTER,
+            global_mode=self.__modes.mode,
             fright_active=False,
             player_tile=self.__player.tile,
             player_direction=self.__player.direction,
-            chaser_tile=HOUSE_EXIT.tile,
+            chaser_tile=self.__ghosts[GhostId.CHASER].tile,
             pellets_remaining=self.__pellets.remaining,
         )

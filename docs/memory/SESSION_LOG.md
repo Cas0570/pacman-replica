@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T404 (review)
+- Marked T403 done. World runs the mode controller and four ghosts from the exit point (MECHANICS 2.1 order, reversals on mode change), exposes `ghosts`, `mode`, `ghost_targets()` (D-034).
+- Added `GhostView`, `DebugOverlay` (grid, target crosses, mode) toggled with F1 in `PlayScene`. Gate passed with 343 tests.
+
 ## 2026-12-08 — T403 (review)
 - Marked T402 done. Added `domain/mode_controller.py` (`ModeController`) following `mode_schedule(level)` with pause/resume/restart (D-033).
 - Tests cover level 1 switch ticks, level 5 and levels 2-4 1-tick scatter, pause shifting, restart. Gate passed with 332 tests.
