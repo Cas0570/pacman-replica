@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T403 (review)
+- Marked T402 done. Added `domain/mode_controller.py` (`ModeController`) following `mode_schedule(level)` with pause/resume/restart (D-033).
+- Tests cover level 1 switch ticks, level 5 and levels 2-4 1-tick scatter, pause shifting, restart. Gate passed with 332 tests.
+
 ## 2026-12-08 — T402 (review)
 - Marked T401 done. Added the four personality classes (only `scatter_target` + `chase_target`) and `create_ghosts()` in `ghosts/factory.py` (D-032).
 - Tests cover all four player directions (UP straight up, MECHANICS 12), flanker vector on several sides, shy 61/64 boundary (63 unreachable). Gate passed with 320 tests.
@@ -61,21 +65,11 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Fit the startup window to a whole scale after the window manager clamps its size.
 - Reproduced the reported 896 × 1128 clamp in a dummy-driver test. Quality gate passed with 172 tests.
 
-## 2026-11-30 — T006 (review)
-- Added the resizable app shell, fixed-step scene loop, and seeded test pattern.
-- Verified both CLI entry points, exact-tick PNG capture, and integer letterboxing.
-- Quality gate passed with 171 tests.
-
-## 2026-11-30 — T005 (done)
-- The user supplied the constants, level data, and tests. Marked T005 done.
-- Quality gate passed with 162 tests. No import or naming fixes were needed.
-
-## 2026-11-30 — T005 (blocked)
-- Approved T004. T005 requires the original arcade game's level progression and maze positions.
-- Confirmed that D-017 authorizes exact arcade gameplay data for the project. T005 is still blocked by Codex's restriction on recreating a specific existing game.
-
 ## Archive
 
+- 2026-11-30 — T006 (review): Added the resizable app shell, fixed-step scene loop, seeded test pattern and exact-tick PNG capture. Quality gate passed with 171 tests.
+- 2026-11-30 — T005 (done): The user supplied the constants, level data and tests after a block on recreating arcade data (D-017). Quality gate passed with 162 tests.
+- 2026-11-30 — T005 (blocked): Approved T004; T005 was blocked pending user-supplied level progression and maze positions.
 - 2026-11-30 — T004 (review): Approved T003, added a typed event bus, four enums and 15 immutable domain events; dispatch uses the concrete type and a subscription snapshot. Quality gate passed with 111 tests.
 - 2026-11-30 — T003 (review): Approved T002, added tick conversion, countdown timers, a seedable RNG and a fixed-step clock; fixed mypy narrowing by comparing timer state as a tuple. Quality gate passed with 89 tests.
 - 2026-11-30 — T002 (review): Approved T001, added directions and positions, and corrected a board edit that matched T002 in the Needs column. Quality gate passed with 76 tests.

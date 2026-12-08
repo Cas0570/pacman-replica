@@ -3,8 +3,8 @@
 ## Now
 - Phase: P4 — Ghosts
 - Active task: none
-- Next task: run `tools/doc.py next` (T403 mode controller; T404 needs T402 + T403)
-- Waiting for review: T402
+- Next task: run `tools/doc.py next` (T404 ghosts in the world; needs T402 + T403)
+- Waiting for review: T403
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -24,4 +24,5 @@
 - T303 adds World.step(Intent) (player move, pellets, score), core.intent.Intent, KeyboardController, PlayerView, PlayScene (default scene; test pattern via --test-pattern).
 - T401 adds Ghost(Actor, ABC) and navigation.choose_direction/neighbor. Subclasses implement the `scatter_target` property and `chase_target(ctx)`; `speed_pct` returns normal ghost speed until T405 (D-031).
 - T402 adds ChaserGhost, AmbusherGhost, FlankerGhost, ShyGhost and `factory.create_ghosts() -> dict[GhostId, Ghost]` (MECHANICS 1.2 starts, GhostId order). Ghosts carry no id; the dict key is the id (D-032).
+- T403 adds `ModeController(level)`: `tick() -> ModeChanged | None`, `mode`, `pause()`/`resume()` for fright, `restart(level)` for new level and life lost (D-033).
 - World's TickContext uses placeholder SCATTER / no fright / chaser tile = house exit until P4 adds ghosts.

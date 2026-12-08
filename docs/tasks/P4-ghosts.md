@@ -27,9 +27,9 @@
 **Files:** `domain/mode_controller.py`, tests.
 
 **Done when:**
-- [ ] `ModeController.tick() -> ModeChanged | None` follows `mode_schedule(level)`, including the 1-tick scatter on levels 2+.
-- [ ] `pause()` / `resume()` for fright; `restart(level)` for new level and life lost.
-- [ ] Tests: level 1 switches at ticks 420, 1620, 2040, 3240, 3540, 4740, 5040; level 5 schedule; pausing shifts the switch points.
+- [x] `ModeController.tick() -> ModeChanged | None` follows `mode_schedule(level)`, including the 1-tick scatter on levels 2+.
+- [x] `pause()` / `resume()` for fright; `restart(level)` for new level and life lost.
+- [x] Tests: level 1 switches at ticks 420, 1620, 2040, 3240, 3540, 4740, 5040; level 5 schedule; pausing shifts the switch points.
 
 ### T404 — Ghosts in the world, ghost views and debug overlay
 **Needs:** T402, T403, T303 · **Spec:** MECHANICS 2.1, 6.1, 7 · ASSETS 3.1 · ARCHITECTURE 4.5

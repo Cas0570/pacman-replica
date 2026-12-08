@@ -131,3 +131,7 @@ if a decision changes, add a new entry that says which one it replaces.
 ## D-032 — Ghost factory and ghost ids (2026-12-08)
 - **Decision:** `create_ghosts()` lives in `domain/actors/ghosts/factory.py` (added to the ARCHITECTURE package map) and returns a new `dict[GhostId, Ghost]` in `GhostId` order, each ghost at its MECHANICS 1.2 start pose. Ghosts do not store their id yet; the dict key identifies them. Personalities do not override `__init__`.
 - **Why:** A separate module avoids the package `__init__` importing its own submodules. Keying by id gives views and events the id without changing the T401 `Ghost` constructor; T405 may move the id onto the ghost if its states need it.
+
+## D-033 — Mode controller tick counting and pause (2026-12-08)
+- **Decision:** `ModeController` starts in the first scatter phase; the Nth unpaused `tick()` of a phase lasting N ticks enters the next phase and returns `ModeChanged(new mode)` (level 1: ticks 420, 1620, ...). The 1-tick scatter therefore emits SCATTER and, one tick later, CHASE. Pause is a plain flag (not nested); paused ticks and ticks in the final `None` chase return `None`. `restart(level)` also clears the pause.
+- **Why:** Matches the task's switch points exactly; each switch is a separate event so the world can order both forced reversals (5.4). One fright at a time needs no nesting; a new fright simply keeps the timer paused.
