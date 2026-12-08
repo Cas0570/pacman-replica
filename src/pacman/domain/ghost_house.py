@@ -119,19 +119,16 @@ class GhostHouse:
         """Make a revived ghost wait in the house again (MECHANICS 9.1).
 
         Its personal counter keeps its value, so it usually leaves at once.
+        The chaser never waits: it is returned to leave again at once.
 
         Args:
-            ghost: The ambusher, flanker or shy ghost; the chaser never waits.
+            ghost: The revived ghost.
 
         Returns:
             The ghosts to release now, in release order.
-
-        Raises:
-            ValueError: if ``ghost`` is the chaser.
         """
         if ghost not in RELEASE_ORDER:
-            msg = f"{ghost} never waits in the house"
-            raise ValueError(msg)
+            return (ghost,)  # MECHANICS 9.1: the chaser leaves again at once.
         if ghost not in self.__waiting:
             self.__waiting.append(ghost)
             self.__waiting.sort(key=RELEASE_ORDER.index)

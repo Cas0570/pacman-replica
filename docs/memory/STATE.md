@@ -3,8 +3,8 @@
 ## Now
 - Phase: P4 — Ghosts
 - Active task: none
-- Next task: run `tools/doc.py next` (T408 eyes needs T407; T409 Elroy)
-- Waiting for review: T407
+- Next task: run `tools/doc.py next` (T409 Elroy, then P5 starting with T501 collisions)
+- Waiting for review: T408
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -28,6 +28,6 @@
 - T404: World owns ModeController + ghosts; `ghosts`, `mode`, `ghost_targets()`; ModeChanged calls on_mode_change and is the tick's first event; one TickContext per ghost (D-034).
 - T404 adds `GhostView(ghost_id, ghost, theme)` and `DebugOverlay(world, theme)` (F1 in PlayScene, `scene.debug_overlay`).
 - T405 adds `ghosts/states.py` (D-035). `Ghost(start, facing, state=None)` delegates speed/step/plan/target to its state; `ghost.release()`, `ghost.on_mode_change()`, `ghost.is_waiting`, `ghost.state` (flags). Factory: chaser Roaming, others WaitingInHouse.
-- Eyes/EnteringHouse are stubs for T408 (override `plan`/`step_pixel`).
-- T406 adds `GhostHouse(level)` (D-036): world step 4 calls `on_pellet_eaten()` on a pellet tick, else `tick()`, and releases the returned ids. `on_life_lost()`/`restart_level(level)` are not wired yet (no life-lost/level flow in World). T408: call `house.admit(ghost_id)` for revived non-chaser ghosts.
-- T407 adds `FrightController` (`world.fright`; D-037), state hooks `on_energizer(frightens)`/`on_fright_end()`, `ghost.is_frightened`, `TickContext.rng`, `World(maze, level, rng=None)` (re-seeds on construction). `fright.reset(level)` and RNG re-seed after a life lost wait for P5 GameFlow. T408: reset the ghost-eaten combo on `FrightStarted`; revived ghosts are not frightened.
+- T406 adds `GhostHouse(level)` (D-036): world step 4 calls `on_pellet_eaten()` on a pellet tick, else `tick()`, and releases the returned ids. `on_life_lost()`/`restart_level(level)` are not wired yet (no life-lost/level flow in World).
+- T407 adds `FrightController` (`world.fright`; D-037), state hooks `on_energizer(frightens)`/`on_fright_end()`, `ghost.is_frightened`, `TickContext.rng`, `World(maze, level, rng=None)` (re-seeds on construction). `fright.reset(level)` and RNG re-seed after a life lost wait for P5 GameFlow.
+- T408 adds `ghost.eat()` (frightened only, else ValueError) → Eyes → EnteringHouse → `revive()` → WaitingInHouse at `ghost.house_slot` (factory arg). World step 5 passes newly waiting ghosts to `house.admit` (chaser returned at once; D-038). T501: call `eat()` on collision; the ghost-eaten combo (reset per energizer) and GHOST_EATEN freeze are still open (T502, T504). Views do not draw eyes yet (T506).

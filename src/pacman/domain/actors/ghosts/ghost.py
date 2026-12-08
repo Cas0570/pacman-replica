@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from pacman.config.constants import HOUSE_SLOT_CENTER
 from pacman.core.direction import Direction
 from pacman.core.geometry import PixelPos, TilePos
 from pacman.domain.actors.actor import Actor
 from pacman.domain.actors.ghosts.navigation import neighbor
-from pacman.domain.actors.ghosts.states import GhostState, Roaming
+from pacman.domain.actors.ghosts.states import Eyes, GhostState, Roaming, WaitingInHouse
 from pacman.domain.context import TickContext
 from pacman.domain.enums import GhostMode
 
@@ -20,9 +21,24 @@ class Ghost(Actor, ABC):
     (MECHANICS 5.1); the current state chooses them (ARCHITECTURE 4.3).
     """
 
-    def __init__(self, start: PixelPos, facing: Direction, state: GhostState | None = None) -> None:
+    def __init__(
+        self,
+        start: PixelPos,
+        facing: Direction,
+        state: GhostState | None = None,
+        house_slot: PixelPos = HOUSE_SLOT_CENTER,
+    ) -> None:
+        """Place the ghost at its start pose.
+
+        Args:
+            start: The start position.
+            facing: The start direction.
+            state: The start state; ``Roaming`` when omitted.
+            house_slot: The slot where the ghost's eyes revive (MECHANICS 9.1).
+        """
         super().__init__(start, facing)
         self.__state: GhostState = state or Roaming()
+        self.__house_slot = house_slot
         self.__turn = facing
         self.__planned = facing
         self.__needs_plan = True
@@ -32,6 +48,11 @@ class Ghost(Actor, ABC):
     def state(self) -> GhostState:
         """Return the ghost's current behaviour state."""
         return self.__state
+
+    @property
+    def house_slot(self) -> PixelPos:
+        """Return the house slot where this ghost's eyes revive (MECHANICS 9.1)."""
+        return self.__house_slot
 
     @property
     def is_waiting(self) -> bool:
@@ -96,6 +117,33 @@ class Ghost(Actor, ABC):
         """Return a frightened ghost to scatter/chase without reversing (MECHANICS 8.3)."""
         self.__state.on_fright_end(self)
 
+    def eat(self) -> None:
+        """Turn an edible ghost into eyes that return to the house (MECHANICS 8.4, 9.1).
+
+        The turn already chosen for the current tile stays; the eyes plan the
+        tile after it toward their own target on the next pixel.
+
+        Raises:
+            ValueError: if the ghost is not edible (not frightened).
+        """
+        if not self.__state.is_edible:
+            msg = "only a frightened ghost can be eaten"
+            raise ValueError(msg)
+        self.__state = Eyes()
+        self.__needs_plan = True
+
+    def revive(self, mode_changed: bool) -> None:
+        """Revive eyes that reached the house slot as a waiting ghost (MECHANICS 9.1).
+
+        The revived ghost is no longer frightened; the ghost house decides
+        when it leaves again (the chaser at once).
+
+        Args:
+            mode_changed: Whether the scatter/chase mode changed since the eyes
+                entered the house (MECHANICS 9.6).
+        """
+        self.__state = WaitingInHouse(mode_changed)
+
     def request_reversal(self) -> None:
         """Order a reversal that takes effect on entering the next tile (MECHANICS 5.4)."""
         self.__reversal_pending = True
@@ -117,7 +165,7 @@ class Ghost(Actor, ABC):
         """Move one pixel through the maze, turning and planning per MECHANICS 5.1."""
         if self.__needs_plan:
             self.__needs_plan = False
-            self.__plan_after(self.tile, self.direction, ctx)
+            self.__plan_after(self.tile, self.__turn, ctx)
         if self._is_at_tile_center() and self.__turn is not self.direction:
             self._set_direction(self.__turn)
 

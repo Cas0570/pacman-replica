@@ -22,7 +22,13 @@ from pacman.core.direction import TIE_BREAK_ORDER, Direction
 from pacman.core.geometry import TilePos
 from pacman.core.intent import NO_INTENT, Intent
 from pacman.core.rng import GameRng
-from pacman.domain.actors.ghosts.states import Frightened, Roaming
+from pacman.domain.actors.ghosts.states import (
+    EnteringHouse,
+    Eyes,
+    Frightened,
+    LeavingHouse,
+    Roaming,
+)
 from pacman.domain.enums import GhostId, GhostMode, PelletKind
 from pacman.domain.events import (
     DomainEvent,
@@ -497,3 +503,39 @@ def test_world_reseeds_the_rng_at_the_start_of_the_level() -> None:
         used.randrange(4)
 
     assert _ghost_trail(used) == _ghost_trail(GameRng(5))
+
+
+# -------------------------------------------------------------- eaten ghosts
+
+_RETURN_TICK_LIMIT = 1000
+
+
+def test_eaten_ghosts_revive_and_the_house_lets_them_out_at_once() -> None:
+    # MECHANICS 9.1: eyes revive in the house; the chaser leaves at once and the
+    # ambusher's personal counter already reached its limit, so it leaves at
+    # once too. Revived ghosts are not frightened, even while the fright runs.
+    world = World(Maze.classic())
+    _eat_first_energizer(world)
+    eaten = (GhostId.CHASER, GhostId.AMBUSHER)
+    for ghost_id in eaten:
+        world.ghosts[ghost_id].eat()
+    returning = (Eyes, EnteringHouse)
+    revived_during_fright: set[GhostId] = set()
+    for _ in range(_RETURN_TICK_LIMIT):
+        before = {
+            ghost_id: isinstance(world.ghosts[ghost_id].state, returning) for ghost_id in eaten
+        }
+        world.step(NO_INTENT)
+        for ghost_id in eaten:
+            ghost = world.ghosts[ghost_id]
+            if before[ghost_id] and not isinstance(ghost.state, returning):
+                assert isinstance(ghost.state, LeavingHouse)
+                assert not ghost.is_frightened
+                if world.fright.is_active:
+                    revived_during_fright.add(ghost_id)
+            assert not ghost.is_waiting
+        if all(isinstance(world.ghosts[ghost_id].state, Roaming) for ghost_id in eaten):
+            break
+
+    assert all(isinstance(world.ghosts[ghost_id].state, Roaming) for ghost_id in eaten)
+    assert revived_during_fright == set(eaten)

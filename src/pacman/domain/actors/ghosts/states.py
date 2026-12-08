@@ -15,6 +15,7 @@ from pacman.config.constants import (
     EYES_SPEED_PCT,
     EYES_TARGET_TILE,
     HOUSE_BOUNCE_PX,
+    HOUSE_ENTRY_X,
     HOUSE_EXIT,
     HOUSE_SLOT_CENTER,
     HOUSE_SPEED_PCT,
@@ -23,13 +24,18 @@ from pacman.core.direction import Direction
 from pacman.domain.actors.ghosts.navigation import choose_direction, choose_random_direction
 
 if TYPE_CHECKING:
-    from pacman.core.geometry import TilePos
+    from pacman.core.geometry import PixelPos, TilePos
     from pacman.domain.actors.ghosts.ghost import Ghost
     from pacman.domain.context import TickContext
 
 # MECHANICS 9.2: waiting ghosts bounce around the slot row.
 _BOUNCE_TOP_Y: Final = HOUSE_SLOT_CENTER.y - HOUSE_BOUNCE_PX
 _BOUNCE_BOTTOM_Y: Final = HOUSE_SLOT_CENTER.y + HOUSE_BOUNCE_PX
+
+
+def _at_house_entry(position: PixelPos) -> bool:
+    """Return whether eyes at ``position`` turn down into the house (MECHANICS 9.1)."""
+    return position.x == HOUSE_ENTRY_X and position.tile.row == EYES_TARGET_TILE.row
 
 
 class GhostState(ABC):
@@ -266,12 +272,28 @@ class Frightened(GhostState):
 
 
 class Eyes(GhostState):
-    """Return to the house after being eaten (MECHANICS 9.1). Stub: T408 adds the entry."""
+    """Return to the house after being eaten (MECHANICS 9.1).
+
+    The eyes navigate toward (13, 14) at eyes speed, ignoring the no-up
+    tiles, and enter the house when they are on row 14 at x = 111.
+    """
 
     @override
     def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
         # MECHANICS 5.5 rule 1
         return EYES_SPEED_PCT
+
+    @override
+    def step_pixel(self, ghost: Ghost, ctx: TickContext) -> None:
+        # MECHANICS 9.1: eaten right at the entry, the eyes go straight down.
+        if _at_house_entry(ghost.position):
+            entering = EnteringHouse()
+            ghost.change_state(entering)
+            entering.step_pixel(ghost, ctx)
+            return
+        ghost.navigate_pixel(ctx)
+        if _at_house_entry(ghost.position):
+            ghost.change_state(EnteringHouse())
 
     @override
     def target_tile(self, ghost: Ghost, ctx: TickContext) -> TilePos:
@@ -294,17 +316,29 @@ class Eyes(GhostState):
 
 
 class EnteringHouse(_InsideHouse):
-    """Go down into the house and revive (MECHANICS 9.1).
+    """Eyes going down into the house to their slot, where they revive (MECHANICS 9.1).
 
-    Stub until T408: it sinks to the slot row and then waits there.
+    Straight down to y = 140, then sideways to the ghost's own slot. The ghost
+    is still eyes on the way, so it moves at eyes speed (5.5 rule 1). A
+    scatter/chase change meanwhile counts as one while inside (9.6).
     """
 
     @override
+    def speed_pct(self, ghost: Ghost, ctx: TickContext) -> float:
+        # MECHANICS 5.5: rule 1 (eyes) comes before rule 2 (in the house).
+        return EYES_SPEED_PCT
+
+    @override
     def step_pixel(self, ghost: Ghost, ctx: TickContext) -> None:
-        if ghost.position.y < HOUSE_SLOT_CENTER.y:
-            ghost.walk_pixel(Direction.DOWN)
-        else:
-            ghost.change_state(WaitingInHouse(self._mode_changed))
+        slot = ghost.house_slot
+        position = ghost.position
+        if position.y != slot.y:
+            ghost.walk_pixel(Direction.DOWN if position.y < slot.y else Direction.UP)
+        elif position.x != slot.x:
+            ghost.walk_pixel(Direction.RIGHT if position.x < slot.x else Direction.LEFT)
+        if ghost.position == slot:
+            # MECHANICS 9.1: revive, no longer frightened.
+            ghost.revive(self._mode_changed)
 
     @override
     def on_energizer(self, ghost: Ghost, frightens: bool) -> None:

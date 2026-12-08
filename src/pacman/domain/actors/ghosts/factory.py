@@ -15,15 +15,22 @@ def create_ghosts() -> dict[GhostId, Ghost]:
     """Create one ghost per personality at its start pose and state.
 
     The chaser roams from the exit point; the others wait in their house
-    slots until released.
+    slots until released. Eaten ghosts revive in their own slot: the chaser
+    and the ambusher in the center one (MECHANICS 9.1).
 
     Returns:
         A new ghost for every ``GhostId``, in ``GhostId`` (processing) order.
     """
     # MECHANICS 1.2
     return {
-        GhostId.CHASER: ChaserGhost(HOUSE_EXIT, Direction.LEFT),
-        GhostId.AMBUSHER: AmbusherGhost(HOUSE_SLOT_CENTER, Direction.DOWN, WaitingInHouse()),
-        GhostId.FLANKER: FlankerGhost(HOUSE_SLOT_LEFT, Direction.UP, WaitingInHouse()),
-        GhostId.SHY: ShyGhost(HOUSE_SLOT_RIGHT, Direction.UP, WaitingInHouse()),
+        GhostId.CHASER: ChaserGhost(HOUSE_EXIT, Direction.LEFT, house_slot=HOUSE_SLOT_CENTER),
+        GhostId.AMBUSHER: AmbusherGhost(
+            HOUSE_SLOT_CENTER, Direction.DOWN, WaitingInHouse(), house_slot=HOUSE_SLOT_CENTER
+        ),
+        GhostId.FLANKER: FlankerGhost(
+            HOUSE_SLOT_LEFT, Direction.UP, WaitingInHouse(), house_slot=HOUSE_SLOT_LEFT
+        ),
+        GhostId.SHY: ShyGhost(
+            HOUSE_SLOT_RIGHT, Direction.UP, WaitingInHouse(), house_slot=HOUSE_SLOT_RIGHT
+        ),
     }

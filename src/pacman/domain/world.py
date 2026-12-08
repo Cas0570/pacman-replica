@@ -122,14 +122,29 @@ class World:
         events.extend(pellet_events)
         # Step 4: ghost-house release logic; the idle timer counts pellet-free ticks
         # (MECHANICS 9.3-9.5).
-        released = self.__house.on_pellet_eaten() if pellet_events else self.__house.tick()
-        for ghost_id in released:
-            self.__ghosts[ghost_id].release()
+        self.__release(self.__house.on_pellet_eaten() if pellet_events else self.__house.tick())
         # Step 5: move each ghost in personality order; each sees the moves before it.
-        for ghost in self.__ghosts.values():
-            ghost.tick(self.__context())
+        self.__move_ghosts()
         # Step 8: emit the tick's events.
         return events
+
+    def __release(self, ghost_ids: tuple[GhostId, ...]) -> None:
+        """Let the ghosts the house returned leave it (MECHANICS 9.6)."""
+        for ghost_id in ghost_ids:
+            self.__ghosts[ghost_id].release()
+
+    def __move_ghosts(self) -> None:
+        """Move each ghost; revived ghosts wait under the house rules again (9.1)."""
+        revived: list[GhostId] = []
+        for ghost_id, ghost in self.__ghosts.items():
+            was_waiting = ghost.is_waiting
+            ghost.tick(self.__context())
+            if ghost.is_waiting and not was_waiting:
+                revived.append(ghost_id)
+        # MECHANICS 9.1: the personal counter usually already reached its limit,
+        # so the house releases the ghost again at once. The chaser never waits.
+        for ghost_id in revived:
+            self.__release(self.__house.admit(ghost_id))
 
     def __advance_mode_timer(self) -> list[DomainEvent]:
         """Tick the scatter/chase timer; a change reverses or is remembered (5.4, 9.6)."""

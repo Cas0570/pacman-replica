@@ -83,9 +83,9 @@
 **Files:** `Eyes` and `EnteringHouse` states, `ghost.eat()` API (collision wiring comes in T501).
 
 **Done when:**
-- [ ] Eyes navigate to (13, 14) at eyes speed, enter at x = 111, go down to their slot and revive.
-- [ ] The chaser leaves at once; others become waiting ghosts under the house rules (9.1).
-- [ ] Tests: eyes from several far tiles reach the house within a bounded number of ticks; revived ghosts are not frightened.
+- [x] Eyes navigate to (13, 14) at eyes speed, enter at x = 111, go down to their slot and revive.
+- [x] The chaser leaves at once; others become waiting ghosts under the house rules (9.1).
+- [x] Tests: eyes from several far tiles reach the house within a bounded number of ticks; revived ghosts are not frightened.
 
 ### T409 — Elroy
 **Needs:** T406 · **Spec:** MECHANICS 6.6, 5.5

@@ -246,7 +246,7 @@ def test_roaming_ghost_on_a_tunnel_tile_uses_tunnel_speed() -> None:
     assert ghost.speed_pct(ctx) == ctx.level.ghost_tunnel_speed_pct
 
 
-@pytest.mark.parametrize("state", [WaitingInHouse(), LeavingHouse(), EnteringHouse()])
+@pytest.mark.parametrize("state", [WaitingInHouse(), LeavingHouse()])
 def test_house_speed_beats_tunnel_speed(state: GhostState) -> None:
     # MECHANICS 5.5 rule 2 beats rule 3 (a house state on a tunnel tile).
     ghost = FlankerGhost(TUNNEL_TILE.center, Direction.LEFT, state)
@@ -270,9 +270,10 @@ def test_house_speed_in_the_slot_and_normal_speed_after_the_exit() -> None:
     )
 
 
-def test_eyes_speed_beats_every_other_rule() -> None:
-    # MECHANICS 5.5 rule 1
-    ghost = FlankerGhost(TUNNEL_TILE.center, Direction.LEFT, Eyes())
+@pytest.mark.parametrize("state", [Eyes(), EnteringHouse()])
+def test_eyes_speed_beats_every_other_rule(state: GhostState) -> None:
+    # MECHANICS 5.5 rule 1, also for eyes entering the house (before rule 2)
+    ghost = FlankerGhost(TUNNEL_TILE.center, Direction.LEFT, state)
 
     assert ghost.speed_pct(make_ctx()) == EYES_SPEED_PCT
 

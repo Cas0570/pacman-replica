@@ -186,10 +186,17 @@ def test_revived_ghost_waits_for_the_global_counter_while_it_runs() -> None:
     assert house.waiting == (AMBUSHER, FLANKER, SHY)
 
 
-def test_chaser_is_never_admitted() -> None:
-    # MECHANICS 9.1: the chaser leaves again at once.
-    with pytest.raises(ValueError, match="never waits"):
-        GhostHouse(1).admit(GhostId.CHASER)
+@pytest.mark.parametrize("life_lost", [False, True])
+def test_revived_chaser_is_released_at_once(life_lost: bool) -> None:
+    # MECHANICS 9.1: the chaser never waits; it leaves again at once, even
+    # while the global counter runs.
+    house = house_after_start(1)
+    if life_lost:
+        house.on_life_lost()
+    waiting = house.waiting
+
+    assert house.admit(GhostId.CHASER) == (GhostId.CHASER,)
+    assert house.waiting == waiting
 
 
 # MECHANICS 9.5

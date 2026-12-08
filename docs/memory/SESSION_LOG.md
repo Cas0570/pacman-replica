@@ -3,6 +3,10 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## 2026-12-08 — T408 (review)
+- Marked T407 done. `ghost.eat()` turns a frightened ghost into `Eyes` (keeps the current turn, re-plans the next tile); Eyes enter on row 14 at x = 111; `EnteringHouse` goes down to y = 140, sideways to `ghost.house_slot`, then `ghost.revive()` → `WaitingInHouse` (D-038).
+- World step 5 admits newly waiting ghosts to `GhostHouse.admit`, which now returns the chaser at once instead of raising. EnteringHouse moves at eyes speed (5.5 rule 1). Gate passed with 509 tests.
+
 ## 2026-12-08 — T407 (review)
 - Marked T406 done. Added `domain/fright.py` (`FrightController`): start/restart, flashing window flashes x 14 (7 alternate + 7 normal), FrightStarted/Flashing/Ended; mode timer paused meanwhile (D-037).
 - `Frightened` plans with `choose_random_direction` (clockwise fallback, no-up ignored) via `TickContext.rng`; house ghosts turn frightened in place; no-fright levels only reverse. `GhostView` draws the fright clips. Gate passed with 467 tests.
@@ -61,12 +65,9 @@ Past 15 entries, fold the oldest into one line each under "Archive".
 - Marked T202 done and added cached sprite frames, tick-driven clips and recolourable bitmap text.
 - Verified the packaged theme preview and passed the quality gate with 204 tests.
 
-## 2026-11-30 — T202 (review)
-- Marked T201 done and shipped the generated geometric placeholder theme and 4x contact sheet.
-- Verified reproducible headless output, 15 silent WAVs, and 191 passing tests.
-
 ## Archive
 
+- 2026-11-30 — T202 (review): Marked T201 done and shipped the generated geometric placeholder theme and 4x contact sheet; 15 silent WAVs. Quality gate passed with 191 tests.
 - 2026-11-30 — T201 (review): Marked T102 done and added manifest validation, packaged theme loading and CLI selection. Quality gate passed with 191 tests.
 - 2026-11-30 — T102 (review): Marked T101 done and added the pellet field with three domain tests. Quality gate passed with 184 tests.
 - 2026-11-30 — T101 (review): Marked T006 done and added the maze model and seven domain tests. Quality gate passed with 181 tests.
