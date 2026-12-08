@@ -286,3 +286,9 @@ Every name gets a leading `-` drawn by the scene at the old name column (5 + shi
 - Missing: key `energizer` (no matching file; the placeholder stays). Files with no key: 01 credit (no coin/credit in scope), 04 corner munch (no key), 16 coffee break (no intermission).
 - Conversion: ffmpeg decode to mono 44.1 kHz 16-bit WAV, leading/trailing silence trimmed (threshold 100/32768), peak scaled to 12000 (about -8.7 dB, the placeholder peak). Loops are the trimmed clips; their seams are near-continuous but not crossfaded. `game_start` is 4.2 s (placeholder 2.1 s), so it can outlast the READY phase.
 - `tools.make_original_theme` still copies the placeholder sounds; run `tools.make_original_sounds` after it.
+
+## D-061 — Main menu and Escape flow (T713, 2026-12-08)
+- The default start scene is `MenuScene` (PAC MAN, MADE BY CAS DOORN in capitals because the theme font has no lowercase; Start, Settings, Replay, Leave game). Keys Up/Down/Enter/Space and the mouse (hover selects, left click presses); highlight uses `text_accent`, frame `wall`; no new art.
+- Flow: menu -Start-> title -Enter-> game; Escape: game -> title -> menu -> nothing. `Scene.escape_quits` removed; only the Leave button (`App._quit_requested`) or the window close quits. Dev scenes (test pattern, maze preview) no longer close on Escape.
+- Interim for Settings/Replay: enabled buttons open `ComingSoonScene` (Escape returns). App keeps `MenuScreen -> factory(theme)` so T714/T715 call `set_screen_factory` without touching the menu.
+- App converts mouse `pos` from window to logical pixels before forwarding; scenes see logical coordinates only.

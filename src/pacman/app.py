@@ -2,7 +2,8 @@ import argparse
 import contextlib
 import logging
 import warnings
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from enum import Enum
 from pathlib import Path
 
 import pygame
@@ -16,7 +17,16 @@ from pacman.domain.scoring import ScoreKeeper
 from pacman.rendering.screen import MAX_SCALE, VirtualScreen
 from pacman.resources.manifest import ThemeError
 from pacman.resources.theme import Theme, ThemeLoader, ThemeNotFoundError
+from pacman.scenes.coming_soon_scene import ComingSoonScene
 from pacman.scenes.maze_preview_scene import MazePreviewScene
+from pacman.scenes.menu_scene import (
+    BUTTON_LEAVE,
+    BUTTON_REPLAY,
+    BUTTON_SETTINGS,
+    BUTTON_START,
+    Button,
+    MenuScene,
+)
 from pacman.scenes.play_scene import PlayScene
 from pacman.scenes.scene import Scene
 from pacman.scenes.scene_manager import SceneManager
@@ -25,8 +35,16 @@ from pacman.scenes.title_scene import TitleScene
 
 _DEFAULT_SEED = 0
 _MILLISECONDS_PER_SECOND = 1000
+_MOUSE_EVENTS = (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP)
 
 _LOG = logging.getLogger(__name__)
+
+
+class MenuScreen(Enum):
+    """The screens behind menu buttons that other tasks supply (T714, T715)."""
+
+    SETTINGS = BUTTON_SETTINGS
+    REPLAY = BUTTON_REPLAY
 
 
 class App:
@@ -76,11 +94,48 @@ class App:
         elif maze_preview:
             scene = MazePreviewScene(self._theme)
         else:
-            scene = self._title_scene(self._theme)
+            scene = self._menu_scene(self._theme)
         self._scenes = SceneManager(scene)
+        self._quit_requested = False
+        # Interim screens (D-061): T714 and T715 replace these with ``set_screen_factory``.
+        self._screen_factories: dict[MenuScreen, Callable[[Theme], Scene]] = {
+            kind: self._coming_soon_factory(kind) for kind in MenuScreen
+        }
+
+    def set_screen_factory(self, kind: MenuScreen, factory: Callable[[Theme], Scene]) -> None:
+        """Use ``factory`` to build the scene the menu button of ``kind`` opens."""
+        self._screen_factories[kind] = factory
+
+    def _coming_soon_factory(self, kind: MenuScreen) -> Callable[[Theme], Scene]:
+        return lambda theme: ComingSoonScene(theme, kind.value, lambda: self._show_menu(theme))
+
+    def _menu_scene(self, theme: Theme) -> MenuScene:
+        return MenuScene(
+            theme,
+            (
+                Button(BUTTON_START, lambda: self._show_title(theme)),
+                Button(BUTTON_SETTINGS, lambda: self._open(MenuScreen.SETTINGS, theme)),
+                Button(BUTTON_REPLAY, lambda: self._open(MenuScreen.REPLAY, theme)),
+                Button(BUTTON_LEAVE, self._request_quit),
+            ),
+        )
+
+    def _open(self, kind: MenuScreen, theme: Theme) -> None:
+        self._scenes.switch(self._screen_factories[kind](theme))
+
+    def _show_menu(self, theme: Theme) -> None:
+        self._scenes.switch(self._menu_scene(theme))
+
+    def _request_quit(self) -> None:
+        self._quit_requested = True
 
     def _title_scene(self, theme: Theme) -> TitleScene:
-        return TitleScene(theme, self._scores, lambda: self._start_game(theme))
+        return TitleScene(
+            theme,
+            self._scores,
+            lambda: self._start_game(theme),
+            lambda: self._show_menu(theme),
+        )
 
     def _start_game(self, theme: Theme) -> None:
         self._scores.new_game()
@@ -103,7 +158,7 @@ class App:
         return self._theme
 
     def run(self) -> None:
-        """Open a resizable window and run until Escape or a quit event."""
+        """Open a resizable window and run until a quit event or the Leave game button."""
         pygame.display.init()
         try:
             window = self._open_window()
@@ -113,16 +168,14 @@ class App:
             elapsed_ms = 0
             while True:
                 for event in pygame.event.get():
-                    if event.type == pygame.QUIT or (
-                        event.type == pygame.KEYDOWN
-                        and event.key == pygame.K_ESCAPE
-                        and self._scenes.active_scene.escape_quits
-                    ):
+                    if event.type == pygame.QUIT:
                         return
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
                         window = self._toggle_fullscreen()
                         continue
-                    self._scenes.handle_event(event)
+                    self._scenes.handle_event(self._to_logical(event, window))
+                    if self._quit_requested:
+                        return
                 for _ in range(stepper.advance(elapsed_ms / _MILLISECONDS_PER_SECOND)):
                     self._scenes.update()
                 self._scenes.draw(self._screen.surface)
@@ -131,6 +184,18 @@ class App:
                 elapsed_ms = clock.tick(TICKS_PER_SECOND)
         finally:
             pygame.display.quit()
+
+    def _to_logical(self, event: pygame.event.Event, window: pygame.Surface) -> pygame.event.Event:
+        """Return mouse events with ``pos`` in logical screen pixels (others unchanged)."""
+        if event.type not in _MOUSE_EVENTS:
+            return event
+        viewport = self._screen.viewport(window.get_size())
+        if not viewport.width:
+            return event
+        scale = viewport.width // SCREEN_WIDTH
+        x, y = event.pos
+        data = {**event.dict, "pos": ((x - viewport.x) // scale, (y - viewport.y) // scale)}
+        return pygame.event.Event(event.type, data)
 
     def _toggle_fullscreen(self) -> pygame.Surface:
         self._fullscreen = not self._fullscreen

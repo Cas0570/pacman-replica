@@ -178,16 +178,24 @@ _NEXT_STAGE = {
 class TitleScene(Scene):
     """Show the game name, the session high score and a blinking PRESS ENTER."""
 
-    def __init__(self, theme: Theme, scores: ScoreKeeper, on_start: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        theme: Theme,
+        scores: ScoreKeeper,
+        on_start: Callable[[], None],
+        on_back: Callable[[], None] | None = None,
+    ) -> None:
         """Build the scene.
 
         Args:
             theme: The loaded theme (font and colours).
             scores: The session's score keeper; only its high score is shown.
             on_start: Called when Enter is pressed.
+            on_back: Called when Escape is pressed (the main menu); nothing without it.
         """
         self._scores = scores
         self._on_start = on_start
+        self._on_back = on_back
         self._font = BitmapFont(theme.font, theme.manifest.font)
         self._text_color = theme.colors["text"]
         self._accent_color = theme.colors["text_accent"]
@@ -278,9 +286,15 @@ class TitleScene(Scene):
                 self._chase.reset()
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        """Start a game on Enter (or Keypad Enter) at any moment."""
+        """Start a game on Enter (or Keypad Enter) at any moment; Escape goes back."""
         if event.type == pygame.KEYDOWN and event.key in START_KEYS:
             self._on_start()
+        elif (
+            event.type == pygame.KEYDOWN
+            and event.key == pygame.K_ESCAPE
+            and self._on_back is not None
+        ):
+            self._on_back()
 
     def update(self) -> None:
         """Advance the prompt blink clock."""

@@ -31,6 +31,7 @@ from pacman.resources.manifest import (
     ThemeManifest,
 )
 from pacman.resources.theme import DEFAULT_THEME, Theme, ThemeLoader
+from pacman.scenes.menu_scene import MenuScene
 from pacman.scenes.play_scene import PlayScene
 from pacman.scenes.scene_manager import SceneManager
 from pacman.scenes.title_scene import (
@@ -67,26 +68,39 @@ def test_title_draws_text() -> None:
     assert theme.colors["text"] in colors
 
 
-def test_app_starts_on_title_and_enter_plays() -> None:
+def test_app_starts_on_menu_and_start_leads_to_title_then_game() -> None:
     app = App()
+    scenes = app._scenes
+    assert isinstance(scenes.active_scene, MenuScene)
+    scenes.handle_event(_key(pygame.K_RETURN))  # Start is selected first
+    assert isinstance(scenes.active_scene, TitleScene)
+    scenes.handle_event(_key(pygame.K_RETURN))
+    assert isinstance(scenes.active_scene, PlayScene)
+
+
+def test_app_title_enter_plays() -> None:
+    app = App()
+    app._show_title(app._theme)  # type: ignore[arg-type]
     title = app._scenes.active_scene
     assert isinstance(title, TitleScene)
     app._scenes.handle_event(_key(pygame.K_RETURN))
     assert isinstance(app._scenes.active_scene, PlayScene)
 
 
-def test_esc_in_play_returns_to_title_keeping_high_score() -> None:
+def test_escape_flow_game_to_title_to_menu_then_nothing() -> None:
     app = App()
     scenes = app._scenes
-    title = scenes.active_scene
-    assert isinstance(title, TitleScene)
-    scenes.handle_event(_key(pygame.K_RETURN))
-    play = scenes.active_scene
-    assert isinstance(play, PlayScene)
-    assert not play.escape_quits
+    scenes.handle_event(_key(pygame.K_RETURN))  # menu -> title
+    scenes.handle_event(_key(pygame.K_RETURN))  # title -> game
+    assert isinstance(scenes.active_scene, PlayScene)
     scenes.handle_event(_key(pygame.K_ESCAPE))
     scenes.update()
     assert isinstance(scenes.active_scene, TitleScene)
+    scenes.handle_event(_key(pygame.K_ESCAPE))
+    assert isinstance(scenes.active_scene, MenuScene)
+    scenes.handle_event(_key(pygame.K_ESCAPE))
+    assert isinstance(scenes.active_scene, MenuScene)
+    assert not app._quit_requested
 
 
 def test_game_over_calls_on_exit_and_title_shows_high_score() -> None:

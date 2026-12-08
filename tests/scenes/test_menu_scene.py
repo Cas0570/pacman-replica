@@ -1,0 +1,111 @@
+import pygame
+
+from pacman.app import App, MenuScreen
+from pacman.rendering.screen import VirtualScreen
+from pacman.resources.theme import DEFAULT_THEME, ThemeLoader
+from pacman.scenes.coming_soon_scene import ComingSoonScene
+from pacman.scenes.menu_scene import (
+    BUTTON_LEAVE,
+    BUTTON_REPLAY,
+    BUTTON_SETTINGS,
+    BUTTON_START,
+    Button,
+    MenuScene,
+)
+from pacman.scenes.scene import Scene
+from pacman.scenes.title_scene import TitleScene
+
+
+def _key(key: int) -> pygame.event.Event:
+    return pygame.event.Event(pygame.KEYDOWN, key=key)
+
+
+def _scene(pressed: list[str]) -> MenuScene:
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    labels = (BUTTON_START, BUTTON_SETTINGS, BUTTON_REPLAY, BUTTON_LEAVE)
+    return MenuScene(theme, [Button(x, lambda x=x: pressed.append(x)) for x in labels])  # type: ignore[misc]
+
+
+def test_up_down_wrap_and_enter_presses() -> None:
+    pressed: list[str] = []
+    scene = _scene(pressed)
+    scene.handle_event(_key(pygame.K_UP))
+    assert scene.selected == 3
+    scene.handle_event(_key(pygame.K_DOWN))
+    scene.handle_event(_key(pygame.K_DOWN))
+    assert scene.selected == 1
+    scene.handle_event(_key(pygame.K_RETURN))
+    scene.handle_event(_key(pygame.K_SPACE))
+    assert pressed == [BUTTON_SETTINGS, BUTTON_SETTINGS]
+
+
+def test_mouse_hover_selects_and_click_presses() -> None:
+    pressed: list[str] = []
+    scene = _scene(pressed)
+    inside = scene.buttons[2].rect(2).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=inside))
+    assert scene.selected == 2
+    assert not pressed
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(0, 0), button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=inside, button=3))
+    assert not pressed
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=inside, button=1))
+    assert pressed == [BUTTON_REPLAY]
+
+
+def test_escape_does_nothing_on_the_menu() -> None:
+    pressed: list[str] = []
+    scene = _scene(pressed)
+    scene.handle_event(_key(pygame.K_ESCAPE))
+    assert not pressed
+    assert scene.selected == 0
+
+
+def test_selected_button_uses_the_accent_colour() -> None:
+    theme = ThemeLoader.load(DEFAULT_THEME)
+    surface = VirtualScreen().surface
+    scene = _scene([])
+    scene.draw(surface)
+    top = scene.buttons[0].rect(0)
+    second = scene.buttons[1].rect(1)
+    assert surface.get_at(top.topleft)[:3] == theme.colors["text_accent"]
+    assert surface.get_at(second.topleft)[:3] == theme.colors["wall"]
+
+
+def test_settings_and_replay_open_coming_soon_and_escape_returns() -> None:
+    app = App()
+    scenes = app._scenes
+    for index in (1, 2):
+        scenes.switch(app._menu_scene(app._theme))  # type: ignore[arg-type]
+        for _ in range(index):
+            scenes.handle_event(_key(pygame.K_DOWN))
+        scenes.handle_event(_key(pygame.K_RETURN))
+        assert isinstance(scenes.active_scene, ComingSoonScene)
+        scenes.active_scene.draw(VirtualScreen().surface)
+        scenes.handle_event(_key(pygame.K_ESCAPE))
+        assert isinstance(scenes.active_scene, MenuScene)
+
+
+def test_screen_factory_replaces_the_interim_screen() -> None:
+    app = App()
+    marker: list[Scene] = []
+
+    def factory(theme: object) -> Scene:
+        scene = ComingSoonScene(app._theme, "X", lambda: None)  # type: ignore[arg-type]
+        marker.append(scene)
+        return scene
+
+    app.set_screen_factory(MenuScreen.REPLAY, factory)
+    app._open(MenuScreen.REPLAY, app._theme)  # type: ignore[arg-type]
+    assert app._scenes.active_scene is marker[0]
+
+
+def test_leave_game_requests_quit_and_title_escape_goes_to_menu() -> None:
+    app = App()
+    scenes = app._scenes
+    scenes.handle_event(_key(pygame.K_UP))
+    scenes.handle_event(_key(pygame.K_RETURN))
+    assert app._quit_requested
+    scenes.handle_event(_key(pygame.K_DOWN))
+    scenes.switch(app._title_scene(app._theme))  # type: ignore[arg-type]
+    assert isinstance(scenes.active_scene, TitleScene)

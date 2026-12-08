@@ -142,3 +142,47 @@
 - [x] Only sounds that fit replace the placeholder ones in `original/`; the manifest `sounds` keys and every other key stay valid; the theme still loads and the game plays with it.
 - [x] A list of missing sounds (theme keys with no matching user file, and user files with no key) in the summary and in `docs/memory/STATE.md`/DECISIONS; no sound is invented or synthesized to fill gaps (keep the existing placeholder one and say so).
 - [x] Doc entry (DECISIONS) records the widened exception: sounds from the user's own files, local only. The build is repeatable (tool takes the source folder as an argument); the gate passes with and without the local theme.
+
+### T713 — Main menu and Escape flow
+**Needs:** T712 · **Spec:** ARCHITECTURE 4.5 · ARCHITECTURE 5
+
+**Files:** `scenes/menu_scene.py` (new), `app.py`, `scenes/title_scene.py` / `scenes/play_scene.py` (Escape handling), tests.
+
+**User decision:** when the game starts a new pre-start screen shows the text "PAC MAN" and "made by Cas Doorn" (own wording, theme font, no logo art) with four buttons: Start, Settings, Replay, Leave game. Keyboard (up/down + Enter) and mouse both work; the selected button is highlighted in the theme's accent colour. Start goes to the existing title screen and from there to the game as built so far. Settings and Replay open the screens of T714 and T715; until those exist their buttons open a placeholder "coming soon" state or are disabled (say which). Leave game quits.
+
+**Escape flow:** in a game Escape returns to the existing title screen (the pre-menu start screen); Escape on the title screen returns to the new main menu; Escape on the main menu does nothing. Only the Leave game button (or closing the window) ends the program, so `escape_quits` is gone or false everywhere. Escape from Settings or Replay returns to the main menu.
+
+**Done when:**
+- [x] `MenuScene` with a small `Button` value/helper (presentation only; texts and layout as named constants; layout in tiles of the 224 x 288 logical screen so it scales with the window).
+- [x] The scene factory in `App` starts on the menu (the `--screenshot`/`--ticks` options and the test-pattern/preview scenes keep working; the default start scene is the menu).
+- [x] Escape flow as described, with tests for every transition (game -> title -> menu -> nothing; Leave quits; window close quits) and for button selection by key and mouse.
+- [x] Works with both themes using only theme font/colours (no new art); screenshots of the menu in both themes (original ones outside `docs/`).
+- [x] Docs: STATE, SESSION_LOG, DECISIONS entry for the flow, FIDELITY_AUDIT untouched (no gameplay change).
+
+### T714 — Settings screen and starting lives
+**Needs:** T713 · **Spec:** ARCHITECTURE 4.5 · ASSETS 3
+
+**Files:** `scenes/settings_scene.py` (new), `config/settings.py`, `domain/scoring.py` / `domain/game_flow.py` (starting lives injection), `app.py`, tests.
+
+**User decision:** the Settings button opens a screen with a volume slider in the game's own style (drawn with theme font and pellet-like marks, no new art), a "lives" setting from 1 to 5, and every setting that exists: window scale, fullscreen, theme, key bindings (rebind per action) and mute if it is a setting. Settings are saved with the existing settings file; Escape returns to the menu.
+
+**Done when:**
+- [ ] `Settings` gains `starting_lives` (1 to 5, default `STARTING_LIVES`; invalid values fall back with a logged warning like the other fields); `ScoreKeeper`/game flow take the starting lives as a constructor argument. The default stays 3 and every existing test and replay hash is unchanged. `config/constants.py` is not edited (hard rule 10).
+- [ ] Controls: slider (keys left/right and mouse drag), number selector 1 to 5, toggles and choosers for scale/fullscreen/theme, key rebinding flow (press new key; reject duplicates; Escape cancels), a Reset to defaults entry. Changes apply at once where possible (volume, fullscreen, scale, theme) and the next game uses the lives value.
+- [ ] Rendering in logical pixels with theme font; works with both themes.
+- [ ] Tests: settings round trip, invalid lives fall back, lives reach `ScoreKeeper` and the HUD shows the chosen count, slider maths, duplicate-key rejection; suite passes without the local theme.
+- [ ] A recording must store the starting lives so T715 can replay it (add to `Recording` with a default of 3 for old data; domain stays free of pygame).
+
+### T715 — Replay recording, saving and playback screen
+**Needs:** T714 · **Spec:** ARCHITECTURE 4.5 · ARCHITECTURE 7
+
+**Files:** `scenes/replay_list_scene.py`, `scenes/replay_scene.py` (new), `domain/replay.py`, `app.py`/`PlayScene` wiring, a small replay store in `data/` (outside the domain), tests.
+
+**User decision:** the replay system (InputRecorder, Recording, InputReplayer, state hash) exists but is not connected. Connect it: every game records its inputs and, when the game ends or the player leaves it, the recording is saved as a file (JSON with seed, starting lives, theme-independent inputs, final score and the state hash) under the user data folder. The Replay button opens a list of saved replays (date, score, level); choosing one plays it back deterministically with the normal rendering and sound, and Escape stops it and returns to the list.
+
+**Done when:**
+- [ ] Recording is made in `PlayScene` through the existing recorder (no domain change besides serialisation); saved on game over or when leaving via Escape; an unsaved empty game is not stored.
+- [ ] Store: save, list, load, delete-oldest cap (named constant), tolerant of corrupt files (logged, skipped), path from the existing data-dir helper; fully testable with a tmp dir.
+- [ ] `ReplayListScene` (keyboard and mouse, scrolling when long, empty state text) and `ReplayScene` (plays a `Recording` via `InputReplayer` ticks; verifies the final hash and shows "replay finished"; speed unchanged).
+- [ ] A replay uses the starting lives stored in the recording, not the current setting.
+- [ ] Tests: round trip, same hash after load and replay, corrupt file skipped, cap, list ordering; suite passes without the local theme.

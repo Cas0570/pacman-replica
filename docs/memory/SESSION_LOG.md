@@ -3,6 +3,9 @@
 Each entry ≤ 5 lines: date, task, what changed, anything the next session must know.
 Past 15 entries, fold the oldest into one line each under "Archive".
 
+## T713 — main menu and Escape flow (2026-12-08)
+- `MenuScene`/`Button`, `ComingSoonScene`, App flow menu->title->game and Escape back; `escape_quits` removed; mouse mapped to logical pixels. D-061. Tests rewritten for the new flow.
+
 ## T712 — user's sounds in the local original theme (2026-12-08)
 - `tools/make_original_sounds.py` (ffmpeg, trim, peak-normalise) + tests; D-060 widens D-050. Source folder was ~/Downloads/sounds. `energizer` keeps the placeholder.
 

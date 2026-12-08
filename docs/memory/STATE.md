@@ -2,8 +2,8 @@
 
 ## Now
 - Phase: P7 — Polish
-- Active task: none (T708-T712 in review)
-- Waiting for review: T712 (user's sounds in local original theme, D-060); T711 (title energizer chase); T710 (title introduction, 2UP); T709 (original font + zip build); T505 feedback 2 (red GAME OVER, centred, D-058); T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
+- Active task: none (T708-T713 in review)
+- Waiting for review: T713 (main menu + Escape flow, D-061); T712 (user's sounds in local original theme, D-060); T711 (title energizer chase); T710 (title introduction, 2UP); T709 (original font + zip build); T505 feedback 2 (red GAME OVER, centred, D-058); T505 feedback (high score blank at 0); T708; T204 feedback (wall outline inset 1 px: 10 px visible corridor); T707 (local maze-art theme)
 
 ## Environment
 - OS: Manjaro Linux (x86_64)
@@ -58,3 +58,4 @@
 - T710 feedback 6 (D-057 amendment 6): title labels/scores on the HUD rows 0-1 (shared public constants in hud_view); no 2UP in play; Enter works at any moment again (D-059 am. 3).
 - T711 (D-059, feedback 2): `AttractChase(theme, font)` (`update()`, `draw(surface)`, `finished`, `reset()`) on row 20 between the ghost list and the legend. TitleScene runs `TitleStage`s: names L1, legend, chase, names L2 (legend hidden), legend, chase, PROMPT; Enter at any stage (feedback 4); feedback 3: second-language rows switch one by one (`ATTRACT_REPLACE_STEP_TICKS` 90), header row 5, ghost rows 7/10/13/16 (D-057 am. 10) (`scene.stage`; `prompt_tick`/`legend_tick` are gone). (est.) constants in FIDELITY_AUDIT.
 - T712 (D-060): `uv run python -m tools.make_original_sounds SOURCE_DIR` (needs ffmpeg; run after make_original_theme) writes the user's sounds into the local original theme. Missing: `energizer` (placeholder kept). Unused files: 01 credit, 04 corner munch, 16 coffee break.
+- T713 (D-061): `MenuScene(theme, buttons)` + `Button(label, on_press)` is the new start scene; Start -> TitleScene(on_back -> menu) -> PlayScene(on_exit -> title). `Scene.escape_quits` is gone; only Leave game / window close quit (`App._quit_requested`). Settings/Replay open `ComingSoonScene` via `App.set_screen_factory(MenuScreen.SETTINGS|REPLAY, factory(theme) -> Scene)`: T714/T715 register theirs (their Escape callback should call `app._show_menu(theme)`). App converts mouse event `pos` to logical pixels.

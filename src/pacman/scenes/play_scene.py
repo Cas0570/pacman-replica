@@ -81,11 +81,6 @@ class PlayScene(Scene):
         return self._paused
 
     @property
-    def escape_quits(self) -> bool:
-        """Return False: ESC returns to the title instead of closing the window."""
-        return False
-
-    @property
     def flow(self) -> GameFlow:
         """Return the game flow that runs the phases."""
         return self._flow

@@ -1,2 +1,0 @@
-Add the replay function
-Add a settings screen where you can change your keybinds, volume and all the other settings.
