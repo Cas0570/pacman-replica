@@ -1,7 +1,0 @@
-Remove all mentions of ARCHITECTURE, D###, T### etc in comments, but keep the comments clear and precise.
-Make sure all constants are derivetive of the constants or settings file
-Make sure there are no unused functions or unused properties
-If there is dead code delete it.
-If there are major inconsistencies list them
-If there are minor inconsistencies make an assesment about if they should be listed. If so list them
-Fix all linting warnings and errors.
